@@ -21,6 +21,8 @@ LIFT is a web platform for fitness and nutrition coaching. Clients can track the
 
 AI-generated workout and nutrition plans are validated by the application and sent to the assigned specialist for review. The AI does not publish plans directly to clients.
 
+Specialist videos are stored privately in `LIFT/App_Data/coach-videos` and `LIFT/App_Data/nutrition-videos` and served only through authorized MVC endpoints. On first use, the app runs the additive scripts in `LIFT/Data/Sql/` against the configured SQL Server database. If the app's database account cannot create tables, apply those scripts with a database administrator account; guidance pages remain available while video storage is unavailable.
+
 ## Run locally
 
 1. Install the .NET 10 SDK and SQL Server.
@@ -33,6 +35,95 @@ AI-generated workout and nutrition plans are validated by the application and se
    ```
 
 You can also open `LIFT.slnx` in Visual Studio. Development launch settings are in `LIFT/Properties/launchSettings.json`.
+
+### Google client sign-in
+
+Clients can use **Continue with Google** on the login and registration pages. New clients confirm their name and accept the existing onboarding terms before receiving a Free Plan account. Existing password accounts must confirm their current LIFT password once before linking. Subsequent sign-ins use Google's stable account ID. Google sign-in only permits active clients; specialist and admin accounts continue to use their LIFT credentials. Google-only accounts have no local password.
+
+1. Create a **Web application** OAuth client in Google Cloud and configure the consent screen. During testing, add the intended Google accounts as test users.
+2. Add `https://localhost:7253/signin-google` as an authorized redirect URI for local development. Add the exact public HTTPS origin plus `/signin-google` for deployment. The callback is handled by ASP.NET Core's Google middleware.
+3. Store credentials outside source control:
+
+   ```powershell
+   dotnet user-secrets set "Authentication:Google:ClientId" "YOUR_GOOGLE_CLIENT_ID" --project LIFT/LIFT.csproj
+   dotnet user-secrets set "Authentication:Google:ClientSecret" "YOUR_GOOGLE_CLIENT_SECRET" --project LIFT/LIFT.csproj
+   dotnet run --project LIFT/LIFT.csproj --launch-profile https
+   ```
+
+   In production use `Authentication__Google__ClientId` and `Authentication__Google__ClientSecret` in the server's secret configuration. Restart after setting credentials. If deployed behind a proxy, configure trusted forwarded headers so the application sees the public HTTPS scheme and host.
+4. On first use the app applies `LIFT/Data/Sql/2026-12-01-GoogleLogins.sql`. A DBA can apply this idempotent script beforehand when the app account has no schema permissions. Existing user tables are unchanged.
+
+Without both credentials the button is disabled with an explanation, and password login remains available. Google cancellation, expired tickets, unverified emails, and database conflicts return a readable sign-in error. OAuth state, correlation cookies and PKCE are handled by the official ASP.NET Core provider; the short-lived Google ticket is separate from the LIFT session and Google tokens are not persisted.
+
+Provider configuration reference: [Microsoft's Google authentication guide](https://learn.microsoft.com/en-us/aspnet/core/security/authentication/social/google-logins?view=aspnetcore-10.0).
+
+### Gmail SMTP and password recovery
+
+The **Forgot password?** link now opens a real recovery form. LIFT sends a 30-minute password reset link through Gmail SMTP (`smtp.gmail.com:587`, required STARTTLS). Unknown, inactive and Google-only accounts receive the same public response; Google-only clients continue signing in through Google. Requests are limited to five per minute per IP and one per minute per normalized email within the running instance. Shared rate-limit storage is needed when scaling to multiple instances.
+
+Enable 2-Step Verification on the sending Google account and create a [Google App Password](https://support.google.com/accounts/answer/185833?hl=en). Use that App Password, rather than the regular Google account password. Configure secrets locally:
+
+```powershell
+dotnet user-secrets set "Email:Gmail:Address" "YOUR_SENDER@gmail.com" --project LIFT/LIFT.csproj
+dotnet user-secrets set "Email:Gmail:AppPassword" "YOUR_GOOGLE_APP_PASSWORD" --project LIFT/LIFT.csproj
+dotnet user-secrets set "Email:PublicBaseUrl" "https://localhost:7253" --project LIFT/LIFT.csproj
+```
+
+For deployment set `Email__Gmail__Address`, `Email__Gmail__AppPassword`, and `Email__PublicBaseUrl` to the public HTTPS origin (without a path or query). Email links use this trusted configuration, never the incoming Host header. Without complete settings, the recovery form explains that email recovery is unavailable. Actual delivery requires valid Gmail credentials; no credentials are committed and no real email is sent by the automated checks.
+
+Reset tokens are protected by ASP.NET Core Data Protection and tied to the current password hash and authentication version. The update checks both values atomically, consumes the link and invalidates previous LIFT sessions. No database schema change is needed for recovery. Persist and protect the Data Protection key ring in production and share it between instances. Reset pages disable caching and referrer forwarding; configure hosting/proxy logs to redact the `token` query parameter. Google sign-in and Gmail SMTP use separate credentials.
+
+Run the authentication and recovery checks (with a fake Google backchannel, an in-memory relational database, and captured mail instead of sending real email):
+
+```powershell
+dotnet run --project tests/GoogleAuthChecks/GoogleAuthChecks.csproj
+```
+
+### AI journey test accounts
+
+After the four subscription plans are available in the development database, run the fixture once from the repository root:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:LIFT_SEED_AI_DEMO = '1'
+$env:LIFT_AI_DEMO_PASSWORD = 'Choose-a-local-test-password'
+dotnet run --project LIFT/LIFT.csproj --no-launch-profile
+Remove-Item Env:LIFT_SEED_AI_DEMO, Env:LIFT_AI_DEMO_PASSWORD
+```
+
+The fixture creates `client.free.ai.demo@lift.local`, `client.coach.ai.demo@lift.local`, `client.nutrition.ai.demo@lift.local`, and `client.premium.ai.demo@lift.local`. Each has a completed profile and an active subscription to its matching plan. The free account has no specialist; the coach and nutrition accounts each have the matching specialist; Premium has both. Specialist accounts are `coach.ai.demo@lift.local` and `nutrition.ai.demo@lift.local`. All new accounts use `LIFT_AI_DEMO_PASSWORD`. This is synthetic development data and does not create a payment. Re-running validates existing demo records and adds missing assignments without changing a conflicting subscription or assignment. The command is rejected outside Development.
+
+### Activate the local AI model
+
+With Ollama running and `qwen3.5:9b` installed, activate it for client chat and lifestyle analysis in the development database:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:LIFT_ACTIVATE_AI_MODEL = '1'
+dotnet run --project LIFT/LIFT.csproj --no-launch-profile
+Remove-Item Env:LIFT_ACTIVATE_AI_MODEL
+```
+
+This command checks Ollama's local model list, activates `qwen3.5:9b` for the `chat` and `analysis` purposes, and deactivates other models for those two purposes. It can be run again safely. Workout and nutrition plan generation have separate model purposes and are not activated by this command.
+
+The free plan includes 10 successful AI chat replies per UTC calendar month. The counter resets on the first day of the next month; failed model requests do not count. Paid plans have unrestricted chat in the current implementation and retain access to analysis and eligible specialist-reviewed drafts.
+
+Client chat accepts one PNG, JPEG, WebP, PDF, TXT, or MD attachment per message (up to 5 MB). Images are sent to the active Ollama chat model for that request. PDF text (up to 10 pages) and UTF-8 text are extracted and included in the conversation, capped at 12,000 characters. Image bytes are not stored, so the client should attach an image again for later questions. Image-only scanned PDFs do not have extractable text and are rejected with a clear message.
+
+For current information in client chat, configure `Ollama:WebSearchApiKey` on the server (for example, the `Ollama__WebSearchApiKey` environment variable). Obtain the key from an Ollama account. LIFT classifies the question before searching, calls Ollama's web search API only for in-scope questions needing current information, and appends the returned source URLs to the answer. The key is never sent to the browser. Nearby-place questions require the user to provide a city or neighborhood; web search cannot reliably identify the user's exact position or guarantee the nearest result. Precise proximity search requires a separate places provider.
+
+### Client personalization form schema
+
+Before running a build with the four-step client profile form against an existing database, apply its additive schema once:
+
+```powershell
+$env:ASPNETCORE_ENVIRONMENT = 'Development'
+$env:LIFT_APPLY_PROFILE_SCHEMA = '1'
+dotnet run --project LIFT/LIFT.csproj --no-launch-profile
+Remove-Item Env:LIFT_APPLY_PROFILE_SCHEMA
+```
+
+The idempotent SQL is in `LIFT/Data/Sql/2026-11-26-ClientProfileContext.sql`. Apply that script with the database administrator account in environments where the application account cannot alter tables. Profile edits increment a revision. When a relevant change affects a published workout or nutrition plan, that plan is hidden and sent back for specialist review; the specialist must publish an updated version before it appears to the client again.
 
 ## Project structure
 

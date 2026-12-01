@@ -13,7 +13,27 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<LiftDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IPasswordHasher<LiftUser>, PasswordHasher<LiftUser>>();
+builder.Services.AddSingleton<GoogleLoginSchema>();
+builder.Services.AddDataProtection();
+builder.Services.AddMemoryCache();
+builder.Services.AddSingleton<PasswordRecoveryThrottle>();
+builder.Services.AddSingleton<PasswordResetTokens>();
+builder.Services.AddScoped<IEmailSender, GmailEmailSender>();
+builder.Services.AddScoped<PasswordRecoveryService>();
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("password-recovery", context =>
+        System.Threading.RateLimiting.RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown", _ => new()
+            {
+                PermitLimit = 5, Window = TimeSpan.FromMinutes(1), QueueLimit = 0
+            }));
+});
 builder.Services.AddScoped<IAdminService, AdminService>();
+builder.Services.AddScoped<AdminAiService>();
+builder.Services.AddScoped<AdminAiOperations>();
+builder.Services.AddSingleton<AdminAiDraftStore>();
 builder.Services.AddScoped<IAdminCatalogService, AdminCatalogService>();
 builder.Services.AddScoped<IAdminSupportService, AdminSupportService>();
 builder.Services.AddScoped<IAdminAccountsService, AdminAccountsService>();
@@ -24,20 +44,31 @@ builder.Services.AddScoped<INutritionistService, NutritionistService>();
 builder.Services.AddScoped<INutritionistWorkspaceService, NutritionistWorkspaceService>();
 builder.Services.AddScoped<ICoachWorkspaceService, CoachWorkspaceService>();
 builder.Services.AddScoped<ICoachService, CoachService>();
+builder.Services.AddScoped<ICoachVideoService, CoachVideoService>();
+builder.Services.AddScoped<INutritionVideoService, NutritionVideoService>();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IClientInteractionService, ClientInteractionService>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
 builder.Services.AddHostedService<SubscriptionExpiryService>();
+builder.Services.AddHostedService<DailyClientReminderService>();
 builder.Services.AddHttpClient<IPayPalGateway, PayPalGateway>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["PayPal:BaseUrl"] ?? "https://api-m.sandbox.paypal.com/");
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddScoped<IClientAiService, ClientAiService>();
+builder.Services.AddScoped<ClientAiWorkflow>();
+builder.Services.AddSingleton<ClientAiWorkflowSchema>();
+builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<IOllamaClient, OllamaClient>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434/");
     client.Timeout = TimeSpan.FromMinutes(4);
+});
+builder.Services.AddHttpClient<IOllamaWebSearch, OllamaWebSearch>(client =>
+{
+    client.BaseAddress = new Uri("https://ollama.com/");
+    client.Timeout = TimeSpan.FromSeconds(20);
 });
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -77,14 +108,41 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
             }
         };
-    });
+    })
+    .AddLiftGoogle(builder.Configuration);
 
 var app = builder.Build();
+if (Environment.GetEnvironmentVariable("LIFT_APPLY_PROFILE_SCHEMA") == "1")
+{
+    await ClientProfileSchema.ApplyAsync(app.Services, app.Environment.ContentRootPath);
+    return;
+}
 if (Environment.GetEnvironmentVariable("LIFT_SEED_ADMIN_DEMO") == "1")
 {
     if (!app.Environment.IsDevelopment())
         throw new InvalidOperationException("Admin demo data can only be seeded in Development.");
     await AdminDemoSeeder.RunAsync(app.Services);
+    return;
+}
+if (Environment.GetEnvironmentVariable("LIFT_SEED_AI_DEMO") == "1")
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("AI demo data can only be seeded in Development.");
+    await AiDemoSeeder.RunAsync(app.Services);
+    return;
+}
+if (Environment.GetEnvironmentVariable("LIFT_SEED_CLIENT_SHOWCASE") == "1")
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Client showcase data can only be seeded in Development.");
+    await ClientShowcaseSeeder.RunAsync(app.Services, app.Environment);
+    return;
+}
+if (Environment.GetEnvironmentVariable("LIFT_ACTIVATE_AI_MODEL") == "1")
+{
+    if (!app.Environment.IsDevelopment())
+        throw new InvalidOperationException("Local AI model activation is only available in Development.");
+    await AiModelActivator.RunAsync(app.Services);
     return;
 }
 if (!app.Environment.IsDevelopment())
@@ -94,6 +152,7 @@ if (!app.Environment.IsDevelopment())
 }
 app.UseHttpsRedirection();
 app.UseRouting();
+app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 

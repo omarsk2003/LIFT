@@ -7,24 +7,53 @@
     specialists: '<path d="M12 21s8-4 8-10V5l-8-3-8 3v6c0 6 8 10 8 10Z"/><path d="M9 11h6m-3-3v6"/>',
     admins: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2M18 4l1-2 1 2"/>',
     changes: '<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>',
+    ai: '<path d="m12 2 2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2Z"/>',
     subscriptions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
     messages: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
     appearance: '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2c0-.6-.3-1.1-.7-1.5-.5-.4-.3-1.5.7-1.5h2a4 4 0 0 0 4-4 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7" r=".7"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
+    nutrition: '<path d="M12 21c-4-4-7-7-7-11a7 7 0 0 1 14 0c0 4-3 7-7 11Z"/><path d="M9 11h6"/>',
+    notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
     chevron: '<path d="m9 18 6-6-6-6"/>'
   };
   const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
-  const items = [
-    { group: "WORKSPACE", links: [["/Admin", "Overview", "overview"]] },
+  const adminItems = [
+    { group: "WORKSPACE", links: [["/Admin", "Overview", "overview"], ["/Admin/AiAssistant", "AI assistant", "ai"]] },
     { group: "PEOPLE & ACCESS", links: [["/Admin/Clients", "Clients", "clients"], ["/Admin/Specialists", "Coaches & nutritionists", "specialists"], ["/Admin/AdminAccounts", "Admins", "admins"], ["/Admin/AdminChanges", "Change requests", "changes"]] },
     { group: "PLATFORM", links: [["/Admin/Subscriptions", "Subscriptions", "subscriptions"], ["/Admin/Support", "Messages", "messages"], ["/Admin/SiteAppearance", "Site appearance", "appearance"]] },
     { group: "ACCOUNT", links: [["/Admin/Profile", "My profile", "profile"]] }
+  ];
+  const coachItems = [
+    { group: "WORKSPACE", links: [["/Coach", "Overview", "overview"], ["/Coach/MyClients", "My clients", "clients"], ["/Coach/Guidance", "Exercise coaching", "specialists"]] },
+    { group: "COMMUNICATION", links: [["/Coach/Messages", "Messages", "messages"], ["/Coach/Meetings", "Meetings", "subscriptions"]] },
+    { group: "ACCOUNT", links: [["/Coach/Profile", "My profile", "profile"]] }
+  ];
+  const nutritionItems = [
+    { group: "WORKSPACE", links: [["/Nutritionist", "Overview", "overview"], ["/Nutritionist/MyClients", "My clients", "clients"], ["/Nutritionist/Guidance", "Nutrition guidance", "specialists"]] },
+    { group: "COMMUNICATION", links: [["/Nutritionist/Messages", "Messages", "messages"], ["/Nutritionist/Meetings", "Meetings", "subscriptions"]] },
+    { group: "ACCOUNT", links: [["/Nutritionist/Profile", "My profile", "profile"]] }
+  ];
+  const clientItems = [
+    { group: "WORKSPACE", links: [["/Client", "Overview", "overview"]] },
+    { group: "MY PLAN", links: [["/Client/Workout", "Workout", "specialists"], ["/Client/Nutrition", "Nutrition", "nutrition"], ["/Client/Progress", "Progress", "clients"], ["/Client/AiAssistant", "AI assistant", "changes"]] },
+    { group: "COMMUNICATION", links: [["/Client/Messages", "Messages", "messages"], ["/Client/Meetings", "Meetings", "admins"], ["/Client/Notifications", "Notifications", "notifications"]] }
   ];
 
   class LiftAdminSidebar extends HTMLElement {
     connectedCallback() {
       const path = location.pathname.toLowerCase();
-      const current = path.includes("/profile") ? "profile"
+      const role = this.dataset.role;
+      const items = role === "coach" ? coachItems : role === "nutritionist" ? nutritionItems : role === "client" ? clientItems : adminItems;
+      const clientCurrent = path.includes("/profile") ? "profile" : path.includes("/subscription") ? "subscriptions"
+        : path.includes("/workout") ? "specialists" : path.includes("/nutrition") ? "nutrition"
+        : path.includes("/progress") ? "clients" : path.includes("/aiassistant") ? "changes"
+        : path.includes("/messages") ? "messages" : path.includes("/meetings") ? "admins"
+        : path.includes("/notifications") ? "notifications" : "overview";
+      const current = role === "client" ? clientCurrent : path.includes("/profile") ? "profile"
+        : path.includes("/aiassistant") ? "ai"
+        : path.includes("/myclients") || path.includes("/coach/client") || path.includes("/nutritionist/client") ? "clients"
+        : path.includes("/guidance") ? "specialists"
+        : path.includes("/meetings") ? "subscriptions"
         : path.includes("/clients") ? "clients"
         : path.includes("/specialists") ? "specialists"
         : path.includes("/adminaccounts") ? "admins"

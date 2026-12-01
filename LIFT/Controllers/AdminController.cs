@@ -9,8 +9,50 @@ namespace LIFT.Controllers;
 
 [Authorize(Roles = "admin")]
 public sealed class AdminController(IAdminService adminService, IAdminCatalogService catalogService,
-    IAdminSupportService supportService, IAdminAccountsService accountsService, IAdminChangesService changesService) : Controller
+    IAdminSupportService supportService, IAdminAccountsService accountsService, IAdminChangesService changesService,
+    AdminAiService adminAi, AdminAiDraftStore aiDrafts) : Controller
 {
+    [HttpGet]
+    public IActionResult AiAssistant() => View(new AdminAiVm());
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AskAi(AdminAiQuestionForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return View("AiAssistant", new AdminAiVm { Error = "Enter a question up to 2000 characters." });
+        var previous = TempData["AdminAiPrevious"] as string;
+        var result = await adminAi.AskAsync(form.Question.Trim(), CurrentUserId(), previous, cancellationToken);
+        TempData["AdminAiPrevious"] = form.Question.Length <= 1000 ? form.Question : form.Question[..1000];
+        if (result.Draft is not null)
+        {
+            var token = aiDrafts.Add(CurrentUserId(), result.Draft);
+            ViewData["AdminAiToken"] = token;
+        }
+        return View("AiAssistant", result);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(11 * 1024 * 1024)]
+    public async Task<IActionResult> ConfirmAi(AdminAiConfirmForm form, CancellationToken cancellationToken)
+    {
+        var draft = aiDrafts.Take(CurrentUserId(), form.Token);
+        if (draft is null)
+        {
+            TempData["Error"] = "The draft expired. Ask the assistant again.";
+            return RedirectToAction(nameof(AiAssistant));
+        }
+        var error = await adminAi.ExecuteAsync(draft, form.Password, form.CurrentPassword, form.Certificate, form.Photo, CurrentUserId(), cancellationToken);
+        if (error is not null)
+        {
+            ViewData["AdminAiToken"] = aiDrafts.Add(CurrentUserId(), draft);
+            return View("AiAssistant", new AdminAiVm { Draft = draft, Error = error });
+        }
+        if (draft.Action == "change_own_password")
+        {
+            await HttpContext.SignOutAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
+            return RedirectToAction("Login", "Account");
+        }
+        TempData["Success"] = "The requested operation was completed.";
+        return RedirectToAction(nameof(AiAssistant));
+    }
     [HttpGet]
     public async Task<IActionResult> Index(string? search, int specialistPage = 1, int clientPage = 1,
         int subscriptionPage = 1, CancellationToken cancellationToken = default)

@@ -1,20 +1,22 @@
 @model ClientMessagesVm
 @{ ViewData["Title"] = "Messages"; }
-<h1>Messages</h1>
-<div class="panel"><h2>Start a conversation</h2>
-<form asp-action="OpenSupportThread" method="post">@Html.AntiForgeryToken()<button type="submit">Contact admin support</button></form>
-@foreach (var specialist in Model.Assigned) {
-<form asp-action="OpenSpecialistThread" method="post">@Html.AntiForgeryToken()
-<input type="hidden" name="specialistId" value="@specialist.SpecialistId" />
-<button type="submit">Message @specialist.Role: @specialist.Name</button></form> }
+<header class="coach-hero"><p class="eyebrow">COMMUNICATION</p><h1>Messages</h1><p>Talk with your specialists and admin support.</p></header>
+<div class="client-messenger">
+ <aside class="messenger-sidebar" aria-label="Conversations">
+  <div class="messenger-heading"><h2>Conversations</h2><span>@Model.Threads.Count</span></div>
+  <nav class="messenger-list" aria-label="Message threads">
+  @foreach (var thread in Model.Threads.OrderByDescending(x => x.LastMessageAt)) { <a class="messenger-thread @(Model.Selected?.Id == thread.Id ? "active" : "")" asp-action="Messages" asp-route-id="@thread.Id"><span class="messenger-avatar" aria-hidden="true">@thread.OtherName.Substring(0, 1).ToUpperInvariant()</span><span><strong>@thread.OtherName</strong><small>@thread.Kind · @thread.Status</small></span>@if(thread.LastMessageAt is not null){<time>@thread.LastMessageAt.Value.ToLocalTime().ToString("MMM d")</time>}</a> }
+  @if(Model.Threads.Count == 0){<p class="messenger-muted">No conversations yet.</p>}
+  </nav>
+ </aside>
+ <section class="messenger-main" aria-label="Conversation">
+ @if(Model.Selected is not null){<header class="messenger-contact"><span class="messenger-avatar" aria-hidden="true">@Model.Selected.OtherName.Substring(0,1).ToUpperInvariant()</span><div><h2>@Model.Selected.OtherName</h2><small>@Model.Selected.Kind · @Model.Selected.Status</small></div></header>
+ <div class="messenger-messages" id="conversation-messages" role="log" aria-label="Messages">@if(Model.Messages.Count == 0){<div class="messenger-empty"><h3>Start the conversation</h3><p>Send a message below to get in touch.</p></div>}
+ @foreach(var message in Model.Messages){<article class="messenger-bubble @(message.IsMine ? "mine" : "")"><div><strong>@(message.IsMine ? "You" : message.SenderName)</strong><time datetime="@message.SentAt.ToString("O")">@message.SentAt.ToLocalTime().ToString("MMM d, h:mm tt")</time></div><p>@message.Body</p></article>}
+ </div>
+ @if(Model.Selected.Status == "open"){<form class="messenger-composer" asp-action="SendMessage" method="post">@Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id"/><label for="message-body" class="messenger-sr">Message</label><textarea id="message-body" name="Body" required maxlength="4000" rows="2" placeholder="Write a message…"></textarea><button type="submit">Send ↗</button></form>}else{<p class="messenger-muted">This conversation is closed.</p>}
+ }else{<div class="messenger-empty"><span aria-hidden="true">✉</span><h2>Your messages, all in one place</h2><p>Select a conversation to view your messages.</p></div>}
+ </section>
 </div>
-<section class="panel"><h2>Conversations</h2>
-@if (Model.Threads.Count == 0) { <p>No conversations yet.</p> }
-@foreach (var thread in Model.Threads) { <p><a asp-action="Messages" asp-route-id="@thread.Id">@thread.OtherName</a> · @thread.Kind · @thread.Status</p> }
-</section>
-@if (Model.Selected is not null) { <section class="panel"><h2>@Model.Selected.OtherName</h2>
-@foreach (var message in Model.Messages) { <article><strong>@message.SenderName</strong><small> @message.SentAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</small><p>@message.Body</p></article> }
-@if (Model.Selected.Status == "open") { <form asp-action="SendMessage" method="post">@Html.AntiForgeryToken()
-<input type="hidden" name="ConversationId" value="@Model.Selected.Id" />
-<label>Message <textarea name="Body" required maxlength="4000"></textarea></label><button type="submit">Send</button></form> }
-</section> }
+<link rel="stylesheet" href="~/Shared/CSS/client-messages.css" asp-append-version="true" />
+<script>const messageLog=document.getElementById('conversation-messages');if(messageLog)messageLog.scrollTop=messageLog.scrollHeight;</script>

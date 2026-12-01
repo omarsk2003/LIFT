@@ -19,6 +19,7 @@ public sealed class PlanVersion
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset? ApprovedAt { get; set; }
     public DateTimeOffset? PublishedAt { get; set; }
+    public int? ProfileRevision { get; set; }
 }
 
 public sealed class NutritionPlanMeal

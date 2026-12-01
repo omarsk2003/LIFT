@@ -1,6 +1,6 @@
 @model NutritionMessagesVm
 @{ ViewData["Title"] = "Messages"; }
-<h1>Messages</h1>
+<header class="coach-hero"><p class="eyebrow">COMMUNICATION</p><h1>Messages</h1><p>Talk with your clients and admin support.</p></header>
 <form asp-action="OpenAdminThread" method="post">@Html.AntiForgeryToken()<button type="submit">Message admin support</button></form>
 <div class="panel"><h2>Conversations</h2>
 @if (Model.Threads.Count == 0) { <p>No conversations yet. Open a client from My clients to start one.</p> }

@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>@ViewData["Title"] | LIFT</title>
+    <link rel="stylesheet" href="/Shared/CSS/google-sign-in.css">
+</head>
+<body style="margin:0;padding:16px;background:#0d1613">
+    <main class="google-completion">
+        <a href="/Account/Login">← Back to sign in</a>
+        <h1>@ViewData["Title"]</h1>
+        @RenderBody()
+    </main>
+</body>
+</html>

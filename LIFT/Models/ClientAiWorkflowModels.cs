@@ -1,0 +1,66 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace LIFT.Models;
+
+public sealed class ClientAiSession
+{
+    public Guid ClientId { get; set; }
+    public string StateJson { get; set; } = "{}";
+    public byte[] Version { get; set; } = [];
+}
+
+public sealed class ClientFoodEntry
+{
+    public Guid Id { get; set; }
+    public Guid ClientId { get; set; }
+    public DateOnly Day { get; set; }
+    public string Description { get; set; } = "";
+    public decimal? Protein { get; set; }
+    public decimal? Carbs { get; set; }
+    public decimal? Fat { get; set; }
+    public int? Calories { get; set; }
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+public sealed class ClientAiWorkflowState
+{
+    public string Intent { get; set; } = "general";
+    public string? PlanType { get; set; }
+    public string? Period { get; set; }
+    public string? Sex { get; set; }
+    public bool? AdultHealthy { get; set; }
+    public DateTimeOffset? SpecialistReviewRequestedAt { get; set; }
+    public string? MealText { get; set; }
+    public string? Portion { get; set; }
+    public Guid? DraftId { get; set; }
+    public Guid? BasePlanId { get; set; }
+    public int ProfileRevision { get; set; }
+    public DateOnly Day { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+    public string? Preview { get; set; }
+    public NutritionTargets? Targets { get; set; }
+    public List<AiMealDraft> Meals { get; set; } = [];
+    public ClientFoodEntry? Food { get; set; }
+}
+
+public sealed record NutritionTargets(int Calories, decimal Protein, decimal Carbs, decimal Fat, string Source);
+public sealed class AiMealDraft
+{
+    public int Day { get; set; } = 1;
+    public string Name { get; set; } = "";
+    public string Description { get; set; } = "";
+    public decimal Protein { get; set; }
+    public decimal Carbs { get; set; }
+    public decimal Fat { get; set; }
+    public int Calories => (int)Math.Round(4 * Protein + 4 * Carbs + 9 * Fat);
+}
+
+public sealed class ClientAiConfirmForm
+{
+    [Required] public Guid DraftId { get; set; }
+    public Guid? ConversationId { get; set; }
+    public bool Cancel { get; set; }
+    [Range(0, 300)] public decimal? Protein { get; set; }
+    [Range(0, 500)] public decimal? Carbs { get; set; }
+    [Range(0, 200)] public decimal? Fat { get; set; }
+}

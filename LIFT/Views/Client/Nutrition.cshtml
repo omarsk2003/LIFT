@@ -1,7 +1,10 @@
 @model ClientPlansVm
 @{ ViewData["Title"] = "Nutrition"; }
-<h1>Nutrition plan</h1><p>@Model.PlanName</p>
-@if (Model.NutritionVersion is null) { <p>No published nutrition plan is available for your current subscription.</p> }
-else { <p>@Model.NutritionTitle · Version @Model.NutritionVersion</p>
+<header class="coach-hero"><p class="eyebrow">NUTRITION</p><h1>Nutrition plan</h1><p>@Model.PlanName · Your nutritionist's published plan and guidance.</p></header>
+
+@if (Model.NutritionNeedsReview) { <p>Your profile changed. Your nutritionist is reviewing an updated nutrition plan.</p> }
+@if (Model.NutritionVersion is null && !Model.NutritionNeedsReview) { <p>No published nutrition plan is available for your current subscription.</p> }
+@if (Model.NutritionVersion is not null) { <p>@Model.NutritionTitle · Version @Model.NutritionVersion</p>
 <p>Daily target: @Model.Calories kcal · Protein @Model.ProteinGrams g · Carbs @Model.CarbsGrams g · Fat @Model.FatGrams g</p>
-@foreach (var meal in Model.Meals) { <article><h2>@meal.Name</h2><p>@meal.Description</p></article> } }
+@foreach (var meal in Model.Meals) { <article><h2>@meal.Name</h2><p>@meal.Description</p>@{ var videoId = PlanVideoCatalog.Find(meal.Name); } @if (videoId is not null) { <iframe title="@(meal.Name) demonstration" loading="lazy" src="https://www.youtube-nocookie.com/embed/@videoId" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:14px;margin:18px 0"></iframe><a class="client-action-link" href="https://www.youtube.com/watch?v=@videoId" target="_blank" rel="noopener">Watch on YouTube ↗</a> }<form asp-action="TogglePlanItem" method="post">@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@meal.Id" /><input type="hidden" name="kind" value="meal" /><button type="submit" class="@(meal.DoneToday ? "secondary-action" : "")">@(meal.DoneToday ? "Remove from today's log" : "Log meal today")</button></form></article> } }
+@if (Model.NutritionGuidance.Count > 0) { <section><h2>Guidance from your nutritionist</h2>@foreach (var note in Model.NutritionGuidance) { <article><small>@note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small><h3>@note.Title</h3><p>@note.Body</p></article> }</section> }

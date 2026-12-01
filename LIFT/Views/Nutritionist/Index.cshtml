@@ -1,7 +1,14 @@
 @model NutritionistDashboardVm
-@{ ViewData["Title"] = "Nutritionist dashboard"; }
-<h1>Welcome, @Model.Name</h1>
-<p>Assigned clients: @Model.Clients.Count | Published nutrition plans: @Model.PublishedPlans</p>
-<p><a asp-action="MyClients">Open my clients</a></p>
-@if (Model.Clients.Count == 0) { <p>No clients assigned yet.</p> }
-else { <ul>@foreach (var client in Model.Clients) { <li><a asp-action="Client" asp-route-id="@client.ClientId">@client.Name</a> — @client.PlanStatus</li> }</ul> }
+@{ ViewData["Title"] = "Dashboard"; }
+<header class="coach-hero"><p class="eyebrow">NUTRITIONIST WORKSPACE</p><h1>Welcome back, @Model.Name</h1><p>Follow your clients' nutrition goals, plans, and conversations in one place.</p></header>
+<div class="coach-section-heading"><h2>Workspace snapshot</h2><span>Current totals</span></div>
+<section class="coach-metrics" aria-label="Nutritionist statistics">
+<a class="coach-metric" asp-action="MyClients"><span class="icon" aria-hidden="true">♙</span><strong>@Model.Clients.Count</strong><small>Assigned clients</small></a>
+<a class="coach-metric" asp-action="MyClients"><span class="icon" aria-hidden="true">▦</span><strong>@Model.PublishedPlans</strong><small>Published nutrition plans</small></a>
+<a class="coach-metric" asp-action="MyClients"><span class="icon" aria-hidden="true">✦</span><strong>@Model.Clients.Count(x => x.PlanStatus != "approved")</strong><small>Clients needing a plan</small></a>
+<a class="coach-metric" asp-action="Meetings"><span class="icon" aria-hidden="true">▣</span><strong>@Model.UpcomingMeetings</strong><small>Upcoming meetings</small></a>
+<a class="coach-metric" asp-action="Messages"><span class="icon" aria-hidden="true">✉</span><strong>@Model.UnreadMessages</strong><small>Unread messages</small></a>
+</section>
+<div class="coach-section-heading"><h2>Your clients</h2><a asp-action="MyClients">View all ↗</a></div>
+<section class="coach-panel" aria-label="Assigned clients">@if (Model.Clients.Count == 0) { <div class="coach-empty">No clients assigned yet. New assignments will appear here.</div> } else { <div class="coach-table-wrap"><table><thead><tr><th scope="col">Client</th><th scope="col">Goal</th><th scope="col">Nutrition plan</th><th scope="col">Action</th></tr></thead><tbody>@foreach (var client in Model.Clients.Take(6)) { <tr><td><strong>@client.Name</strong><br /><small>@client.Email</small></td><td>@(client.Goal ?? "—")</td><td><span class="coach-status">@client.PlanStatus.Replace('_', ' ')</span></td><td><a asp-action="Client" asp-route-id="@client.ClientId">Open profile ↗</a></td></tr> }</tbody></table></div> }</section>
+<div class="coach-section-heading"><h2>Quick actions</h2></div><section class="coach-metrics" aria-label="Quick actions"><a class="coach-metric" asp-action="Guidance"><span class="icon">✦</span><strong style="font-size:19px">Nutrition guidance</strong><small>Write advice for assigned clients</small></a><a class="coach-metric" asp-action="Messages"><span class="icon">✉</span><strong style="font-size:19px">Messages</strong><small>Talk with clients and admin support</small></a><a class="coach-metric" asp-action="Meetings"><span class="icon">▣</span><strong style="font-size:19px">Meetings</strong><small>Propose and review sessions</small></a></section>

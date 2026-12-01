@@ -19,15 +19,24 @@ public sealed class ClientService(LiftDbContext db) : IClientService
     {
         var user = await db.Users.AsNoTracking().SingleAsync(x => x.Id == id && x.Role == "client");
         var profile = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == id);
-        var plan = await ActivePlan(id);
-        var assignments = await (from a in db.SpecialistAssignments.AsNoTracking()
-            join specialist in db.Users.AsNoTracking() on a.SpecialistId equals specialist.Id
-            where a.ClientId == id && a.Status == "active" && specialist.Status == "active"
-            select new { a.SpecialistRole, specialist.FullName }).ToListAsync();
-        return new ClientDashboardVm { Name = user.FullName, PlanName = plan.Name ?? "Free",
-            CoachName = assignments.FirstOrDefault(x => x.SpecialistRole == "coach")?.FullName,
-            NutritionistName = assignments.FirstOrDefault(x => x.SpecialistRole == "nutritionist")?.FullName,
+        var measurements = await db.Measurements.AsNoTracking().Where(x => x.ClientId == id)
+            .OrderByDescending(x => x.RecordedAt).Take(8).ToListAsync();
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var weekStart = today.AddDays(-6);
+        var activity = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id &&
+            x.ActivityDate >= weekStart && x.ActivityDate <= today && (x.ActivityType == "workout" || x.ActivityType == "meal"))
+            .GroupBy(x => x.ActivityDate)
+            .Select(g => new { Date = g.Key, Workouts = g.Count(x => x.ActivityType == "workout"), Meals = g.Count(x => x.ActivityType == "meal") })
+            .ToListAsync();
+        return new ClientDashboardVm { Name = user.FullName,
             ActivityCount = await db.ActivityLogs.CountAsync(x => x.ClientId == id),
+            LatestWeightKg = measurements.FirstOrDefault()?.WeightKg,
+            RecentMeasurements = measurements.OrderBy(x => x.RecordedAt).ToList(),
+            RecentDays = Enumerable.Range(0, 7).Select(offset => {
+                var date = weekStart.AddDays(offset);
+                var totals = activity.FirstOrDefault(x => x.Date == date);
+                return new ClientDashboardDayVm(date, totals?.Workouts ?? 0, totals?.Meals ?? 0);
+            }).ToList(),
             UnreadNotifications = await db.Notifications.CountAsync(x => x.UserId == id && x.ReadAt == null),
             ProfileComplete = profile.ProfileCompletedAt != null };
     }
@@ -38,14 +47,19 @@ public sealed class ClientService(LiftDbContext db) : IClientService
         var p = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == id);
         var days = await db.ClientTrainingDays.AsNoTracking().Where(x => x.ClientId == id)
             .OrderBy(x => x.DayOfWeek).Select(x => x.DayOfWeek).ToListAsync();
-        return new ClientProfileVm { Email = user.Email, Form = new ClientProfileForm {
+        return new ClientProfileVm { Email = user.Email, ProfileRevision = p.ProfileRevision, Form = new ClientProfileForm {
             FullName = user.FullName, Phone = user.Phone, Goal = p.Goal, GoalNote = p.GoalNote,
             BirthDate = p.BirthDate, HeightCm = p.HeightCm, StartingWeightKg = p.StartingWeightKg,
             FitnessLevel = p.FitnessLevel, ActivityLevel = p.ActivityLevel,
             TrainingLocation = p.TrainingLocation, SessionMinutes = p.SessionMinutes,
             PreferredTrainingTime = p.PreferredTrainingTime, SleepHours = p.SleepHours,
             ScheduleNotes = p.ScheduleNotes, HealthNotes = p.HealthNotes,
+            HealthLimitationsStatus = p.HealthLimitationsStatus ?? "none",
+            InjuryDetails = p.InjuryDetails, RestrictedMovements = p.RestrictedMovements,
+            HealthInstructions = p.HealthInstructions,
             FoodHabits = p.FoodHabits, DietaryPreferences = p.DietaryPreferences,
+            FoodAllergyStatus = p.FoodAllergyStatus ?? "none", FoodAllergies = p.FoodAllergies,
+            AvoidedFoods = p.AvoidedFoods,
             CookingStyle = p.CookingStyle, Sport = p.Sport, TrainingDays = days } };
     }
 
@@ -56,6 +70,36 @@ public sealed class ClientService(LiftDbContext db) : IClientService
         await using var tx = await db.Database.BeginTransactionAsync();
         var user = await db.Users.SingleAsync(x => x.Id == id && x.Role == "client");
         var p = await db.ClientProfiles.SingleAsync(x => x.UserId == id);
+        static string? Clean(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+        var injuryDetails = form.HealthLimitationsStatus == "has" ? Clean(form.InjuryDetails) : null;
+        var restrictedMovements = form.HealthLimitationsStatus == "has" ? Clean(form.RestrictedMovements) : null;
+        var healthInstructions = form.HealthLimitationsStatus == "has" ? Clean(form.HealthInstructions) : null;
+        var foodAllergies = form.FoodAllergyStatus == "has" ? Clean(form.FoodAllergies) : null;
+        var oldDays = await db.ClientTrainingDays.Where(x => x.ClientId == id).ToListAsync();
+        var contextChanged = p.Goal != Clean(form.Goal) || p.GoalNote != Clean(form.GoalNote) ||
+            p.BirthDate != form.BirthDate || p.HeightCm != form.HeightCm ||
+            p.StartingWeightKg != form.StartingWeightKg || p.FitnessLevel != Clean(form.FitnessLevel) ||
+            p.ActivityLevel != Clean(form.ActivityLevel) || p.TrainingLocation != Clean(form.TrainingLocation) ||
+            p.SessionMinutes != form.SessionMinutes || p.PreferredTrainingTime != Clean(form.PreferredTrainingTime) ||
+            p.SleepHours != form.SleepHours || p.ScheduleNotes != Clean(form.ScheduleNotes) ||
+            p.HealthNotes != Clean(form.HealthNotes) || p.HealthLimitationsStatus != form.HealthLimitationsStatus ||
+            p.InjuryDetails != injuryDetails || p.RestrictedMovements != restrictedMovements ||
+            p.HealthInstructions != healthInstructions || p.FoodHabits != Clean(form.FoodHabits) ||
+            p.DietaryPreferences != Clean(form.DietaryPreferences) || p.FoodAllergyStatus != form.FoodAllergyStatus ||
+            p.FoodAllergies != foodAllergies || p.AvoidedFoods != Clean(form.AvoidedFoods) ||
+            p.CookingStyle != Clean(form.CookingStyle) || p.Sport != Clean(form.Sport) ||
+            !oldDays.Select(x => x.DayOfWeek).Order().SequenceEqual(days.Order());
+        var trainingChanged = p.Goal != Clean(form.Goal) || p.FitnessLevel != Clean(form.FitnessLevel) ||
+            p.ActivityLevel != Clean(form.ActivityLevel) || p.TrainingLocation != Clean(form.TrainingLocation) ||
+            p.SessionMinutes != form.SessionMinutes || p.PreferredTrainingTime != Clean(form.PreferredTrainingTime) ||
+            p.HealthLimitationsStatus != form.HealthLimitationsStatus || p.InjuryDetails != injuryDetails ||
+            p.RestrictedMovements != restrictedMovements ||
+            p.HealthInstructions != healthInstructions || p.HealthNotes != Clean(form.HealthNotes) ||
+            !oldDays.Select(x => x.DayOfWeek).Order().SequenceEqual(days.Order());
+        var nutritionChanged = p.Goal != Clean(form.Goal) || p.StartingWeightKg != form.StartingWeightKg ||
+            p.FoodHabits != Clean(form.FoodHabits) || p.DietaryPreferences != Clean(form.DietaryPreferences) ||
+            p.FoodAllergyStatus != form.FoodAllergyStatus || p.FoodAllergies != foodAllergies ||
+            p.AvoidedFoods != Clean(form.AvoidedFoods) || p.CookingStyle != Clean(form.CookingStyle);
         user.FullName = form.FullName.Trim(); user.Phone = form.Phone?.Trim();
         p.Goal = form.Goal?.Trim(); p.GoalNote = form.GoalNote?.Trim(); p.BirthDate = form.BirthDate;
         p.HeightCm = form.HeightCm; p.StartingWeightKg = form.StartingWeightKg;
@@ -63,15 +107,38 @@ public sealed class ClientService(LiftDbContext db) : IClientService
         p.TrainingLocation = form.TrainingLocation?.Trim(); p.SessionMinutes = form.SessionMinutes;
         p.PreferredTrainingTime = form.PreferredTrainingTime?.Trim(); p.SleepHours = form.SleepHours;
         p.ScheduleNotes = form.ScheduleNotes?.Trim(); p.HealthNotes = form.HealthNotes?.Trim();
+        p.HealthLimitationsStatus = form.HealthLimitationsStatus;
+        p.InjuryDetails = injuryDetails; p.RestrictedMovements = restrictedMovements;
+        p.HealthInstructions = healthInstructions;
         p.FoodHabits = form.FoodHabits?.Trim(); p.DietaryPreferences = form.DietaryPreferences?.Trim();
+        p.FoodAllergyStatus = form.FoodAllergyStatus;
+        p.FoodAllergies = foodAllergies; p.AvoidedFoods = Clean(form.AvoidedFoods);
         p.CookingStyle = form.CookingStyle?.Trim(); p.Sport = form.Sport?.Trim();
+        if (contextChanged) p.ProfileRevision++;
         p.UpdatedAt = DateTimeOffset.UtcNow;
-        if (!string.IsNullOrWhiteSpace(p.Goal) && p.FitnessLevel is not null && p.ActivityLevel is not null)
+        if (form.CompleteOnboarding && !string.IsNullOrWhiteSpace(p.Goal) &&
+            !string.IsNullOrWhiteSpace(p.FitnessLevel) && !string.IsNullOrWhiteSpace(p.ActivityLevel))
             p.ProfileCompletedAt ??= DateTimeOffset.UtcNow;
-        var oldDays = await db.ClientTrainingDays.Where(x => x.ClientId == id).ToListAsync();
         db.ClientTrainingDays.RemoveRange(oldDays.Where(x => !days.Contains(x.DayOfWeek)));
         db.ClientTrainingDays.AddRange(days.Where(x => oldDays.All(o => o.DayOfWeek != x))
             .Select(x => new ClientTrainingDay { ClientId = id, DayOfWeek = x }));
+        if (trainingChanged || nutritionChanged)
+        {
+            var published = await db.PlanVersions.Where(x => x.ClientId == id && x.Status == "approved" &&
+                x.PublishedAt != null && ((trainingChanged && x.PlanType == "workout") ||
+                    (nutritionChanged && x.PlanType == "nutrition"))).ToListAsync();
+            foreach (var plan in published) { plan.Status = "needs_review"; plan.PublishedAt = null; }
+            foreach (var role in published.Select(x => x.PlanType == "workout" ? "coach" : "nutritionist").Distinct())
+            {
+                var specialistId = await db.SpecialistAssignments.Where(x => x.ClientId == id &&
+                    x.SpecialistRole == role && x.Status == "active").Select(x => (Guid?)x.SpecialistId).FirstOrDefaultAsync();
+                if (specialistId.HasValue) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(),
+                    UserId = specialistId.Value, Type = "profile_changed", Title = "Client profile changed",
+                    Body = "Review the affected plan before it is shown to the client again.",
+                    TargetUrl = role == "coach" ? $"/Coach/Client/{id}" : $"/Nutritionist/Client/{id}",
+                    CreatedAt = DateTimeOffset.UtcNow });
+            }
+        }
         await db.SaveChangesAsync(); await tx.CommitAsync();
     }
 
@@ -79,29 +146,110 @@ public sealed class ClientService(LiftDbContext db) : IClientService
     {
         var active = await ActivePlan(id);
         var result = new ClientPlansVm { PlanName = active.Name ?? "Free" };
+        var todayForWater = DateOnly.FromDateTime(DateTime.UtcNow);
+        var waterLabels = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id &&
+            x.ActivityDate == todayForWater && x.ActivityType == "other" && x.Label != null && x.Label.StartsWith("Water: "))
+            .Select(x => x.Label!).ToListAsync();
+        result.WaterMlToday = waterLabels.Sum(x => int.TryParse(x.AsSpan(7), out var ml) ? ml : 0);
         if (active.Code is null or "free") return result;
+        var reviewPlans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id &&
+            x.Status == "needs_review").Select(x => new { x.PlanType, x.VersionNumber }).ToListAsync();
+        var guidance = await (from note in db.SpecialistGuidanceNotes.AsNoTracking()
+            join specialist in db.Users.AsNoTracking() on note.SpecialistId equals specialist.Id
+            where note.ClientId == id && (specialist.Role == "coach" || specialist.Role == "nutritionist") &&
+                db.SpecialistAssignments.Any(a => a.ClientId == id && a.SpecialistId == note.SpecialistId &&
+                    a.Status == "active" && a.SpecialistRole == specialist.Role &&
+                    db.Subscriptions.Any(s => s.Id == a.SubscriptionId && s.Status == "active"))
+            orderby note.CreatedAt descending
+            select new { note.Id, note.ClientId, note.Topic, note.Title, note.Body, note.CreatedAt, specialist.Role })
+            .Take(100).ToListAsync();
+        result.CoachGuidance = guidance.Where(x => x.Role == "coach").Select(x =>
+            new NutritionGuidanceVm(x.Id, x.ClientId, "", x.Topic, x.Title, x.Body, x.CreatedAt)).ToList();
+        result.NutritionGuidance = guidance.Where(x => x.Role == "nutritionist").Select(x =>
+            new NutritionGuidanceVm(x.Id, x.ClientId, "", x.Topic, x.Title, x.Body, x.CreatedAt)).ToList();
         var plans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id &&
             x.Status == "approved" && x.PublishedAt != null)
             .OrderByDescending(x => x.VersionNumber).ToListAsync();
         var workout = plans.FirstOrDefault(x => x.PlanType == "workout");
         var nutrition = plans.FirstOrDefault(x => x.PlanType == "nutrition");
+        result.WorkoutNeedsReview = reviewPlans.Any(x => x.PlanType == "workout" &&
+            x.VersionNumber > (workout?.VersionNumber ?? 0));
+        result.NutritionNeedsReview = reviewPlans.Any(x => x.PlanType == "nutrition" &&
+            x.VersionNumber > (nutrition?.VersionNumber ?? 0));
         if (workout is not null)
         {
             result.WorkoutTitle = workout.Title; result.WorkoutVersion = workout.VersionNumber;
-            result.WorkoutItems = await db.WorkoutPlanItems.AsNoTracking().Where(x => x.PlanVersionId == workout.Id)
-                .OrderBy(x => x.DayOfWeek).ThenBy(x => x.SortOrder)
-                .Select(x => new ClientWorkoutItemVm(x.DayOfWeek, x.ExerciseName, x.Sets,
-                    x.Reps, x.DurationMinutes, x.Instructions)).ToListAsync();
+            var items = await db.WorkoutPlanItems.AsNoTracking().Where(x => x.PlanVersionId == workout.Id)
+                .OrderBy(x => x.DayOfWeek).ThenBy(x => x.SortOrder).ToListAsync();
+            var itemIds = items.Select(x => x.Id).ToArray();
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var completed = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id && x.ActivityDate == today &&
+                x.ActivityType == "workout" && x.PlanItemId != null && itemIds.Contains(x.PlanItemId.Value))
+                .Select(x => x.PlanItemId!.Value).ToListAsync();
+            result.WorkoutItems = items.Select(x => new ClientWorkoutItemVm(x.Id, x.DayOfWeek, x.ExerciseName, x.Sets,
+                x.Reps, x.DurationMinutes, x.Instructions, completed.Contains(x.Id))).ToList();
         }
         if (nutrition is not null)
         {
             result.NutritionTitle = nutrition.Title; result.NutritionVersion = nutrition.VersionNumber;
             result.Calories = nutrition.Calories; result.ProteinGrams = nutrition.ProteinGrams;
             result.CarbsGrams = nutrition.CarbsGrams; result.FatGrams = nutrition.FatGrams;
-            result.Meals = await db.NutritionPlanMeals.AsNoTracking().Where(x => x.PlanVersionId == nutrition.Id)
-                .OrderBy(x => x.SortOrder).Select(x => new ClientMealVm(x.MealName, x.Description)).ToListAsync();
+            var meals = await db.NutritionPlanMeals.AsNoTracking().Where(x => x.PlanVersionId == nutrition.Id)
+                .OrderBy(x => x.SortOrder).ToListAsync();
+            var mealIds = meals.Select(x => x.Id).ToArray();
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            var completed = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id && x.ActivityDate == today &&
+                x.ActivityType == "meal" && x.PlanItemId != null && mealIds.Contains(x.PlanItemId.Value))
+                .Select(x => x.PlanItemId!.Value).ToListAsync();
+            result.Meals = meals.Select(x => new ClientMealVm(x.Id, x.MealName, x.Description, completed.Contains(x.Id))).ToList();
         }
         return result;
+    }
+
+    public async Task<bool> TogglePlanItemAsync(Guid id, Guid itemId, string kind)
+    {
+        if (kind is not ("workout" or "meal")) return false;
+        var plan = await ActivePlan(id);
+        if (plan.Code is null or "free") return false;
+        var planType = kind == "workout" ? "workout" : "nutrition";
+        var latestId = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id && x.PlanType == planType &&
+            x.Status == "approved" && x.PublishedAt != null).OrderByDescending(x => x.VersionNumber)
+            .Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
+        if (latestId is null) return false;
+        var label = kind == "workout"
+            ? await db.WorkoutPlanItems.AsNoTracking().Where(x => x.Id == itemId && x.PlanVersionId == latestId.Value)
+                .Select(x => x.ExerciseName).SingleOrDefaultAsync()
+            : await db.NutritionPlanMeals.AsNoTracking().Where(x => x.Id == itemId && x.PlanVersionId == latestId.Value)
+                .Select(x => x.MealName).SingleOrDefaultAsync();
+        if (label is null) return false;
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var existing = await db.ActivityLogs.SingleOrDefaultAsync(x => x.ClientId == id && x.ActivityDate == today &&
+            x.ActivityType == kind && x.PlanItemId == itemId);
+        if (existing is null) db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
+            PlanItemId = itemId, ActivityType = kind, ActivityDate = today, Label = label,
+            CompletedAt = DateTimeOffset.UtcNow });
+        else db.ActivityLogs.Remove(existing);
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task<bool> LogWaterAsync(Guid id, int milliliters)
+    {
+        if (milliliters is < 50 or > 2000) return false;
+        db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id, ActivityType = "other",
+            ActivityDate = DateOnly.FromDateTime(DateTime.UtcNow), Label = $"Water: {milliliters}",
+            CompletedAt = DateTimeOffset.UtcNow });
+        await db.SaveChangesAsync();
+        return true;
+    }
+
+    public async Task ResetWaterAsync(Guid id)
+    {
+        var today = DateOnly.FromDateTime(DateTime.UtcNow);
+        var entries = await db.ActivityLogs.Where(x => x.ClientId == id && x.ActivityDate == today &&
+            x.ActivityType == "other" && x.Label != null && x.Label.StartsWith("Water: ")).ToListAsync();
+        db.ActivityLogs.RemoveRange(entries);
+        await db.SaveChangesAsync();
     }
 
     public async Task<ClientProgressVm> GetProgressAsync(Guid id) => new()
@@ -111,6 +259,33 @@ public sealed class ClientService(LiftDbContext db) : IClientService
         Measurements = await db.Measurements.AsNoTracking().Where(x => x.ClientId == id)
             .OrderByDescending(x => x.RecordedAt).Take(100).ToListAsync()
     };
+
+    public async Task SaveProgressAsync(Guid id, ClientProgressForm form)
+    {
+        System.ComponentModel.DataAnnotations.Validator.ValidateObject(form, new(form), validateAllProperties: true);
+        var now = DateTimeOffset.UtcNow;
+        var period = form.Frequency == "weekly"
+            ? $"Weekly progress ({form.ProgressDate.AddDays(-6):yyyy-MM-dd} – {form.ProgressDate:yyyy-MM-dd})"
+            : "Daily progress";
+        db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
+            ActivityType = "other", ActivityDate = form.ProgressDate, CompletedAt = now,
+            Label = string.IsNullOrWhiteSpace(form.Notes) ? period : $"{period}: {form.Notes.Trim()}" });
+        if (form.WeightKg.HasValue)
+            db.Measurements.Add(new ClientMeasurement { Id = Guid.NewGuid(), ClientId = id,
+                WeightKg = form.WeightKg.Value, BodyFatPercent = form.BodyFatPercent,
+                MusclePercent = form.MusclePercent,
+                RecordedAt = new DateTimeOffset(form.ProgressDate.ToDateTime(TimeOnly.FromDateTime(now.UtcDateTime)), TimeSpan.Zero) });
+        if (form.WaterMl.HasValue)
+        {
+            var previous = await db.ActivityLogs.Where(x => x.ClientId == id && x.ActivityDate == form.ProgressDate &&
+                x.ActivityType == "other" && x.Label != null && x.Label.StartsWith("Water: ")).ToListAsync();
+            db.ActivityLogs.RemoveRange(previous);
+            db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
+                ActivityType = "other", ActivityDate = form.ProgressDate, CompletedAt = now,
+                Label = $"Water: {form.WaterMl.Value}" });
+        }
+        await db.SaveChangesAsync();
+    }
 
     public async Task<bool> AddActivityAsync(Guid id, ClientActivityForm form)
     {

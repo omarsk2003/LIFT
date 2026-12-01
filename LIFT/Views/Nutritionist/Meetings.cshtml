@@ -1,7 +1,6 @@
 @model NutritionMeetingPageVm
 @{ ViewData["Title"] = "Meetings"; }
-<h1>Meetings</h1>
-<p>Propose a time to an assigned client. A video service is not connected yet.</p>
+<header class="coach-hero"><p class="eyebrow">SCHEDULING</p><h1>Meetings</h1><p>Propose a time to an assigned client. A video service is not connected yet.</p></header>
 <form asp-action="CreateMeeting" method="post" class="panel">@Html.AntiForgeryToken()
 <label>Client <select name="ClientId" required><option value="">Choose client</option>@foreach (var client in Model.Clients) { <option value="@client.ClientId">@client.Name</option> }</select></label>
 <label>Topic <input name="Topic" required maxlength="200" /></label>

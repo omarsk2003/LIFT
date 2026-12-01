@@ -1,0 +1,29 @@
+@using Microsoft.EntityFrameworkCore
+@using System.Security.Claims
+@inject LIFT.Data.LiftDbContext NotificationDb
+@{
+    var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+    var title = controller is "Coach" or "Nutritionist" or "Client" ? controller : "Coach";
+    var role = title.ToLowerInvariant();
+    var unreadCount = 0;
+    var recentNotifications = new List<LiftNotification>();
+    if (title == "Client" && Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var clientId))
+    {
+        unreadCount = await NotificationDb.Notifications.CountAsync(x => x.UserId == clientId && x.ReadAt == null);
+        recentNotifications = await NotificationDb.Notifications.AsNoTracking().Where(x => x.UserId == clientId)
+            .OrderByDescending(x => x.CreatedAt).ThenByDescending(x => x.Id).Take(5).ToListAsync();
+    }
+}
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="theme-color" content="#0D1712" /><title>@ViewData["Title"] | LIFT @title</title>
+<link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" /><link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" /><link rel="stylesheet" href="~/Shared/CSS/specialist-admin.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/Shared/CSS/client-notifications.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/client-ui.css" asp-append-version="true" /><script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script><script src="~/Shared/JS/admin-shell.js" defer></script></head>
+<body class="@(title == "Client" ? "client-workspace" : "")"><div class="admin-shell specialist-shell">
+<header class="admin-topbar stms-inspired-topbar"><div class="topbar-brand"><button class="admin-menu-toggle" type="button" aria-label="Toggle navigation" aria-controls="admin-sidebar" aria-expanded="false">☰</button><a asp-controller="@title" asp-action="Index"><img src="~/Shared/Assets/Images/lift-logo.png" alt="LIFT" /></a><span>@title.ToUpperInvariant() WORKSPACE</span></div>
+<div class="topbar-account">@if (title == "Client") { ViewData["NotificationUnreadCount"] = unreadCount; <partial name="_ClientNotificationMenu" model="recentNotifications" /> }<a class="admin-icon-button" asp-controller="@title" asp-action="Messages" aria-label="Messages" title="Messages">✉</a><button type="button" data-theme-toggle class="admin-icon-button" aria-label="Switch theme"><span data-theme-icon aria-hidden="true">☼</span></button>@if (title == "Client") { <a class="client-subscription-link" asp-controller="Client" asp-action="Subscription">Subscription</a> }<div class="admin-header-popover"><button class="admin-profile-button" type="button" data-admin-menu="profile" aria-expanded="false" aria-controls="specialist-profile-menu"><span class="admin-avatar" aria-hidden="true">@((User.Identity?.Name ?? "S")[0].ToString().ToUpperInvariant())</span><span class="admin-profile-name"><strong>@User.Identity?.Name</strong><small>@title</small></span><span aria-hidden="true">⌄</span></button><div class="admin-popover-panel" id="specialist-profile-menu" hidden><strong>@title account</strong><a asp-controller="@title" asp-action="Profile">My profile</a><form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit">Sign out</button></form></div></div></div></header>
+<lift-admin-sidebar data-role="@role"></lift-admin-sidebar>
+<main class="admin-page specialist-page" id="main">
+@if (TempData["Success"] is string success) { <p class="admin-notice" role="status">@success</p> }
+@if (TempData["Error"] is string error) { <p class="admin-notice admin-notice-error" role="alert">@error</p> }
+@RenderBody()
+</main></div>@await RenderSectionAsync("Scripts", required: false)</body></html>

@@ -1,7 +1,11 @@
 @model CoachDashboardVm
 @{ ViewData["Title"] = "My clients"; }
-<h1>My clients</h1>
-@if (Model.Clients.Count == 0) { <p>No active clients assigned yet.</p> }
-else { <table><thead><tr><th>Name</th><th>Goal</th><th>Workout plan</th><th>Assigned</th><th></th></tr></thead><tbody>
-@foreach (var client in Model.Clients) { <tr><td>@client.Name</td><td>@(client.Goal ?? "—")</td><td>@client.PlanStatus</td><td>@client.AssignedAt.ToLocalTime().ToString("yyyy-MM-dd")</td><td><a asp-action="Client" asp-route-id="@client.ClientId">View client</a></td></tr> }
-</tbody></table> }
+<header class="coach-hero"><p class="eyebrow">CLIENT MANAGEMENT</p><h1>My clients</h1><p>Review goals, plan status, and each client's training context.</p></header>
+<form asp-action="MyClients" method="get" class="coach-filter-form"><label>Search clients<input type="search" name="search" value="@ViewData["Search"]" placeholder="Name, email, or goal" /></label><label>Plan status<select name="planStatus"><option value="">All clients</option><option value="approved" selected="@((string?)ViewData["PlanStatus"] == "approved")">Published plan</option><option value="needs_plan" selected="@((string?)ViewData["PlanStatus"] == "needs_plan")">Needs plan</option></select></label><button type="submit">Apply filters</button></form>
+<div class="coach-section-heading"><h2>Active assignments</h2><span>@Model.Clients.Count clients</span></div>
+<section class="coach-panel">
+@if (Model.Clients.Count == 0) { <div class="coach-empty">No active clients assigned yet.</div> }
+else { <div class="coach-table-wrap"><table><thead><tr><th scope="col">Client</th><th scope="col">Goal</th><th scope="col">Workout plan</th><th scope="col">Assigned</th><th scope="col">Action</th></tr></thead><tbody>
+@foreach (var client in Model.Clients) { <tr><td><strong>@client.Name</strong><br /><small>@client.Email</small></td><td>@(client.Goal ?? "—")</td><td><span class="coach-status">@client.PlanStatus.Replace('_', ' ')</span></td><td>@client.AssignedAt.ToLocalTime().ToString("yyyy-MM-dd")</td><td><a asp-action="Client" asp-route-id="@client.ClientId">View client ↗</a></td></tr> }
+</tbody></table></div> }
+</section>

@@ -1,6 +1,8 @@
 @model ClientPlansVm
 @{ ViewData["Title"] = "Workout"; }
-<h1>Workout plan</h1><p>@Model.PlanName</p>
-@if (Model.WorkoutVersion is null) { <p>No published workout plan is available for your current subscription.</p> }
-else { <p>@Model.WorkoutTitle · Version @Model.WorkoutVersion</p>
-@foreach (var item in Model.WorkoutItems) { <article><h2>Day @item.Day · @item.Name</h2><p>@item.Sets sets · @item.Reps reps · @item.DurationMinutes min</p><p>@item.Instructions</p></article> } }
+<header class="coach-hero"><p class="eyebrow">TRAINING</p><h1>Workout plan</h1><p>@Model.PlanName · Your coach's published plan and guidance.</p></header>
+@if (Model.WorkoutNeedsReview) { <p>Your profile changed. Your coach is reviewing an updated workout plan.</p> }
+@if (Model.WorkoutVersion is null && !Model.WorkoutNeedsReview) { <p>No published workout plan is available for your current subscription.</p> }
+@if (Model.WorkoutVersion is not null) { <p>@Model.WorkoutTitle · Version @Model.WorkoutVersion</p>
+@foreach (var item in Model.WorkoutItems) { <article><h2>Day @item.Day · @item.Name</h2><p>@item.Sets sets · @item.Reps reps · @item.DurationMinutes min</p><p>@item.Instructions</p>@{ var videoId = PlanVideoCatalog.Find(item.Name); } @if (videoId is not null) { <iframe title="@(item.Name) demonstration" loading="lazy" src="https://www.youtube-nocookie.com/embed/@videoId" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:14px;margin:18px 0"></iframe><a class="client-action-link" href="https://www.youtube.com/watch?v=@videoId" target="_blank" rel="noopener">Watch on YouTube ↗</a> }<form asp-action="TogglePlanItem" method="post">@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@item.Id" /><input type="hidden" name="kind" value="workout" /><button type="submit" class="@(item.DoneToday ? "secondary-action" : "")">@(item.DoneToday ? "Mark incomplete" : "Mark complete today")</button></form></article> } }
+@if (Model.CoachGuidance.Count > 0) { <section><h2>Guidance from your coach</h2>@foreach (var note in Model.CoachGuidance) { <article><small>@note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small><h3>@note.Title</h3><p>@note.Body</p></article> }</section> }

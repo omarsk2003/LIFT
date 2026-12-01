@@ -1,9 +1,59 @@
 @model ClientDashboardVm
 @{ ViewData["Title"] = "Dashboard"; }
-<h1>Welcome, @Model.Name</h1>
-<div class="panel"><p>Current plan: <strong>@Model.PlanName</strong></p>
-<p>Coach: @(Model.CoachName ?? "None assigned") · Nutritionist: @(Model.NutritionistName ?? "None assigned")</p>
-<p>Activities recorded: @Model.ActivityCount · Unread notifications: @Model.UnreadNotifications</p>
-@if (!Model.ProfileComplete) { <p><a asp-action="Profile">Complete your profile</a> to prepare for personalized plans.</p> }
-</div>
-<p><a asp-action="Workout">Workout plan</a> · <a asp-action="Nutrition">Nutrition plan</a> · <a asp-action="Progress">Progress</a></p>
+<header class="coach-hero"><p class="eyebrow">CLIENT WORKSPACE</p><h1>Welcome back, @Model.Name</h1><p>Your activity, progress, and plans in one place.</p></header>
+@if (!Model.ProfileComplete) { <section class="admin-notice" role="status"><strong>Finish your profile</strong> to prepare for personalized plans. <a class="client-action-link" asp-action="Profile">Complete profile ↗</a></section> }
+<div class="coach-section-heading"><h2>Your snapshot</h2><span>Current status</span></div>
+<section class="coach-metrics" aria-label="Client statistics">
+<a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 7h8v5H8zM12 8v3" /></svg></span><strong>@(Model.LatestWeightKg?.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></a>
+<a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true">▦</span><strong>@Model.ActivityCount</strong><small>Activities recorded</small></a>
+<a class="coach-metric" asp-action="Notifications"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><strong>@Model.UnreadNotifications</strong><small>Unread notifications</small></a>
+</section>
+<div class="coach-section-heading"><h2>Continue your journey</h2></div><section class="coach-metrics" aria-label="Quick actions"><a class="coach-metric" asp-action="Workout"><span class="icon" aria-hidden="true">✦</span><strong style="font-size:19px">Workout</strong><small>Review your training plan</small></a><a class="coach-metric" asp-action="Nutrition"><span class="icon" aria-hidden="true">◉</span><strong style="font-size:19px">Nutrition</strong><small>Review meals and guidance</small></a><a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true">↗</span><strong style="font-size:19px">Progress</strong><small>Record activity and measurements</small></a><a class="coach-metric" asp-action="AiAssistant"><span class="icon" aria-hidden="true">✳</span><strong style="font-size:19px">AI assistant</strong><small>Ask for guidance and plan drafts</small></a></section>
+<div class="coach-section-heading"><h2>Your progress at a glance</h2><a class="client-action-link" asp-action="Progress">View progress ↗</a></div>
+<section class="dashboard-progress-grid" aria-label="Your progress at a glance">
+    <article class="coach-panel dashboard-progress-card">
+        <span class="eyebrow">BODY MEASUREMENTS</span><h2>Weight trend</h2>
+        @if (Model.RecentMeasurements.Count > 0)
+        {
+            var readings = Model.RecentMeasurements;
+            <p class="dashboard-progress-value">@readings.Last().WeightKg.ToString("0.0") <small>kg</small></p>
+            @if (readings.Count > 1)
+            {
+                var change = readings.Last().WeightKg - readings.First().WeightKg;
+                var min = readings.Min(x => x.WeightKg); var max = readings.Max(x => x.WeightKg);
+                var range = max - min;
+                var points = string.Join(" ", readings.Select((reading, i) => $"{(20m + i * 360m / (readings.Count - 1)).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(range == 0 ? 80m : 140m - (reading.WeightKg - min) / range * 110m).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+                <p>@change.ToString("+0.0;-0.0;0.0") kg across your last @readings.Count readings</p>
+                <svg class="dashboard-weight-chart" viewBox="0 0 400 170" role="img" aria-label="Weight trend: @readings.First().WeightKg.ToString("0.0") to @readings.Last().WeightKg.ToString("0.0") kilograms">
+                    <path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".15" />
+                    <polyline points="@points" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+                    <text x="20" y="164" font-size="11" fill="currentColor">@readings.First().RecordedAt.ToString("dd MMM")</text>
+                    <text x="380" y="164" text-anchor="end" font-size="11" fill="currentColor">@readings.Last().RecordedAt.ToString("dd MMM")</text>
+                </svg>
+            }
+            else { <p>Add another measurement to see your weight trend.</p> }
+            <p class="dashboard-progress-caption">Last recorded @readings.Last().RecordedAt.ToString("dd MMM yyyy")</p>
+        }
+        else
+        {
+            <p>Your weight trend starts with your first measurement.</p><a class="client-action-link" asp-action="Progress">Record your progress ↗</a>
+        }
+    </article>
+    <article class="coach-panel dashboard-progress-card">
+        <span class="eyebrow">LAST 7 DAYS</span><h2>Your activity this week</h2>
+        <div class="dashboard-week-totals"><div><strong>@Model.RecentDays.Sum(x => x.Workouts)</strong><span>Workout entries</span></div><div><strong>@Model.RecentDays.Sum(x => x.Meals)</strong><span>Meals logged</span></div></div>
+        <div class="dashboard-activity-days" aria-label="Activity by day">
+        @foreach (var day in Model.RecentDays)
+        {
+            var total = day.Workouts + day.Meals;
+            <div class="dashboard-activity-day @(total > 0 ? "has-activity" : "")" aria-label="@day.Date.ToString("dd MMM yyyy"): @day.Workouts workout entries, @day.Meals meals logged" title="@day.Date.ToString("dd MMM"): @day.Workouts workout entries, @day.Meals meals logged"><span>@day.Date.ToString("ddd")</span><strong>@total</strong><small>@day.Date.ToString("dd")</small></div>
+        }
+        </div>
+        <p>@Model.RecentDays.Count(x => x.Workouts + x.Meals > 0) of 7 days with training or meals logged.</p>
+        @if (Model.RecentDays.All(x => x.Workouts + x.Meals == 0)) { <p>Log a workout or meal to start building your weekly history.</p> }
+        <a class="client-action-link" asp-action="Progress">Keep tracking your progress ↗</a>
+    </article>
+</section>
+@section Scripts {
+    <link rel="stylesheet" href="~/Shared/CSS/client-dashboard.css" asp-append-version="true" />
+}

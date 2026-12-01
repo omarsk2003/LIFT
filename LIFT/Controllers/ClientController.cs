@@ -3,12 +3,13 @@ using LIFT.Models;
 using LIFT.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace LIFT.Controllers;
 
 [Authorize(Roles = "client")]
 public sealed class ClientController(IClientService service, IClientInteractionService interactions,
-    IClientAiService ai, IPaymentCheckoutService checkout) : Controller
+    IClientAiService ai, IPaymentCheckoutService checkout, ICoachVideoService coachVideos, INutritionVideoService nutritionVideos) : Controller
 {
     private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
@@ -22,12 +23,69 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (form.TrainingDays.Any(x => x is < 1 or > 7)) return BadRequest();
         await service.SaveProfileAsync(CurrentId, form);
         TempData["Success"] = "Profile saved.";
-        return RedirectToAction(nameof(Profile));
+        return RedirectToAction(form.CompleteOnboarding ? nameof(AiAssistant) : nameof(Profile));
     }
 
-    [HttpGet] public async Task<IActionResult> Workout() => View(await service.GetPlansAsync(CurrentId));
-    [HttpGet] public async Task<IActionResult> Nutrition() => View(await service.GetPlansAsync(CurrentId));
-    [HttpGet] public async Task<IActionResult> Progress() => View(await service.GetProgressAsync(CurrentId));
+    [HttpGet] public async Task<IActionResult> Workout()
+    {
+        var model = await service.GetPlansAsync(CurrentId);
+        try { model.CoachVideos = await coachVideos.ForClientAsync(CurrentId); }
+        catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714) { /* Workout plan remains available. */ }
+        return View(model);
+    }
+    [HttpGet] public async Task<IActionResult> CoachVideo(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await coachVideos.OpenForClientAsync(CurrentId, id, cancellationToken);
+        return result is null ? NotFound() : File(result.Value.Stream, result.Value.ContentType, enableRangeProcessing: true);
+    }
+    [HttpGet] public async Task<IActionResult> Nutrition()
+    {
+        var model = await service.GetPlansAsync(CurrentId);
+        try { model.NutritionVideos = await nutritionVideos.ForClientAsync(CurrentId); }
+        catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714) { /* Nutrition plan remains available. */ }
+        return View(model);
+    }
+    [HttpGet] public async Task<IActionResult> NutritionVideo(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await nutritionVideos.OpenForClientAsync(CurrentId, id, cancellationToken);
+        return result is null ? NotFound() : File(result.Value.Stream, result.Value.ContentType, enableRangeProcessing: true);
+    }
+    [HttpGet] public async Task<IActionResult> Progress() { var model = await service.GetProgressAsync(CurrentId); model.WaterMlToday = (await service.GetPlansAsync(CurrentId)).WaterMlToday; return View(model); }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveProgress([Bind(Prefix = "Form")] ClientProgressForm form)
+    {
+        if (!ModelState.IsValid)
+        {
+            var model = await service.GetProgressAsync(CurrentId);
+            model.WaterMlToday = (await service.GetPlansAsync(CurrentId)).WaterMlToday;
+            model.Form = form;
+            model.OpenProgressDialog = true;
+            return View("Progress", model);
+        }
+        await service.SaveProgressAsync(CurrentId, form);
+        TempData["Success"] = form.Frequency == "weekly" ? "Weekly progress saved." : "Daily progress saved.";
+        return RedirectToAction(nameof(Progress));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> TogglePlanItem(Guid itemId, string kind)
+    {
+        if (!await service.TogglePlanItemAsync(CurrentId, itemId, kind)) return BadRequest("Plan item is unavailable.");
+        return RedirectToAction(kind == "workout" ? nameof(Workout) : nameof(Nutrition));
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> LogWater(int milliliters)
+    {
+        if (!await service.LogWaterAsync(CurrentId, milliliters)) return BadRequest("Choose 50 to 2000 ml.");
+        return RedirectToAction(nameof(Progress));
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> ResetWater()
+    {
+        await service.ResetWaterAsync(CurrentId);
+        return RedirectToAction(nameof(Progress));
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddActivity(ClientActivityForm form)
@@ -92,6 +150,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         return RedirectToAction(nameof(Meetings));
     }
 
+    [HttpGet] public async Task<IActionResult> Specialists(int planId) { var model = await interactions.GetSubscriptionAsync(CurrentId); if (!model.Plans.Any(x => x.Id == planId && x.MonthlyPrice > 0)) return NotFound(); ViewData["PlanId"] = planId; return View(model); }
     [HttpGet] public async Task<IActionResult> Subscription()
         => View(await interactions.GetSubscriptionAsync(CurrentId));
 
@@ -134,22 +193,33 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         return RedirectToAction(nameof(Subscription));
     }
 
-    [HttpGet] public async Task<IActionResult> AiAssistant(CancellationToken cancellationToken)
-        => View(await ai.GetAsync(CurrentId, cancellationToken));
+    [HttpGet] public async Task<IActionResult> AiAssistant(CancellationToken cancellationToken, Guid? conversationId = null, bool newChat = false)
+        => View(await ai.GetAsync(CurrentId, cancellationToken, conversationId, newChat));
 
-    [HttpPost, ValidateAntiForgeryToken]
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(6 * 1024 * 1024)]
     public async Task<IActionResult> AiChat(ClientAiChatForm form, CancellationToken cancellationToken)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await ai.ChatAsync(CurrentId, form, cancellationToken);
         TempData[result.Success ? "Success" : "Error"] = result.Success ? "AI replied." : result.Error;
-        return RedirectToAction(nameof(AiAssistant));
+        return RedirectToAction(nameof(AiAssistant), new { conversationId = result.ConversationId ?? form.ConversationId, newChat = result.ConversationId is null && form.ConversationId is null });
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> AiAnalyze(CancellationToken cancellationToken)
+    public async Task<IActionResult> AiConfirm(ClientAiConfirmForm form, CancellationToken cancellationToken)
     {
-        var result = await ai.AnalyzeAsync(CurrentId, cancellationToken);
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var result = await ai.ConfirmWorkflowAsync(CurrentId, form, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? form.Cancel ? "Draft cancelled." : "Confirmed. Plan drafts await specialist review." : result.Error;
+        return RedirectToAction(nameof(AiAssistant), new { conversationId = form.ConversationId });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AiAnalyze(ClientAiContextBase form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var result = await ai.AnalyzeAsync(CurrentId, cancellationToken, form.Context);
         TempData[result.Success ? "Success" : "Error"] = result.Success ? "Analysis completed." : result.Error;
         return RedirectToAction(nameof(AiAssistant));
     }
@@ -160,7 +230,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await ai.GeneratePlanAsync(CurrentId, form, cancellationToken);
         TempData[result.Success ? "Success" : "Error"] = result.Success
-            ? "AI draft sent to your specialist for review." : result.Error;
-        return RedirectToAction(nameof(AiAssistant));
+            ? "Continue in the conversation to review your plan request." : result.Error;
+        return RedirectToAction(nameof(AiAssistant), new { conversationId = result.ConversationId });
     }
 }

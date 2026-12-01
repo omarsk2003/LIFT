@@ -6,6 +6,7 @@ namespace LIFT.Data;
 public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbContext(options)
 {
     public DbSet<LiftUser> Users => Set<LiftUser>();
+    public DbSet<GoogleLogin> GoogleLogins => Set<GoogleLogin>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
@@ -30,15 +31,43 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<ClientMeasurement> Measurements => Set<ClientMeasurement>();
     public DbSet<ClientActivityLog> ActivityLogs => Set<ClientActivityLog>();
     public DbSet<AiModel> AiModels => Set<AiModel>();
+    public DbSet<ClientAiSession> ClientAiSessions => Set<ClientAiSession>();
+    public DbSet<ClientFoodEntry> ClientFoodEntries => Set<ClientFoodEntry>();
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();
     public DbSet<AiAnalysisRun> AiAnalysisRuns => Set<AiAnalysisRun>();
     public DbSet<AiPlanGeneration> AiPlanGenerations => Set<AiPlanGeneration>();
     public DbSet<SpecialistGuidanceNote> SpecialistGuidanceNotes => Set<SpecialistGuidanceNote>();
     public DbSet<LiftMeeting> Meetings => Set<LiftMeeting>();
+    public DbSet<CoachVideoGuide> CoachVideoGuides => Set<CoachVideoGuide>();
+    public DbSet<CoachVideoGuideClient> CoachVideoGuideClients => Set<CoachVideoGuideClient>();
+    public DbSet<NutritionVideoGuide> NutritionVideoGuides => Set<NutritionVideoGuide>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<GoogleLogin>(entity =>
+        {
+            entity.ToTable("GoogleLogins", "dbo");
+            entity.HasKey(x => x.Subject);
+            entity.Property(x => x.Subject).HasMaxLength(255).IsUnicode(false);
+            entity.HasIndex(x => x.UserId).IsUnique();
+            entity.HasOne<LiftUser>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+        modelBuilder.Entity<ClientAiSession>(entity =>
+        {
+            entity.ToTable("ClientAiSessions", "dbo"); entity.HasKey(x => x.ClientId);
+            entity.Property(x => x.Version).IsRowVersion();
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
+        modelBuilder.Entity<ClientFoodEntry>(entity =>
+        {
+            entity.ToTable("ClientFoodEntries", "dbo"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Description).HasMaxLength(2000);
+            entity.Property(x => x.Protein).HasPrecision(8, 2);
+            entity.Property(x => x.Carbs).HasPrecision(8, 2);
+            entity.Property(x => x.Fat).HasPrecision(8, 2);
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
         modelBuilder.Entity<LiftUser>(entity =>
         {
             entity.ToTable("Users", "dbo");
@@ -60,6 +89,8 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.HeightCm).HasPrecision(5, 2);
             entity.Property(x => x.StartingWeightKg).HasPrecision(5, 2);
             entity.Property(x => x.SleepHours).HasPrecision(3, 1);
+            entity.Property(x => x.HealthLimitationsStatus).HasMaxLength(10).IsUnicode(false);
+            entity.Property(x => x.FoodAllergyStatus).HasMaxLength(10).IsUnicode(false);
             entity.Property(x => x.UpdatedAt).HasDefaultValueSql("SYSDATETIMEOFFSET()");
         });
         modelBuilder.Entity<ClientTrainingDay>(entity =>
@@ -249,6 +280,41 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
             entity.Property(x => x.MeetingUrl).HasMaxLength(1000);
             entity.HasOne<SpecialistProfile>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.NoAction);
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<CoachVideoGuide>(entity =>
+        {
+            entity.ToTable("CoachVideoGuides", "dbo");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.Exercise).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Steps).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.Cues).HasMaxLength(600).IsRequired();
+            entity.Property(x => x.Mistakes).HasMaxLength(600).IsRequired();
+            entity.Property(x => x.FileName).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(32).IsUnicode(false).IsRequired();
+            entity.Property(x => x.YouTubeUrl).HasMaxLength(300);
+            entity.HasIndex(x => new { x.CoachId, x.CreatedAt });
+            entity.HasOne<SpecialistProfile>().WithMany().HasForeignKey(x => x.CoachId).OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<CoachVideoGuideClient>(entity =>
+        {
+            entity.ToTable("CoachVideoGuideClients", "dbo");
+            entity.HasKey(x => new { x.GuideId, x.ClientId });
+            entity.HasIndex(x => x.ClientId);
+            entity.HasOne<CoachVideoGuide>().WithMany().HasForeignKey(x => x.GuideId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<NutritionVideoGuide>(entity =>
+        {
+            entity.ToTable("NutritionVideoGuides", "dbo");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.MealName).HasMaxLength(160).IsRequired();
+            entity.Property(x => x.Instructions).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.FileName).HasMaxLength(100).IsRequired();
+            entity.Property(x => x.ContentType).HasMaxLength(32).IsUnicode(false).IsRequired();
+            entity.Property(x => x.YouTubeUrl).HasMaxLength(300);
+            entity.HasIndex(x => new { x.NutritionistId, x.ClientId, x.CreatedAt });
+            entity.HasOne<SpecialistProfile>().WithMany().HasForeignKey(x => x.NutritionistId).OnDelete(DeleteBehavior.NoAction);
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction);
         });
         modelBuilder.Entity<WorkoutPlanItem>(entity =>

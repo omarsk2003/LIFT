@@ -157,7 +157,7 @@ public abstract class SpecialistWorkspaceService(LiftDbContext db) : ISpecialist
             SenderId = id, Body = form.Body.Trim(), SentAt = now });
         foreach (var other in others) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = other.Id,
             Type = "message", Title = "New message", Body = "You have a new message in LIFT.",
-            TargetUrl = other.Role == "admin" ? "/Admin/Support" : "/Client/Messages/messages.html", CreatedAt = now });
+            TargetUrl = other.Role == "admin" ? "/Admin/Support" : "/Client/Messages", CreatedAt = now });
         await db.SaveChangesAsync(); return true;
     }
 
@@ -186,7 +186,7 @@ public abstract class SpecialistWorkspaceService(LiftDbContext db) : ISpecialist
             MeetingUrl = form.MeetingUrl?.Trim(), Status = "pending", CreatedAt = DateTimeOffset.UtcNow });
         db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = form.ClientId,
             Type = "meeting", Title = "Meeting proposed", Body = $"Your {SpecialistRole} proposed a meeting time.",
-            TargetUrl = "/Client/Meetings/meetings.html", CreatedAt = DateTimeOffset.UtcNow });
+            TargetUrl = "/Client/Meetings", CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync(); return null;
     }
 
@@ -198,7 +198,7 @@ public abstract class SpecialistWorkspaceService(LiftDbContext db) : ISpecialist
         meeting.Status = "cancelled";
         db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = meeting.ClientId,
             Type = "meeting", Title = "Meeting cancelled", Body = $"Your {SpecialistRole} cancelled a meeting.",
-            TargetUrl = "/Client/Meetings/meetings.html", CreatedAt = DateTimeOffset.UtcNow });
+            TargetUrl = "/Client/Meetings", CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync(); return true;
     }
 }

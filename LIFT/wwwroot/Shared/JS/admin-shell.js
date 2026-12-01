@@ -1,5 +1,10 @@
 "use strict";
 document.addEventListener("DOMContentLoaded", () => {
+  const guideAudience = document.getElementById("guide-audience");
+  const guideClients = document.getElementById("guide-clients");
+  if (guideAudience && guideClients) guideAudience.addEventListener("change", () => {
+    guideClients.hidden = guideAudience.value !== "false";
+  });
   const menus = [...document.querySelectorAll("[data-admin-menu]")];
   const close = () => menus.forEach(button => {
     button.setAttribute("aria-expanded", "false");

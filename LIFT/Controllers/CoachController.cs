@@ -3,16 +3,29 @@ using LIFT.Models;
 using LIFT.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace LIFT.Controllers;
 
 [Authorize(Roles = "coach")]
-public sealed class CoachController(ICoachService service, ICoachWorkspaceService workspace) : Controller
+public sealed class CoachController(ICoachService service, ICoachWorkspaceService workspace, ICoachVideoService videos) : Controller
 {
     private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet] public async Task<IActionResult> Index() => View(await service.GetDashboardAsync(CurrentId));
-    [HttpGet] public async Task<IActionResult> MyClients() => View(await service.GetDashboardAsync(CurrentId));
+    [HttpGet] public async Task<IActionResult> MyClients(string? search, string? planStatus)
+    {
+        var model = await service.GetDashboardAsync(CurrentId);
+        ViewData["Search"] = search;
+        ViewData["PlanStatus"] = planStatus;
+        if (!string.IsNullOrWhiteSpace(search)) model.Clients = model.Clients.Where(x =>
+            x.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            x.Email.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            (x.Goal?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+        if (planStatus is "approved" or "needs_plan") model.Clients = model.Clients.Where(x =>
+            planStatus == "approved" ? x.PlanStatus == "approved" : x.PlanStatus != "approved").ToList();
+        return View(model);
+    }
     [HttpGet] public async Task<IActionResult> Client(Guid id)
     {
         var result = await service.GetClientAsync(CurrentId, id);
@@ -53,11 +66,43 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
         return RedirectToAction(nameof(Profile));
     }
 
-    [HttpGet] public async Task<IActionResult> Guidance() => View(new CoachGuidancePageVm
+    [HttpGet] public async Task<IActionResult> Guidance()
     {
-        Clients = (await service.GetDashboardAsync(CurrentId)).Clients,
-        Notes = await workspace.GetGuidanceAsync(CurrentId)
-    });
+        var model = new CoachGuidancePageVm {
+            Clients = (await service.GetDashboardAsync(CurrentId)).Clients,
+            Notes = await workspace.GetGuidanceAsync(CurrentId)
+        };
+        try { model.Videos = await videos.ForCoachAsync(CurrentId); }
+        catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714)
+        {
+            ViewData["VideoUnavailable"] = true;
+        }
+        return View(model);
+    }
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(85_000_000)]
+    public async Task<IActionResult> UploadVideo(CoachVideoUploadForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) { TempData["Error"] = "Complete all video guide fields."; return RedirectToAction(nameof(Guidance)); }
+        string? error;
+        try { error = await videos.UploadAsync(CurrentId, form, cancellationToken); }
+        catch (SqlException exception) when (exception.Number is 208 or 229 or 2627 or 2714)
+        { error = "Video storage is not ready. Apply the coach video database script."; }
+        TempData[error is null ? "Success" : "Error"] = error ?? "Video guide saved.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteVideo(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await videos.DeleteAsync(CurrentId, id, cancellationToken)) return NotFound();
+        TempData["Success"] = "Video guide removed.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpGet]
+    public async Task<IActionResult> Video(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await videos.OpenForCoachAsync(CurrentId, id, cancellationToken);
+        return result is null ? NotFound() : File(result.Value.Stream, result.Value.ContentType, enableRangeProcessing: true);
+    }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddGuidance(NutritionGuidanceForm form)
     {

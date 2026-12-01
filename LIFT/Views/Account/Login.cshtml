@@ -16,6 +16,7 @@
   <script src="/Shared/JS/theme.js"></script>
   <link rel="stylesheet" href="/Client/client-dark-mode.css">
   <link rel="stylesheet" href="/Shared/Login/login-client-polish.css">
+  <link rel="stylesheet" href="/Shared/CSS/google-sign-in.css">
 </head>
 <body>
   <main class="login-layout">
@@ -40,6 +41,7 @@
         <p class="eyebrow">GOOD TO HAVE YOU BACK</p>
         <h2 id="login-title">Welcome back.</h2>
         <p class="form-description">Sign in to pick up where you left off.</p>
+        @if (TempData["PasswordReset"] is true) { <p role="status">Your password has been reset. Sign in with your new password.</p> }
         <form id="login-form" method="post" action="/Account/Login" novalidate>
           @Html.AntiForgeryToken()
           <div class="field">
@@ -48,7 +50,7 @@
             <p class="field-error" id="email-error"></p>
           </div>
           <div class="field">
-            <div class="label-row"><label for="password">Password</label><button class="forgot-link" type="button" id="forgot-password">Forgot password?</button></div>
+            <div class="label-row"><label for="password">Password</label><a class="forgot-link" id="forgot-password" href="/Account/ForgotPassword">Forgot password?</a></div>
             <div class="input-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><input type="password" id="password" name="Password" autocomplete="current-password" placeholder="Enter your password" required aria-describedby="password-error"><button type="button" class="password-toggle" id="toggle-password" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/><path class="eye-slash" d="m3 3 18 18"/></svg></button></div>
             <p class="field-error" id="password-error"></p>
           </div>
@@ -56,19 +58,12 @@
           <button class="submit-button" type="submit" id="sign-in"><span>Sign in</span><span class="button-arrow" aria-hidden="true">↗</span><span class="spinner" aria-hidden="true" hidden></span></button>
           <p class="sign-in-status" id="sign-in-status" role="status"></p>
         </form>
+        <partial name="_GoogleSignIn" />
         <div class="form-divider"><span></span><p>YOUR NEXT STEP IS WAITING</p><span></span></div>
         <p class="join-copy">Starting your journey? <a href="/Client/Registration/registration.html">Create an account <span aria-hidden="true">↗</span></a></p>
       </div>
       <footer class="form-footer"><span>© 2026 LIFT</span><a href="/Public/ContactUs/contact-us.html">Need a hand? Contact us ↗</a></footer>
     </section>
   </main>
-  <dialog id="recovery-dialog" aria-labelledby="recovery-title" aria-describedby="recovery-description">
-    <button type="button" class="dialog-close" id="close-recovery" aria-label="Close password help">×</button>
-    <span class="welcome-mark" aria-hidden="true">↗</span>
-    <h2 id="recovery-title">Need a fresh start?</h2>
-    <p id="recovery-description">Password reset is not available yet. Contact LIFT support for help.</p>
-    <a class="support-button" href="/Public/ContactUs/contact-us.html">Contact support ↗</a>
-  </dialog>
 </body>
 </html>
-

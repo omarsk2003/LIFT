@@ -6,17 +6,22 @@ namespace LIFT.Services;
 public sealed class OllamaClient(HttpClient http) : IOllamaClient
 {
     public async Task<string> ChatAsync(string model, IReadOnlyList<OllamaChatMessage> messages,
-        object? format, int maxTokens, CancellationToken ct)
+        object? format, int maxTokens, CancellationToken ct, int contextTokens = 4096)
     {
         var request = new
         {
             model, messages = messages.Select((x, i) => new { role = x.Role,
-                content = i == messages.Count - 1 && x.Role == "user" ? x.Content + "\n/no_think" : x.Content }).ToArray(),
+                content = i == messages.Count - 1 && x.Role == "user" ? x.Content + "\n/no_think" : x.Content,
+                images = x.Images }).ToArray(),
             stream = false, think = false, format,
-            options = new { temperature = 0.2, num_predict = maxTokens }
+            options = new { temperature = 0.2, num_predict = maxTokens, num_ctx = contextTokens }
         };
         using var response = await http.PostAsJsonAsync("api/chat", request, ct);
-        response.EnsureSuccessStatusCode();
+        if (!response.IsSuccessStatusCode)
+        {
+            var failure = await response.Content.ReadAsStringAsync(ct);
+            throw new HttpRequestException($"Ollama returned {(int)response.StatusCode}: {failure[..Math.Min(500, failure.Length)]}");
+        }
         var body = await response.Content.ReadAsStringAsync(ct);
         if (body.Length > 1_000_000) throw new InvalidDataException("AI response too large.");
         using var json = JsonDocument.Parse(body);

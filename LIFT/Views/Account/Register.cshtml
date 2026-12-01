@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="/Client/client-dark-mode.css">
   <link rel="stylesheet" href="/Client/client-tier.css">
   
+  <link rel="stylesheet" href="/Shared/CSS/google-sign-in.css">
 </head>
 <body>
  <div class="app">
@@ -41,6 +42,7 @@
       <button class="primary-button full-width" type="submit"><span>Create &amp; Continue</span><span class="button-arrow" aria-hidden="true">↗</span></button>
       <p class="login-link">Already registered? <a href="/Shared/Login/login.html">Sign in</a></p>
     </form>
+    <partial name="_GoogleSignIn" />
   </div>
 </section>
    </main>
@@ -49,4 +51,3 @@
  <dialog id="terms-dialog" aria-labelledby="terms-title"><button type="button" class="dialog-close" data-close-dialog aria-label="Close terms">×</button><p class="step-eyebrow">ONBOARDING PREVIEW</p><h2 id="terms-title">Digital Onboarding &amp; Health Terms</h2><p>This registration creates a Free Plan account in the LIFT database. No payment is collected.</p><p>This is a development version of LIFT. Please use test information until the final service terms and health policy are published.</p><button type="button" class="primary-button full-width" data-close-dialog>Back to registration</button></dialog>
 </body>
 </html>
-

@@ -18,7 +18,6 @@ const passwordToggle = document.getElementById("toggle-password");
 const message = document.getElementById("form-message");
 const submitButton = document.getElementById("sign-in");
 const status = document.getElementById("sign-in-status");
-const recoveryDialog = document.getElementById("recovery-dialog");
 const journeyLine = document.querySelector(".route-line");
 const journeyMarker = document.querySelector(".route-marker");
 const journeyStage = document.getElementById("journey-stage");
@@ -89,12 +88,6 @@ form.addEventListener("submit", event => {
   redirectTimer = window.setTimeout(() => form.submit(), 650);
 });
 
-document.getElementById("forgot-password").addEventListener("click", () => recoveryDialog.showModal());
-document.getElementById("close-recovery").addEventListener("click", () => recoveryDialog.close());
-recoveryDialog.addEventListener("click", event => {
-  const rect = recoveryDialog.getBoundingClientRect();
-  if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) recoveryDialog.close();
-});
 // Restore the form when navigating back from a preview dashboard.
 window.addEventListener("pageshow", () => {
   clearTimeout(redirectTimer);

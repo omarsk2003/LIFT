@@ -27,7 +27,17 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
             return new NutritionistClientVm(a.ClientId, a.FullName, a.Email, a.Goal,
                 plan?.Status ?? "none", plan?.Calories, a.AssignedAt);
         }).OrderBy(x => x.Name).ToList();
+        var now = DateTimeOffset.UtcNow;
+        var upcoming = await db.Meetings.CountAsync(x => x.SpecialistId == specialistId &&
+            x.Status == "accepted" && x.StartsAt > now);
+        var unread = await (from participant in db.ConversationParticipants.AsNoTracking()
+            join conversation in db.Conversations.AsNoTracking() on participant.ConversationId equals conversation.Id
+            join message in db.Messages.AsNoTracking() on participant.ConversationId equals message.ConversationId
+            where participant.UserId == specialistId && (conversation.Kind == "nutritionist" || conversation.Kind == "support") &&
+                message.SenderId != specialistId && (participant.LastReadAt == null || message.SentAt > participant.LastReadAt)
+            select message.Id).CountAsync();
         return new NutritionistDashboardVm { Name = name, Clients = clients,
+            UpcomingMeetings = upcoming, UnreadMessages = unread,
             PublishedPlans = plans.Count(x => x.Status == "approved" && x.PublishedAt != null &&
                 plans.Where(p => p.ClientId == x.ClientId && p.Status == "approved" && p.PublishedAt != null)
                     .Max(p => p.VersionNumber) == x.VersionNumber) };
@@ -38,6 +48,7 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
         var dashboard = await GetDashboardAsync(specialistId);
         var client = dashboard.Clients.FirstOrDefault(x => x.ClientId == clientId);
         if (client is null) return null;
+        var profile = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == clientId);
         var latest = await db.PlanVersions.AsNoTracking()
             .Where(x => x.ClientId == clientId && x.PlanType == "nutrition")
             .OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync();
@@ -45,10 +56,12 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
             .Where(x => x.ClientId == clientId && x.PlanType == "nutrition" && x.Status == "approved" && x.PublishedAt != null)
             .OrderByDescending(x => x.VersionNumber).FirstOrDefaultAsync();
         var pending = await db.PlanVersions.AsNoTracking()
-            .Where(x => x.ClientId == clientId && x.PlanType == "nutrition" && x.Source == "ai" && x.Status == "pending_review")
+            .Where(x => x.ClientId == clientId && x.PlanType == "nutrition" &&
+                (x.Status == "pending_review" ||
+                    x.Status == "needs_review" && x.VersionNumber > (published == null ? 0 : published.VersionNumber)))
             .OrderByDescending(x => x.VersionNumber)
             .Select(x => new PendingNutritionPlanVm(x.Id, x.VersionNumber, x.Title, x.Calories,
-                x.ProteinGrams, x.CarbsGrams, x.FatGrams, x.Notes, x.CreatedAt))
+                x.ProteinGrams, x.CarbsGrams, x.FatGrams, x.Notes, x.CreatedAt, x.Status))
             .Take(20).ToListAsync();
         var pendingIds = pending.Select(x => x.Id).ToArray();
         var pendingMeals = await db.NutritionPlanMeals.AsNoTracking()
@@ -61,6 +74,8 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
             .Where(x => x.PlanVersionId == latest.Id).OrderBy(x => x.SortOrder).ToListAsync();
         var meal = meals.FirstOrDefault();
         return new NutritionistClientDetailVm { Client = client, PublishedVersion = published?.VersionNumber, PendingAiPlans = pending,
+            FoodAllergyStatus = profile.FoodAllergyStatus, FoodAllergies = profile.FoodAllergies,
+            AvoidedFoods = profile.AvoidedFoods, DietaryPreferences = profile.DietaryPreferences,
             Form = new NutritionPlanForm { ClientId = clientId, Title = latest?.Title ?? "Nutrition plan",
                 Notes = latest?.Notes, Calories = latest?.Calories ?? 2000,
                 ProteinGrams = latest?.ProteinGrams ?? 0, CarbsGrams = latest?.CarbsGrams ?? 0,
@@ -81,6 +96,8 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
         var now = DateTimeOffset.UtcNow;
         var plan = new PlanVersion { Id = Guid.NewGuid(), ClientId = form.ClientId,
             VersionNumber = lastVersion + 1, CreatedBy = specialistId,
+            ProfileRevision = await db.ClientProfiles.Where(x => x.UserId == form.ClientId)
+                .Select(x => x.ProfileRevision).SingleAsync(),
             ReviewedBy = form.Publish ? specialistId : null,
             Status = form.Publish ? "approved" : "draft", Title = form.Title.Trim(),
             Notes = form.Notes?.Trim(), Calories = form.Calories, ProteinGrams = form.ProteinGrams,
@@ -103,7 +120,7 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
         if (form.Publish) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(),
             UserId = form.ClientId, Type = "nutrition_plan", Title = "Your nutrition plan is ready",
             Body = "Your nutritionist published an updated nutrition plan.",
-            TargetUrl = "/Client/Nutrition/nutrition.html", CreatedAt = now });
+            TargetUrl = "/Client/Nutrition", CreatedAt = now });
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return true;
@@ -113,8 +130,11 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
     {
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var plan = await db.PlanVersions.SingleOrDefaultAsync(x => x.Id == form.PlanId &&
-            x.PlanType == "nutrition" && x.Source == "ai" && x.Status == "pending_review");
+            x.PlanType == "nutrition" && (x.Status == "pending_review" || x.Status == "needs_review"));
         if (plan is null) return false;
+        if (plan.Status == "needs_review" && form.Decision == "approve") return false;
+        if (form.Decision == "approve" && plan.ProfileRevision != await db.ClientProfiles
+            .Where(x => x.UserId == plan.ClientId).Select(x => x.ProfileRevision).SingleAsync()) return false;
         var assigned = await db.SpecialistAssignments.AnyAsync(x => x.SpecialistId == specialistId &&
             x.ClientId == plan.ClientId && x.SpecialistRole == "nutritionist" && x.Status == "active" &&
             db.Subscriptions.Any(s => s.Id == x.SubscriptionId && s.Status == "active"));
@@ -128,7 +148,7 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
             db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = plan.ClientId,
                 Type = "nutrition_plan", Title = "Nutrition plan approved",
                 Body = "Your nutritionist approved a new nutrition plan.",
-                TargetUrl = "/Client/Nutrition/nutrition.html", CreatedAt = now });
+                TargetUrl = "/Client/Nutrition", CreatedAt = now });
         }
         await db.SaveChangesAsync(); await tx.CommitAsync(); return true;
     }

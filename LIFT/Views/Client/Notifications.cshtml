@@ -1,6 +1,7 @@
 @model ClientNotificationsVm
 @{ ViewData["Title"] = "Notifications"; }
-<h1>Notifications</h1>
+<header class="coach-hero"><p class="eyebrow">UPDATES</p><h1>Notifications</h1><p>Plan, meeting, message, and account updates.</p></header>
 @if (Model.Items.Count == 0) { <p>No notifications yet.</p> }
-@foreach (var item in Model.Items) { <article><h2>@item.Title</h2><p>@item.Body</p><small>@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") · @(item.ReadAt is null ? "Unread" : "Read")</small>
+@foreach (var item in Model.Items) { <article id="notification-@item.Id"><h2>@item.Title</h2><p>@item.Body</p><small>@item.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") · @(item.ReadAt is null ? "Unread" : "Read")</small>
+@if (item.TargetUrl?.StartsWith('/') == true && !item.TargetUrl.StartsWith("//")) { <p><a class="client-action-link" href="@item.TargetUrl">Open update ↗</a></p> }
 @if (item.ReadAt is null) { <form asp-action="MarkNotificationRead" asp-route-id="@item.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Mark read</button></form> }</article> }

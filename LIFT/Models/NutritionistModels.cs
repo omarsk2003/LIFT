@@ -10,6 +10,8 @@ public sealed class NutritionistDashboardVm
     public string Name { get; set; } = "";
     public List<NutritionistClientVm> Clients { get; set; } = [];
     public int PublishedPlans { get; set; }
+    public int UpcomingMeetings { get; set; }
+    public int UnreadMessages { get; set; }
 }
 
 public sealed class NutritionPlanForm : IValidatableObject
@@ -42,6 +44,10 @@ public sealed class NutritionPlanForm : IValidatableObject
 public sealed class NutritionistClientDetailVm
 {
     public NutritionistClientVm Client { get; set; } = null!;
+    public string? FoodAllergyStatus { get; set; }
+    public string? FoodAllergies { get; set; }
+    public string? AvoidedFoods { get; set; }
+    public string? DietaryPreferences { get; set; }
     public NutritionPlanForm Form { get; set; } = new();
     public int? PublishedVersion { get; set; }
     public List<PendingNutritionPlanVm> PendingAiPlans { get; set; } = [];
@@ -49,7 +55,7 @@ public sealed class NutritionistClientDetailVm
 
 public sealed record PendingNutritionPlanVm(Guid Id, int VersionNumber, string? Title,
     int? Calories, decimal? ProteinGrams, decimal? CarbsGrams, decimal? FatGrams,
-    string? Notes, DateTimeOffset CreatedAt)
+    string? Notes, DateTimeOffset CreatedAt, string Status)
 {
     public List<NutritionMealVm> Meals { get; set; } = [];
 }

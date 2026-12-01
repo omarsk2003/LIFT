@@ -1,0 +1,26 @@
+@model List<LiftNotification>
+<div class="admin-header-popover client-notification-popover">
+    <button type="button" class="admin-icon-button" data-admin-menu="notifications" aria-label="Notifications" title="Notifications" aria-expanded="false" aria-controls="client-notification-menu" style="position:relative">
+        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+        @if (ViewData["NotificationUnreadCount"] is int count && count > 0) { <span class="client-notification-count" aria-label="@count unread notifications">@count</span> }
+    </button>
+    <section class="admin-popover-panel client-notification-menu" id="client-notification-menu" aria-label="Latest notifications" hidden>
+        <div class="client-notification-heading"><strong>Notifications</strong><small>Latest 5 updates</small></div>
+        @if (Model.Count == 0) { <p class="client-notification-empty">You're all caught up. No notifications yet.</p> }
+        else
+        {
+            <ul class="client-notification-list">
+            @foreach (var item in Model)
+            {
+                var target = Url.IsLocalUrl(item.TargetUrl) ? item.TargetUrl : Url.Action("Notifications", "Client") + "#notification-" + item.Id;
+                <li><a href="@target" class="client-notification-item @(item.ReadAt is null ? "is-unread" : "")">
+                    <span class="client-notification-item-title">@item.Title @if (item.ReadAt is null) { <span class="client-notification-dot" aria-label="Unread"></span> }</span>
+                    <span class="client-notification-preview">@item.Body</span>
+                    <time datetime="@item.CreatedAt.ToString("O")">@item.CreatedAt.ToLocalTime().ToString("dd MMM, h:mm tt")</time>
+                </a></li>
+            }
+            </ul>
+        }
+        <a asp-controller="Client" asp-action="Notifications" class="client-notification-all">View all notifications ↗</a>
+    </section>
+</div>

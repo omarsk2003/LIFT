@@ -173,7 +173,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
         var activeCounts = await db.SpecialistAssignments.AsNoTracking().Where(x => x.Status == "active")
             .GroupBy(x => x.SpecialistId).Select(x => new { Id = x.Key, Count = x.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count);
-        return new ClientSubscriptionVm { CurrentPlan = plan, CheckoutConfigured = checkout.IsConfigured,
+        return new ClientSubscriptionVm { Goal = await db.ClientProfiles.Where(x => x.UserId == clientId).Select(x => x.Goal ?? "").SingleAsync(), CurrentPlan = plan, CheckoutConfigured = checkout.IsConfigured,
             Plans = await db.SubscriptionPlans.AsNoTracking().Where(x => x.IsActive).OrderBy(x => x.Id)
                 .Select(x => new ClientPlanVm(x.Id, x.Code, x.Name, x.MonthlyPrice)).ToListAsync(),
             Assigned = await GetAssigned(clientId),

@@ -1,0 +1,24 @@
+@model ClientSubscriptionVm
+@{
+ ViewData["Title"] = "Choose specialists";
+ var plan = Model.Plans.Single(x => x.Id == (int)ViewData["PlanId"]!);
+ var tokens = Model.Goal.ToLowerInvariant().Split(new[] {' ', ',', '.', '-'}, StringSplitOptions.RemoveEmptyEntries).Where(x => x.Length > 3).ToArray();
+}
+<header class="coach-hero"><p class="eyebrow">YOUR TEAM</p><h1>Meet your specialists</h1><p>Explore profiles and choose the people who fit your goals.</p><a asp-action="Subscription" class="specialist-back client-action-link">← Back to membership</a></header>
+<form asp-action="StartCheckout" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id"/>
+@foreach (var role in new[] { "coach", "nutritionist" }.Where(r => plan.Code == "premium" || plan.Code == "ai_" + r)) {
+ var candidates = Model.Available.Where(x => x.Role == role).Select(x => new { Person = x, Matches = tokens.Where(t => (x.Specialty + " " + x.Bio).Contains(t, StringComparison.OrdinalIgnoreCase)).ToArray() }).OrderByDescending(x => x.Matches.Length).ThenByDescending(x => x.Person.ExperienceYears).ToList();
+ <h2 class="specialist-group-title">Choose a @role</h2><div class="specialist-directory">
+ @foreach (var candidate in candidates) { var person = candidate.Person; var assigned = Model.Assigned.Any(x => x.SpecialistId == person.Id);
+ <div class="panel specialist-profile"><div class="specialist-profile-top"><span class="specialist-profile-avatar" aria-hidden="true">@person.Name.Substring(0,1).ToUpperInvariant()</span><div><span class="specialist-profile-role">@role</span><h3>@person.Name</h3><p>@person.Specialty</p></div></div><div class="specialist-profile-meta"><span>@person.ExperienceYears years experience</span><span>@person.AvailableSlots available slots</span></div><details><summary>View profile <span aria-hidden="true">↓</span></summary><p>@person.Bio</p></details><label class="specialist-select"><input type="radio" name="@(role == "coach" ? "CoachId" : "NutritionistId")" value="@person.Id" required checked="@assigned"/> Select @person.Name</label>
+ @if (assigned) { <strong>✓ Your current @role</strong> }
+ @if (candidate == candidates.First() && candidate.Matches.Length > 0) { <p class="membership-active">Recommended for your goal · Matches: @string.Join(", ", candidate.Matches)</p> }
+ </div> }
+ @if (candidates.Count == 0) { <p>No specialists available at the moment.</p> }
+ </div>
+}
+<label>Promo code (optional)<input name="PromoCode" maxlength="50"/></label><button type="submit" disabled="@(!Model.CheckoutConfigured)">Continue to PayPal</button><p>Your selection takes effect after successful payment.</p>
+</form>
+<style>
+.specialist-back{display:inline-block;margin-top:.7rem;color:#087d65;font-weight:700}.specialist-group-title{margin:2rem 0 1rem}.specialist-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}.specialist-profile{margin:0!important;padding:1.25rem!important}.specialist-profile-top{display:flex;gap:.85rem;align-items:center}.specialist-profile-avatar{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:15px;background:#d9f1e8;color:#087d65;font-weight:800;font-size:1.3rem}.specialist-profile-role{text-transform:capitalize;color:#087d65;font-size:.75rem;font-weight:800;letter-spacing:.08em}.specialist-profile h3{margin:.1rem 0}.specialist-profile-top p{margin:.1rem 0;color:var(--text-secondary,#60736f)}.specialist-profile-meta{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.specialist-profile-meta span{padding:.35rem .55rem;border-radius:8px;background:#edf5f2;font-size:.75rem}.specialist-profile details{border-top:1px solid var(--border,#d7e5e3);padding:.75rem 0}.specialist-profile summary{cursor:pointer;color:#087d65;font-weight:700}.specialist-profile details p{line-height:1.55}.specialist-select{display:flex;align-items:center;gap:.5rem;padding:.7rem;border:1px solid #a3d6c5;border-radius:10px;cursor:pointer;font-weight:700}.specialist-select:has(input:checked){background:#e4f5ed;border-color:#087d65}.specialist-select input{accent-color:#087d65}
+</style>

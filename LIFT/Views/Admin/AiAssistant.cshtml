@@ -1,0 +1,34 @@
+@model LIFT.Models.AdminAiVm
+@{ Layout = null; }
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><title>AI assistant | LIFT Admin</title>
+<link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" /><link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" />
+<link rel="stylesheet" href="~/Shared/CSS/admin-ai.css" /><script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script><script src="~/Shared/JS/admin-shell.js" defer></script></head>
+<body><div class="admin-shell"><partial name="_AdminTopbar" /><lift-admin-sidebar></lift-admin-sidebar><main class="admin-page">
+<header class="dashboard-heading"><div><p class="eyebrow">ADMIN WORKSPACE</p><h1>AI assistant</h1><p>Ask for live statistics, manage accounts and specialists, review change requests, manage pricing and promotions, or handle support.</p></div></header>
+@if (TempData["Success"] is string success) { <p class="admin-ai-notice" role="status">@success</p> }
+@if (TempData["Error"] is string error) { <p class="admin-ai-notice error" role="alert">@error</p> }
+@if (Model.Error is not null) { <p class="admin-ai-notice error" role="alert">@Model.Error</p> }
+<section class="admin-ai-card"><h2>What can I help with?</h2><p>Examples: “How many clients do we have?” · “Add client Sara, sara@example.com” · “Create promo WELCOME20 for 20%”.</p>
+<form asp-action="AskAi" method="post">@Html.AntiForgeryToken()<label for="admin-ai-question">Your question or request</label><textarea id="admin-ai-question" name="Question" maxlength="2000" rows="4" required>@Model.Question</textarea><button type="submit">Ask AI</button></form></section>
+@if (!string.IsNullOrWhiteSpace(Model.Answer)) { <section class="admin-ai-card" aria-live="polite"><h2>Assistant</h2><p class="admin-ai-answer">@Model.Answer</p></section> }
+@if (Model.Statistics is { } stats) {
+<section class="admin-ai-card"><h2>Live platform statistics</h2><p>Active accounts and subscriptions now. Monthly totals use UTC; revenue is grouped by currency.</p>
+<dl><dt>Active clients</dt><dd>@stats.ActiveClients</dd><dt>Active coaches</dt><dd>@stats.ActiveCoaches</dd><dt>Active nutritionists</dt><dd>@stats.ActiveNutritionists</dd><dt>Active subscriptions</dt><dd>@stats.ActiveSubscriptions</dd><dt>Pending specialists</dt><dd>@stats.PendingSpecialists</dd><dt>Pending changes</dt><dd>@stats.PendingChanges</dd></dl>
+<h3>Monthly client growth</h3><table><thead><tr><th>Month (UTC)</th><th>New clients</th><th>Total clients</th></tr></thead><tbody>@foreach (var row in stats.MonthlyGrowth) { <tr><td>@row.Year-@row.Month.ToString("00")</td><td>@row.NewUsers</td><td>@row.TotalUsers</td></tr> }</tbody></table>
+<h3>Monthly revenue</h3><table><thead><tr><th>Month (UTC)</th><th>Revenue</th><th>Currency</th></tr></thead><tbody>@foreach (var row in stats.MonthlyRevenue) { <tr><td>@row.Year-@row.Month.ToString("00")</td><td>@row.Total.ToString("0.00")</td><td>@row.Currency</td></tr> }</tbody></table></section>
+}
+@if (Model.Draft is { } draft) { <section class="admin-ai-card"><h2>Review before creating</h2><dl><dt>Action</dt><dd>@draft.Action.Replace('_', ' ')</dd>
+@if (draft.FullName is not null) { <dt>Name</dt><dd>@draft.FullName</dd> }
+@if (draft.Email is not null) { <dt>Email</dt><dd>@draft.Email</dd> }
+@if (draft.Specialty is not null) { <dt>Specialty</dt><dd>@draft.Specialty</dd> }
+@if (draft.Code is not null) { <dt>Promo code</dt><dd>@draft.Code</dd><dt>Discount</dt><dd>@draft.DiscountPercent%</dd> }
+@if (draft.Parameters is { ValueKind: System.Text.Json.JsonValueKind.Object } parameters) { foreach (var field in parameters.EnumerateObject().Where(x => !x.Name.Contains("Password", StringComparison.OrdinalIgnoreCase))) { <dt>@field.Name</dt><dd>@field.Value.ToString()</dd> } }
+</dl>@if (draft.Action is "create_coach" or "create_nutritionist") { <p>The specialist account will await admin review.</p> }
+<form asp-action="ConfirmAi" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()<input type="hidden" name="Token" value="@ViewData["AdminAiToken"]" />
+@if (draft.Action is "create_client" or "create_coach" or "create_nutritionist" or "create_admin" or "change_own_password") { <label for="admin-ai-password">Password (entered privately, never sent to AI)</label><input id="admin-ai-password" name="Password" type="password" minlength="@(draft.Action is "create_admin" or "change_own_password" ? 12 : 8)" autocomplete="new-password" required /> }
+@if (draft.Action == "change_own_password") { <label for="admin-ai-current-password">Current password</label><input id="admin-ai-current-password" name="CurrentPassword" type="password" autocomplete="current-password" required /> }
+@if (draft.Action == "update_profile_photo") { <label for="admin-ai-photo">Profile photo (JPG, PNG, or WebP, up to 2 MB)</label><input id="admin-ai-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" required /> }
+@if (draft.Action is "create_coach" or "create_nutritionist") { <label for="admin-ai-certificate">Specialist certificate (PDF, up to 10 MB)</label><input id="admin-ai-certificate" name="Certificate" type="file" accept="application/pdf,.pdf" required /> }
+<button type="submit">Confirm operation</button></form></section> }
+</main></div></body></html>

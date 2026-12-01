@@ -1,0 +1,65 @@
+/* STMS-inspired client dashboard. Scoped to this page so other LIFT views keep their styles. */
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif !important;
+  background: radial-gradient(ellipse at 95% 0%, #e6f7f1, transparent 48%), #f5f8fc;
+  color: #102438;
+}
+.dashboard-shell { max-width: none; background: transparent; border: 0; }
+.dashboard-grid { max-width: 1510px; margin: auto; padding: 30px clamp(16px, 3vw, 44px) 58px; gap: 20px; grid-template-columns: minmax(0, 1fr) 330px; }
+.dashboard-main { display: flex; flex-direction: column; }
+.welcome-card, .metric-card, .today-card, .premium-panel, .sample-weekly, .sample-actions {
+  border: 1px solid #fff; border-radius: 23px; box-shadow: 0 12px 32px #203e5810, 0 2px 6px #203e5809; color: #102438;
+}
+.welcome-card { position: relative; overflow: hidden; isolation: isolate; min-height: 188px; padding: clamp(24px, 3vw, 36px); background: radial-gradient(ellipse at 95% 110%, #a7e8d5, transparent 55%), linear-gradient(110deg, #fbfffd, #def5ec); }
+.welcome-card::after { content: ""; position: absolute; z-index: -1; right: -7%; bottom: -120%; width: 56%; height: 210%; border: 1px solid #ffffffa8; border-radius: 50%; box-shadow: 0 0 0 18px #ffffff2e, 0 0 0 42px #ffffff20; }
+.section-eyebrow, .metric-label, .member-role, .panel-heading { color: #53726d; font-size: .69rem; font-weight: 800; letter-spacing: .12em; }
+.welcome-card h1 { color: #496c68; font-size: clamp(2rem, 3vw, 2.7rem); letter-spacing: -.05em; }
+.welcome-card p:last-child { color: #52716e; font-size: .94rem; max-width: 620px; }
+.welcome-card h1 .wave { color: #008568; }
+.plan-badge { background: #d5f4e7; border-color: #addfca; color: #006d52; font-size: .7rem; }
+.plan-badge span { background: #008568; box-shadow: none; }
+.metrics { gap: 14px; margin-top: 20px; }
+.metric-card { min-height: 154px; padding: 22px; background: linear-gradient(135deg, #fff, #e2f5ee); }
+.metric-card:nth-child(2) { background: linear-gradient(135deg, #fff, #e3effe); }
+.metric-card:nth-child(3) { background: linear-gradient(135deg, #fff, #eee8fb); }
+.metric-card strong { color: #253d50; font-size: clamp(1.8rem, 2.6vw, 2.3rem); }
+.metric-card small { font-size: .58em; }
+.metric-note { color: #526b7c; font-size: .76rem; }
+.metric-note.positive, .approved { color: #007858; }
+.sample-overview-row, .today-grid { gap: 16px; }
+.sample-weekly, .sample-actions, .today-card { background: #fff; }
+.sample-weekly, .sample-actions { padding: 24px; }
+.sample-weekly h2, .sample-actions h2, .today-card h2 { color: #102438; }
+.sample-weekly p, .today-card p { color: #5b6f7d; }
+.sample-actions a { border-color: #e3ebed; background: #f7fafb; color: #143c39; border-radius: 12px; }
+.sample-actions a:hover { background: #e3f5ed; }
+.today-card { min-height: 155px; padding: 24px; }
+.today-card .today-highlight { color: #007858; }
+.today-card .today-strong { color: #18394d; }
+.premium-panel { background: linear-gradient(145deg, #fff, #edf8f4); padding: 27px 23px; }
+.premium-panel h2 { color: #173b39; }
+.panel-heading, .panel-icon { color: #007858; }
+.panel-intro, .panel-note, .match-explainer { color: #5a7075; }
+.team-member { background: #fff; border-color: #e0eeea; border-radius: 15px; }
+.team-avatar, .team-avatar.nutritionist { background: #dff4ec; border-color: #b8e4d5; color: #007858; }
+.member-role, .review-header span { color: #007858; }
+.team-member strong, .review-row strong, .review-header h3 { color: #173b39; }
+.team-member small, .review-row small { color: #617782; }
+.online-dot { background: #008568; }
+.match-explainer { border-color: #dbeae5; background: #f7fcf9; }
+.review-box { border-color: #dbeae5; }
+.review-check { background: #def4e9; color: #007858; }
+.message-button { background: linear-gradient(135deg, #159d77, #007658); color: #fff; border-radius: 12px; }
+.meeting-button { background: #fff; border-color: #dbeae5; color: #194740; border-radius: 12px; }
+.dashboard-footnote { color: #6c7c87; font-size: .72rem; }
+@media (max-width: 900px) { .dashboard-grid { grid-template-columns: 1fr; } }
+@media (max-width: 620px) { .dashboard-grid { padding: 16px 14px 32px; } .welcome-card { min-height: 0; } .metric-card { min-height: 125px; } }
+:root[data-theme="dark"] body { background: radial-gradient(ellipse at 95% 0%, #16352d, transparent 48%), #131f2f; color: #c3d4e8; }
+:root[data-theme="dark"] :is(.welcome-card,.metric-card,.today-card,.premium-panel,.sample-weekly,.sample-actions) { border-color: #354345; color: #c3d4e8; }
+:root[data-theme="dark"] .welcome-card { background: radial-gradient(ellipse at 95% 110%, #1c4439, transparent 55%), linear-gradient(110deg, #132e23, #16352a); }
+:root[data-theme="dark"] .metric-card, :root[data-theme="dark"] .metric-card:nth-child(2), :root[data-theme="dark"] .metric-card:nth-child(3) { background: linear-gradient(135deg, #1b2125, #153428); }
+:root[data-theme="dark"] :is(.sample-weekly,.sample-actions,.today-card,.premium-panel) { background: #1b2125; }
+:root[data-theme="dark"] :is(.welcome-card h1,.welcome-card p:last-child,.metric-card strong,.sample-weekly h2,.sample-actions h2,.today-card h2,.premium-panel h2,.team-member strong,.review-row strong,.review-header h3) { color: #c3d4e8; }
+:root[data-theme="dark"] :is(.section-eyebrow,.metric-label,.sample-weekly p,.today-card p,.panel-intro,.panel-note,.match-explainer,.metric-note) { color: #b5c8d0; }
+:root[data-theme="dark"] .team-member, :root[data-theme="dark"] .meeting-button, :root[data-theme="dark"] .sample-actions a { background: #152b2b; border-color: #354345; color: #c3d4e8; }
+:root[data-theme="dark"] .match-explainer { background: #152b2b; border-color: #354345; }

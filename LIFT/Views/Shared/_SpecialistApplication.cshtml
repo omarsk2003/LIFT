@@ -1,0 +1,61 @@
+@model LIFT.Models.SpecialistRegistrationForm
+@{
+    Layout = null;
+    var coach = (string?)ViewData["Role"] == "coach";
+    var role = coach ? "coach" : "nutritionist";
+    var controller = coach ? "CoachRegistration" : "NutritionistRegistration";
+    var specialties = coach
+        ? new[] { "Strength & muscle building", "Weight management & general fitness", "Football performance & conditioning", "Multi-sport performance & conditioning" }
+        : new[] { "Muscle-building & everyday nutrition", "Weight-management nutrition", "Sports nutrition", "Balanced everyday nutrition" };
+}
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Join as a @role | LIFT</title>
+    <link rel="stylesheet" href="~/Shared/CSS/theme.css" />
+    <link rel="stylesheet" href="~/Shared/CSS/specialist-registration.css" />
+    <script src="~/Shared/JS/theme.js" defer></script>
+    <script src="~/Shared/JS/specialist-registration-mvc.js" defer></script>
+</head>
+<body>
+<header class="register-header">
+    <a asp-controller="Public" asp-action="Landing" aria-label="LIFT home"><img src="~/Shared/Assets/Images/lift-logo.png" alt="LIFT" /></a>
+    <div class="header-actions"><button type="button" data-theme-toggle aria-label="Switch theme"><span data-theme-icon aria-hidden="true">☼</span></button><a asp-controller="Account" asp-action="Login">Already registered? Log in ↗</a></div>
+</header>
+<main class="registration-layout">
+    <aside class="intro-panel">
+        <p class="eyebrow">JOIN THE LIFT TEAM</p>
+        <h1>Your expertise.<br /><em>Their progress.</em></h1>
+        <p>@(coach ? "Help people train for the life and goals they actually have." : "Make nutrition guidance practical, personal, and sustainable.") Submit your professional details and PDF certificates for admin review.</p>
+        <div class="process-list"><div><b>01</b> Complete your application</div><div><b>02</b> Admin reviews your certificates</div><div><b>03</b> Account activates after approval</div></div>
+    </aside>
+    <section class="application-card" aria-labelledby="form-title">
+        <form asp-controller="@controller" asp-action="Apply" method="post" enctype="multipart/form-data" id="application-form">
+            @Html.AntiForgeryToken()
+            <p class="eyebrow">@role.ToUpperInvariant() APPLICATION</p>
+            <h2 id="form-title">Join as a @role</h2>
+            <p>Applications remain pending until your PDF certificates are reviewed.</p>
+            <div asp-validation-summary="All" class="form-message" role="alert"></div>
+            <div class="form-section"><h3>Account details</h3><div class="field-grid">
+                <label class="field">Full name<input asp-for="FullName" autocomplete="name" maxlength="120" required /></label>
+                <label class="field">Email address<input asp-for="Email" type="email" autocomplete="email" maxlength="256" required /></label>
+                <label class="field">Phone number<input asp-for="Phone" type="tel" autocomplete="tel" maxlength="30" /></label>
+                <label class="field">Years of experience<input asp-for="ExperienceYears" type="number" min="0" max="60" required /></label>
+                <label class="field">Password<input asp-for="Password" type="password" autocomplete="new-password" minlength="8" required /></label>
+                <label class="field">Confirm password<input asp-for="ConfirmPassword" type="password" autocomplete="new-password" minlength="8" required /></label>
+            </div></div>
+            <div class="form-section"><h3>Professional profile</h3><div class="field-grid">
+                <label class="field">Primary specialty<select asp-for="Specialty" required><option value="">Select your specialty</option>@foreach (var specialty in specialties) { <option value="@specialty">@specialty</option> }</select></label>
+                <label class="field">Client capacity<input asp-for="Capacity" type="number" min="1" max="8" required /></label>
+                <label class="field wide">Professional bio<textarea asp-for="Bio" maxlength="1000" minlength="10" rows="4" placeholder="Describe your approach and the clients you work with…" required></textarea></label>
+            </div></div>
+            <div class="form-section"><h3>Certificates</h3><label class="upload-zone"><strong>Upload your certificate PDFs</strong><span>1–5 PDF files, up to 10 MB each</span><input asp-for="Certificates" id="certificate-files" type="file" accept="application/pdf,.pdf" multiple required aria-label="Upload PDF certificates" /></label><ul class="upload-list" id="upload-list"></ul></div>
+            <p id="form-message" class="form-message" role="alert" hidden></p>
+            <div class="submit-row"><p>Your account will be activated after admin approval.</p><button type="submit" id="submit-application">Submit application ↗</button></div>
+        </form>
+    </section>
+</main>
+</body>
+</html>

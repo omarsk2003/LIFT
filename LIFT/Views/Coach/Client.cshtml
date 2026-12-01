@@ -1,11 +1,13 @@
 @model CoachClientDetailVm
 @{ ViewData["Title"] = Model.Client.Name; }
-<p><a asp-action="MyClients">← My clients</a></p>
-<h1>@Model.Client.Name</h1>
-<p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus</p>
+<header class="coach-hero"><p class="eyebrow"><a asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus</p></header>
 <section class="panel"><h2>Training context</h2>
 <p>Fitness level: @(Model.FitnessLevel ?? "—") · Activity: @(Model.ActivityLevel ?? "—") · Location: @(Model.TrainingLocation ?? "—") · Session: @(Model.SessionMinutes?.ToString() ?? "—") minutes</p>
 @if (!string.IsNullOrWhiteSpace(Model.HealthNotes)) { <p>Health considerations: @Model.HealthNotes</p> }
+<p>Movement limitation status: @(Model.HealthLimitationsStatus ?? "Not confirmed")</p>
+@if (!string.IsNullOrWhiteSpace(Model.InjuryDetails)) { <p>Injury or limitation: @Model.InjuryDetails</p> }
+@if (!string.IsNullOrWhiteSpace(Model.RestrictedMovements)) { <p>Restricted movements: @Model.RestrictedMovements</p> }
+@if (!string.IsNullOrWhiteSpace(Model.HealthInstructions)) { <p>Professional instructions: @Model.HealthInstructions</p> }
 </section>
 <form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.ClientId" /><button type="submit">Message client</button></form>
 <p><a asp-action="Guidance">Exercise coaching notes</a> · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p>
@@ -14,7 +16,9 @@
 @foreach (var plan in Model.PendingAiPlans) { <article><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>
 @foreach (var item in plan.Exercises) { <p>Day @item.Day: @item.Name · @item.Sets sets · @item.Reps reps · @item.DurationMinutes min · @item.Instructions</p> }
 <form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" />
-<button type="submit" name="Decision" value="approve">Approve and publish</button><button type="submit" name="Decision" value="reject">Reject</button></form></article> }
+@if (plan.Status == "needs_review") { <p>Client information changed. Create and publish an updated plan using the editor below.</p> }
+else { <button type="submit" name="Decision" value="approve">Approve and publish</button> }
+<button type="submit" name="Decision" value="reject">Reject</button></form></article> }
 </section> }
 <section class="panel"><h2>Workout plan</h2><p>Each line: day (1–7) | exercise | sets | reps | minutes | instructions. Example: 1 | Squat | 3 | 8–10 | | Keep your back straight</p>
 <div asp-validation-summary="All" role="alert"></div>

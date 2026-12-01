@@ -1,15 +1,75 @@
 @model ClientProgressVm
 @{ ViewData["Title"] = "Progress"; }
-<h1>Progress</h1>
-<form asp-action="AddActivity" method="post" class="panel">@Html.AntiForgeryToken()<h2>Record activity</h2>
-<label>Type <select name="ActivityType"><option value="workout">Workout</option><option value="meal">Meal</option><option value="other">Other</option></select></label>
-<label>Date <input name="ActivityDate" type="date" value="@DateOnly.FromDateTime(DateTime.Today).ToString("yyyy-MM-dd")" required /></label>
-<label>Label <input name="Label" maxlength="200" /></label><button type="submit">Save activity</button></form>
-<form asp-action="AddMeasurement" method="post" class="panel">@Html.AntiForgeryToken()<h2>Record measurement</h2>
-<label>Weight (kg) <input name="WeightKg" type="number" min="20" max="500" step="0.01" required /></label>
-<label>Body fat % <input name="BodyFatPercent" type="number" min="0" max="100" step="0.01" /></label>
-<label>Muscle % <input name="MusclePercent" type="number" min="0" max="100" step="0.01" /></label><button type="submit">Save measurement</button></form>
+<header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p></header>
+<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true">▦</span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">↗</span><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">◉</span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
+<div class="progress-add-row">
+    <button type="button" id="add-progress" aria-haspopup="dialog" aria-controls="progress-dialog">＋ Add progress</button>
+    <span>Daily check-in or weekly review · Water today: <strong>@Model.WaterMlToday ml</strong></span>
+</div>
+<dialog id="progress-dialog" class="progress-dialog" aria-labelledby="progress-dialog-title" data-reopen="@(Model.OpenProgressDialog ? "true" : "false")">
+    <div class="progress-dialog-heading"><h2 id="progress-dialog-title">Add progress</h2><button type="button" class="secondary-action" id="close-progress" aria-label="Close progress form">✕</button></div>
+    <form asp-action="SaveProgress" method="post" id="progress-form">
+        @Html.AntiForgeryToken()
+        <div asp-validation-summary="All" role="alert"></div>
+        <label asp-for="Form.Frequency">Progress type</label>
+        <select asp-for="Form.Frequency"><option value="daily">Daily progress</option><option value="weekly">Weekly progress</option></select>
+        <label asp-for="Form.ProgressDate" id="progress-date-label">Date</label>
+        <input asp-for="Form.ProgressDate" type="date" max="@DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd")" required />
+        <p id="progress-period-help">Record your progress for the selected day.</p>
+        <div class="client-progress-forms">
+            <label>Weight (kg)<input asp-for="Form.WeightKg" type="number" min="20" max="500" step="0.01" /></label>
+            <label>Body fat (%)<input asp-for="Form.BodyFatPercent" type="number" min="0" max="100" step="0.01" /></label>
+            <label>Muscle (%)<input asp-for="Form.MusclePercent" type="number" min="0" max="100" step="0.01" /></label>
+        </div>
+        <p>Measurements are optional. Include weight when adding body fat or muscle percentages.</p>
+        <div id="daily-water-fields">
+            <label>Daily water total (ml)<input asp-for="Form.WaterMl" type="number" min="0" max="20000" step="1" /></label>
+            <p>Enter the total for the selected day. This replaces that day's water total. Leave blank to keep it unchanged.</p>
+        </div>
+        <label>Progress notes<textarea asp-for="Form.Notes" maxlength="140" rows="3" placeholder="How did your training, meals, or energy feel?"></textarea></label>
+        <div class="progress-dialog-actions"><button type="button" class="secondary-action" id="cancel-progress">Cancel</button><button type="submit">Save progress</button></div>
+    </form>
+</dialog>
+<div class="coach-section-heading"><h2>Measurement history</h2><span>Change from previous reading</span></div>
+<div class="progress-tables">
+@foreach (var metric in new[] { (Title: "Body fat", Unit: "%", Key: "fat"), (Title: "Muscle", Unit: "%", Key: "muscle"), (Title: "Weight", Unit: "kg", Key: "weight") })
+{
+    var readings = Model.Measurements.OrderBy(x => x.RecordedAt)
+        .Select(x => new { x.RecordedAt, Value = metric.Key == "fat" ? x.BodyFatPercent : metric.Key == "muscle" ? x.MusclePercent : (decimal?)x.WeightKg })
+        .Where(x => x.Value.HasValue).ToList();
+    <section class="panel progress-table-panel" aria-label="@metric.Title history">
+        <h2>@metric.Title <small>(@metric.Unit)</small></h2>
+        @if (readings.Count == 0) { <p>No @metric.Title.ToLowerInvariant() readings recorded yet.</p> }
+        else
+        {
+            <svg class="progress-line-chart" viewBox="0 0 400 170" role="img" aria-label="@metric.Title progress over time">
+@{
+    var min = readings.Min(x => x.Value!.Value); var max = readings.Max(x => x.Value!.Value); var range = max == min ? 1m : max - min;
+    var points = string.Join(" ", readings.Select((r, i) => $"{(20m + i * 360m / Math.Max(1, readings.Count - 1)).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(140m - (r.Value!.Value - min) / range * 110m).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
+}
+<path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".2"/><polyline points="@points" fill="none" stroke="#0b9878" stroke-width="3"/>
+<text x="20" y="162" font-size="11" fill="currentColor">@readings.First().RecordedAt.ToString("dd MMM")</text><text x="320" y="162" font-size="11" fill="currentColor">@readings.Last().RecordedAt.ToString("dd MMM")</text>
+</svg>
+<div class="progress-table-scroll"><table class="progress-history-table">
+                <caption class="progress-table-caption">@metric.Title measurements, newest first. Percentage changes are in percentage points.</caption>
+                <thead><tr><th scope="col">Date</th><th scope="col">@metric.Title (@metric.Unit)</th><th scope="col">Change</th></tr></thead>
+                <tbody>
+                @for (var i = readings.Count - 1; i >= 0; i--)
+                {
+                    var reading = readings[i];
+                    var change = i > 0 ? reading.Value - readings[i - 1].Value : null;
+                    <tr><td><time datetime="@reading.RecordedAt.ToString("o")">@reading.RecordedAt.ToLocalTime().ToString("dd MMM yyyy")</time></td><td>@reading.Value!.Value.ToString("0.0#")</td><td>@(change.HasValue ? change.Value.ToString("+0.0#;-0.0#;0.0") + (metric.Key == "weight" ? " kg" : " pp") : "—")</td></tr>
+                }
+                </tbody>
+            </table></div>
+        }
+    </section>
+}
+</div>
 <h2>Recent activity</h2>@if (Model.Activities.Count == 0) { <p>No activity recorded yet.</p> }
 @foreach (var item in Model.Activities) { <article>@item.ActivityDate · @item.ActivityType · @item.Label</article> }
-<h2>Measurements</h2>@if (Model.Measurements.Count == 0) { <p>No measurements recorded yet.</p> }
-@foreach (var item in Model.Measurements) { <article>@item.RecordedAt.ToLocalTime().ToString("yyyy-MM-dd") · @item.WeightKg kg · Body fat @item.BodyFatPercent % · Muscle @item.MusclePercent %</article> }
+
+@section Scripts {
+    <link rel="stylesheet" href="~/Shared/CSS/client-progress.css" asp-append-version="true" />
+    <script src="~/Shared/JS/client-progress.js" asp-append-version="true" defer></script>
+}

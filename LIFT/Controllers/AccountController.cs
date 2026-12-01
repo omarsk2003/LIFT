@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LIFT.Controllers;
 
-public sealed class AccountController(LiftDbContext db, IPasswordHasher<LiftUser> passwordHasher) : Controller
+public sealed partial class AccountController(LiftDbContext db, IPasswordHasher<LiftUser> passwordHasher) : Controller
 {
     [HttpGet]
     public IActionResult Register() => View(new RegisterForm());
@@ -53,7 +53,11 @@ public sealed class AccountController(LiftDbContext db, IPasswordHasher<LiftUser
     }
 
     [HttpGet]
-    public IActionResult Login() => View(new LoginForm());
+    public IActionResult Login()
+    {
+        if (TempData["GoogleError"] is string error) ModelState.AddModelError(string.Empty, error);
+        return View(new LoginForm());
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Login(LoginForm form)
@@ -61,7 +65,7 @@ public sealed class AccountController(LiftDbContext db, IPasswordHasher<LiftUser
         if (!ModelState.IsValid) return View(form);
         var email = form.Email.Trim().ToLowerInvariant();
         var user = await db.Users.SingleOrDefaultAsync(x => x.Email == email);
-        if (user is null || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, form.Password) == PasswordVerificationResult.Failed)
+        if (user is null || string.IsNullOrEmpty(user.PasswordHash) || passwordHasher.VerifyHashedPassword(user, user.PasswordHash, form.Password) == PasswordVerificationResult.Failed)
         {
             ModelState.AddModelError(string.Empty, "The email or password doesn't match.");
             return View(form);
@@ -87,15 +91,16 @@ public sealed class AccountController(LiftDbContext db, IPasswordHasher<LiftUser
         {
             "coach" => "/Coach",
             "nutritionist" => "/Nutritionist",
-            "admin" => "/Admin/Dashboard/dashboard.html",
+            "admin" => "/Admin",
             _ => "/Client"
         };
-        return View((object)destination);
+        return Redirect(destination);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> Logout()
     {
+        await HttpContext.SignOutAsync(LIFT.Infrastructure.GoogleAuthentication.ExternalScheme);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return RedirectToAction(nameof(Login));
     }
@@ -103,6 +108,7 @@ public sealed class AccountController(LiftDbContext db, IPasswordHasher<LiftUser
     [HttpGet]
     public async Task<IActionResult> LogoutPage()
     {
+        await HttpContext.SignOutAsync(LIFT.Infrastructure.GoogleAuthentication.ExternalScheme);
         await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
         return View();
     }
