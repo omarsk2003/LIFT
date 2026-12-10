@@ -15,17 +15,17 @@
     <link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" />
     <link rel="stylesheet" href="~/Shared/CSS/admin-dashboard.css" />
     <link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" />
+    <link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" asp-append-version="true" />
     <script src="~/Shared/JS/theme.js"></script>
     <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
-    <script src="~/Shared/JS/admin-shell.js" defer></script>
-</head>
+    <script src="~/Shared/JS/admin-shell.js" asp-append-version="true" defer></script>
+<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell">
     <partial name="_AdminTopbar" />
     <lift-admin-sidebar></lift-admin-sidebar>
     <main class="admin-page" id="main">
-        <header class="dashboard-heading dashboard-lead stms-dashboard-hero"><div><p class="eyebrow">ADMIN WORKSPACE</p><h1>Analytics &amp; Statistics</h1><p>Track account growth, review specialist applications, and manage the LIFT community.</p></div></header>
+        <header class="dashboard-heading dashboard-lead stms-dashboard-hero"><div><p class="eyebrow">ADMIN WORKSPACE</p><h1>Your platform, at a glance.</h1><p>Track account growth, review specialist applications, and manage the LIFT community.</p><nav class="athar-hero-links" aria-label="Workspace shortcuts"><a asp-action="AiAssistant">Open AI assistant <span aria-hidden="true">↗</span></a><a asp-action="Specialists">Review specialists <span aria-hidden="true">→</span></a></nav></div><div class="athar-hero-aside"><span>YOUR LIFT COMMUNITY</span><strong>@(Model.ActiveClients + Model.ActiveCoaches + Model.ActiveNutritionists)</strong><small>Active clients and specialists</small></div></header>
         @if (TempData["Success"] is string success) { <p role="status">@success</p> }
         @if (TempData["Error"] is string error) { <p role="alert">@error</p> }
         <div class="stms-section-heading"><h2>Organization snapshot</h2><span>Current totals</span></div>
@@ -52,7 +52,7 @@
                 <div class="stms-chart-period" role="group" aria-label="Activity period"><button type="button" data-growth-period="3" aria-pressed="false">3 months</button><button type="button" data-growth-period="6" aria-pressed="true">6 months</button><button type="button" data-growth-period="12" aria-pressed="false">12 months</button></div>
                 <div class="stms-bar-chart" role="img" aria-label="Client registrations by month">@foreach (var month in growth) { <div class="stms-bar-month" data-growth-month title="@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)): @month.NewUsers new clients"><div class="stms-bar-track"><span style="height:@(Math.Max(3, month.NewUsers * 100 / Math.Max(1, growth.Max(item => item.NewUsers))))%"></span></div><small>@(new DateTime(month.Year, month.Month, 1).ToString("MMM", System.Globalization.CultureInfo.InvariantCulture))</small></div> }</div>
                 <p class="stms-chart-summary"><strong>+@latestMonth.NewUsers</strong> new clients this month <span>· @latestMonth.TotalUsers total clients</span></p>
-                <details class="chart-data"><summary>View monthly data</summary><div class="chart-table-scroll"><table><caption>Client registrations by month</caption><thead><tr><th scope="col">Month</th><th scope="col">New clients</th><th scope="col">Total clients</th></tr></thead><tbody>@foreach (var month in growth) { <tr><th scope="row">@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</th><td>@month.NewUsers</td><td>@month.TotalUsers</td></tr> }</tbody></table></div></details>
+                <button type="button" class="chart-data-trigger" data-admin-dialog-open="growth-data-dialog" aria-haspopup="dialog">View monthly data</button><dialog class="admin-chart-dialog" id="growth-data-dialog" aria-labelledby="growth-data-title"><div class="admin-chart-dialog-heading"><h2 id="growth-data-title">Monthly client registrations</h2><button type="button" data-admin-dialog-close aria-label="Close monthly data">×</button></div><div class="chart-table-scroll"><table><caption>Client registrations by month</caption><thead><tr><th scope="col">Month</th><th scope="col">New clients</th><th scope="col">Total clients</th></tr></thead><tbody>@foreach (var month in growth) { <tr><th scope="row">@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</th><td>@month.NewUsers</td><td>@month.TotalUsers</td></tr> }</tbody></table></div></dialog>
             </article>
             <div class="insights-side">
                 <article class="insight-panel mix-panel" aria-labelledby="mix-title"><h2 id="mix-title">Community status</h2><p>Active accounts across LIFT.</p><div class="stms-donut" style="--stms-fill:@(activePeople == 0 ? 0 : 100 * Model.ActiveClients / activePeople)%"><span><strong>@activePeople</strong><small>Total</small></span></div>
@@ -61,28 +61,83 @@
                     <div class="mix-row"><div><span>Nutritionists</span><strong>@Model.ActiveNutritionists</strong></div><meter min="0" max="@maxPeople" value="@Model.ActiveNutritionists">@Model.ActiveNutritionists</meter></div>
                 </article>
                 <article class="insight-panel attention-panel" aria-labelledby="attention-title"><p class="eyebrow">NEEDS ATTENTION</p><h2 id="attention-title">Your review queue</h2>
-                    <div class="queue-line"><span><strong>@Model.PendingSpecialists</strong> specialist applications</span><a asp-action="Specialists">Review <span aria-hidden="true">↗</span></a></div>
-                    <div class="queue-line"><span><strong>@Model.PendingChanges</strong> change requests</span><a asp-controller="Admin" asp-action="AdminChanges">Open <span aria-hidden="true">↗</span></a></div>
+                    <div class="queue-line"><span><strong>@Model.PendingSpecialists</strong> specialist applications</span><a asp-action="Specialists">Review</a></div>
+                    <div class="queue-line"><span><strong>@Model.PendingChanges</strong> change requests</span><a asp-controller="Admin" asp-action="AdminChanges">Open</a></div>
                 </article>
             </div>
         </section>
 
         <section class="active-section" id="subscriptions" aria-labelledby="subscriptions-title">
-            <div class="section-heading"><div><p class="eyebrow">SUBSCRIPTIONS</p><h2 id="subscriptions-title">Latest subscriptions</h2></div></div>
-            <div class="admin-revenue-panel"><div class="admin-revenue-heading"><div><h3>Revenue</h3><p>Successful USD payments by day</p></div><label>Month<select id="revenue-month" aria-label="Revenue month">@foreach (var month in Model.MonthlyRevenue.Reverse()) { <option value="@month.Year-@month.Month" selected="@(month == Model.MonthlyRevenue.Last())">@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))</option> }</select></label></div>
-            @foreach (var month in Model.MonthlyRevenue) { var maximum = Math.Max(1m, month.Daily.Max()); <div class="admin-revenue-month" data-revenue-month="@month.Year-@month.Month" hidden="@(month != Model.MonthlyRevenue.Last())"><strong>@month.Total.ToString("0.00") USD</strong><div class="admin-revenue-chart" role="img" aria-label="Daily revenue for @(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture))">@for (var day = 0; day < month.Daily.Count; day++) { <div class="admin-revenue-day" title="Day @(day + 1): @month.Daily[day].ToString("0.00") USD"><span style="height:@Math.Max(2m, month.Daily[day] * 100m / maximum)%"></span><small>@(day + 1)</small></div> }</div></div> }</div>
-            <div class="admin-table-wrap"><table class="admin-data-table"><thead><tr><th scope="col">Client</th><th scope="col">Plan</th><th scope="col">Started</th><th scope="col">Status</th><th scope="col">Price</th></tr></thead><tbody>
-                @foreach (var subscription in Model.Subscriptions)
+            <div class="section-heading"><div><p class="eyebrow">SUBSCRIPTIONS</p><h2 id="subscriptions-title">Subscription analytics</h2></div></div>
+            @{
+                var revenueYears = Model.MonthlyRevenue.Select(x => x.Year).Distinct().OrderDescending().ToArray();
+                var revenueCurrencies = Model.MonthlyRevenue.Select(x => x.Currency).Distinct().Order().ToArray();
+                var revenueNow = DateTimeOffset.UtcNow;
+            }
+            <div class="admin-revenue-panel">
+                <div class="admin-revenue-heading"><div><h3>Revenue</h3><p>Subscription value treated as paid · includes pending paid plans · UTC</p></div>
+                    <div class="admin-revenue-filters">
+                        <label for="revenue-year">Year<select id="revenue-year">@foreach (var year in revenueYears) { <option value="@year" selected="@(year == revenueNow.Year)">@year</option> }</select></label>
+                        <label for="revenue-month">Month<select id="revenue-month"><option value="all" selected>Full year</option>@for (var month = 1; month <= 12; month++) { <option value="@month">@(new DateTime(2000, month, 1).ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture))</option> }</select></label>
+                        <label for="revenue-currency">Display currency<select id="revenue-currency">@foreach (var currency in revenueCurrencies) { <option value="@currency" selected="@(currency == "USD")">@(currency == "JOD" ? "JOD · Jordanian dinar" : currency == "USD" ? "USD · US dollar" : currency)</option> }</select></label>
+                    </div>
+                </div>
+                <p class="revenue-exchange-note">Same revenue in either currency · 1 USD = @LIFT.Services.AdminRevenue.UsdToJod.ToString("0.000", System.Globalization.CultureInfo.InvariantCulture) JOD · fixed reporting rate</p>
+                <p id="revenue-filter-status" class="revenue-filter-status" role="status" aria-live="polite"></p>
+                @foreach (var currency in revenueCurrencies)
                 {
-                    <tr><td data-label="Client"><strong>@subscription.ClientName</strong></td><td data-label="Plan">@subscription.PlanName</td><td data-label="Started">@subscription.StartsAt.ToLocalTime().ToString("yyyy-MM-dd")</td><td data-label="Status"><span class="admin-status">@subscription.Status</span></td><td data-label="Price"><strong>@subscription.PriceAtStart.ToString("0.00") @subscription.Currency</strong></td></tr>
+                    @foreach (var year in revenueYears)
+                    {
+                        var months = Model.MonthlyRevenue.Where(x => x.Currency == currency && x.Year == year).OrderBy(x => x.Month).ToArray();
+                        var maximum = Math.Max(1m, months.Max(x => x.Total));
+                        <div class="admin-revenue-month @(months.Sum(x => x.Total) == 0 ? "is-empty" : "")" data-revenue-year="@year" data-revenue-period="all" data-revenue-currency="@currency" hidden="@(year != revenueNow.Year || currency != "USD")">
+                            <strong>@months.Sum(x => x.Total).ToString("0.00") @currency</strong><p class="revenue-period-label">@year · Monthly totals</p>
+                            @if (months.Sum(x => x.Total) == 0) { <p class="revenue-empty">No revenue recorded for @year. Try another year.</p> }
+                            <div class="admin-revenue-chart" role="img" aria-label="Monthly @currency revenue for @year">
+                            @foreach (var month in months) { <div class="admin-revenue-day" title="@(new DateTime(year, month.Month, 1).ToString("MMMM", System.Globalization.CultureInfo.InvariantCulture)): @month.Total.ToString("0.00") @currency"><span style="height:@(month.Total == 0 ? 0 : Math.Max(2m, month.Total * 100m / maximum))%"></span><small>@(new DateTime(year, month.Month, 1).ToString("MMM", System.Globalization.CultureInfo.InvariantCulture))</small></div> }
+                            </div>
+                        </div>
+                    }
                 }
-            </tbody></table></div>
-            @if (Model.Subscriptions.Count == 0) { <p>No subscriptions match this search.</p> }
-            <nav class="admin-pager" aria-label="Subscription pages">
-                <span>Page @Model.SubscriptionPage of @Model.SubscriptionPages</span>
-                @if (Model.SubscriptionPage > 1) { <a asp-action="Index" asp-fragment="subscriptions" asp-route-search="@Model.Search" asp-route-specialistPage="@Model.SpecialistPage" asp-route-clientPage="@Model.ClientPage" asp-route-subscriptionPage="@(Model.SubscriptionPage - 1)">Previous</a> }
-                @if (Model.SubscriptionPage < Model.SubscriptionPages) { <a asp-action="Index" asp-fragment="subscriptions" asp-route-search="@Model.Search" asp-route-specialistPage="@Model.SpecialistPage" asp-route-clientPage="@Model.ClientPage" asp-route-subscriptionPage="@(Model.SubscriptionPage + 1)">Next</a> }
-            </nav>
+                @foreach (var month in Model.MonthlyRevenue)
+                {
+                    var maximum = Math.Max(1m, month.Daily.Max());
+                    <div class="admin-revenue-month @(month.Total == 0 ? "is-empty" : "")" data-revenue-year="@month.Year" data-revenue-period="@month.Month" data-revenue-currency="@month.Currency" hidden>
+                        <strong>@month.Total.ToString("0.00") @month.Currency</strong><p class="revenue-period-label">@(new DateTime(month.Year, month.Month, 1).ToString("MMMM yyyy", System.Globalization.CultureInfo.InvariantCulture)) · Daily totals</p>
+                        <div class="revenue-context"><span>Full-year total</span><strong>@Model.MonthlyRevenue.Where(x => x.Year == month.Year && x.Currency == month.Currency).Sum(x => x.Total).ToString("0.00") @month.Currency</strong></div>
+                        @if (month.Total == 0) { <div class="revenue-empty-state"><span aria-hidden="true">▥</span><h4>No revenue recorded this month</h4><p>The total is zero for this month. Your annual revenue and subscriber statistics are still available.</p><button type="button" class="chart-data-trigger" data-revenue-full-year>View full year</button></div> }
+                        <div class="admin-revenue-chart" role="img" aria-label="Daily @month.Currency revenue for @month.Year-@month.Month">
+                        @for (var day = 0; day < month.Daily.Count; day++) { <div class="admin-revenue-day" title="Day @(day + 1): @month.Daily[day].ToString("0.00") @month.Currency"><span style="height:@(month.Daily[day] == 0 ? 0 : Math.Max(2m, month.Daily[day] * 100m / maximum))%"></span><small>@(day + 1)</small></div> }
+                        </div>
+                    </div>
+                }
+            </div>
+            @{
+                var activePlanCount = Model.PlanDistribution.Sum(x => x.Active);
+                var activePaidCount = Model.PlanDistribution.Where(x => x.Code != "free").Sum(x => x.Active);
+                var pendingPaidCount = Model.PlanDistribution.Where(x => x.Code != "free").Sum(x => x.Pending);
+            }
+            <section class="subscription-stat-grid" aria-label="Subscription overview">
+                <article><span>Active subscriptions</span><strong>@activePlanCount</strong><small>Across all plans</small></article>
+                <article><span>Paid plans</span><strong>@activePaidCount</strong><small>Active paid subscriptions</small></article>
+                <article><span>Paid share</span><strong>@(activePlanCount == 0 ? 0 : Math.Round(activePaidCount * 100m / activePlanCount))%</strong><small>Of active subscriptions</small></article>
+                <article><span>Pending paid plans</span><strong>@pendingPaidCount</strong><small>Included in revenue under your assumption</small></article>
+            </section>
+            <section class="subscription-distribution" aria-labelledby="plan-distribution-title"><div class="stms-section-heading"><div><p class="eyebrow">PLAN BREAKDOWN</p><h2 id="plan-distribution-title">Subscribers by plan</h2></div><span>All active subscriptions · independent of currency</span></div>
+            <div class="subscription-plan-grid">
+            @foreach (var plan in Model.PlanDistribution)
+            {
+                var percentage = activePlanCount == 0 ? 0 : Math.Round(plan.Active * 100m / activePlanCount, 1);
+                var chartShare = percentage.ToString(System.Globalization.CultureInfo.InvariantCulture);
+                <article class="subscription-plan-card">
+                    <div class="plan-card-top"><span class="plan-card-icon" aria-hidden="true">@(plan.Code == "free" ? "○" : plan.Code == "premium" ? "✦" : plan.Code == "ai_coach" ? "↗" : plan.Code == "ai_nutritionist" ? "◉" : "✧")</span><span class="plan-card-kind">@(plan.Code == "free" ? "FREE" : "PAID")</span></div>
+                    <h3>@plan.Name</h3><div class="plan-card-chart-row"><div><strong class="plan-subscriber-count">@plan.Active</strong><span class="plan-count-label">@(plan.Active == 1 ? "subscriber" : "subscribers")</span></div><div class="plan-share-ring" style="--plan-share:@(chartShare)%" role="img" aria-label="@percentage percent of active subscriptions"><span>@percentage<small>%</small></span></div></div>
+                    <p class="plan-card-caption">Share of @activePlanCount active subscriptions</p><div class="plan-card-footer"><span>Pending</span><strong>@plan.Pending</strong></div>
+                </article>
+            }
+            </div>
+            @if (activePlanCount == 0) { <p>No active subscriptions yet.</p> }
+            </section>
         </section>
     </main>
 </div>

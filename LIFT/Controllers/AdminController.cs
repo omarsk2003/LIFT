@@ -10,48 +10,98 @@ namespace LIFT.Controllers;
 [Authorize(Roles = "admin")]
 public sealed class AdminController(IAdminService adminService, IAdminCatalogService catalogService,
     IAdminSupportService supportService, IAdminAccountsService accountsService, IAdminChangesService changesService,
-    AdminAiService adminAi, AdminAiDraftStore aiDrafts) : Controller
+    AdminAiService adminAi, AdminAiDraftStore aiDrafts, AdminAiLookup aiLookup, AdminAiChatStore aiChat, AdminUserDirectory aiUsers) : Controller
 {
     [HttpGet]
-    public IActionResult AiAssistant() => View(new AdminAiVm());
+    public IActionResult AiAssistant(string? task = null, Guid? conversationId = null)
+    {
+        var id = conversationId ?? aiChat.List(CurrentUserId()).FirstOrDefault()?.Id;
+        if (id is null) id = aiChat.Create(CurrentUserId());
+        if (aiChat.GetConversation(CurrentUserId(), id.Value) is null) return NotFound();
+        return View(new AdminAiVm
+        {
+        ConversationId = id.Value,
+        Conversations = aiChat.List(CurrentUserId()),
+        History = aiChat.GetConversation(CurrentUserId(), id.Value)!,
+        QuickForm = task is "create_client" or "create_coach" or "create_nutritionist" or "create_promo"
+            ? new AdminAiQuickForm { Action = task } : null
+        });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public IActionResult NewAiConversation() => RedirectToAction(nameof(AiAssistant), new { conversationId = aiChat.Create(CurrentUserId()) });
+
+    [HttpGet]
+    public IActionResult AiConversations(Guid conversationId) => PartialView("_AiConversations", new AdminAiVm { ConversationId = conversationId, Conversations = aiChat.List(CurrentUserId()) });
+
+    private Guid RequestedConversationId() => Guid.TryParse(Request.Query["conversationId"].FirstOrDefault()
+        ?? (Request.HasFormContentType ? Request.Form["ConversationId"].FirstOrDefault() : null), out var id) ? id : Guid.Empty;
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> PrepareAi(AdminAiQuickForm form, CancellationToken cancellationToken)
+    {
+        if (aiChat.GetConversation(CurrentUserId(), RequestedConversationId()) is null) return NotFound();
+        if (!ModelState.IsValid)
+            return ChatReply(new AdminAiVm { QuickForm = form, Error = "Check the form fields and try again." });
+        if (form.Action == "statistics")
+            return ChatReply(new AdminAiVm { Question = "Platform statistics", Answer = "Here are the current platform statistics and charts.", Statistics = await adminService.GetDashboardAsync(null, 1, 1, 1, cancellationToken) });
+
+        // Use the admin's exact input. These shortcuts do not ask a model to invent details.
+        var draft = form.Action == "create_promo"
+            ? new AdminAiDraft { Action = form.Action, Code = form.Code!.Trim(), DiscountPercent = form.DiscountPercent }
+            : new AdminAiDraft { Action = form.Action, FullName = form.FullName!.Trim(), Email = form.Email!.Trim(),
+                Specialty = form.Action == "create_client" ? null : form.Specialty!.Trim() };
+        return ChatReply(new AdminAiVm { Question = form.Action.Replace('_', ' '), Draft = draft,
+            DraftToken = aiDrafts.Add(CurrentUserId(), draft), Answer = "Review the information you entered, then confirm to create it." });
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AskAi(AdminAiQuestionForm form, CancellationToken cancellationToken)
     {
-        if (!ModelState.IsValid) return View("AiAssistant", new AdminAiVm { Error = "Enter a question up to 2000 characters." });
-        var previous = TempData["AdminAiPrevious"] as string;
-        var result = await adminAi.AskAsync(form.Question.Trim(), CurrentUserId(), previous, cancellationToken);
+        if (aiChat.GetConversation(CurrentUserId(), RequestedConversationId()) is null) return NotFound();
+        if (!ModelState.IsValid) return ChatReply(new AdminAiVm { Error = "Enter a question up to 2000 characters." });
+        var lookup = await aiLookup.FindAsync(form.Question, cancellationToken);
+        if (lookup is not null) return ChatReply(new AdminAiVm { Question = form.Question, Answer = lookup.Person is null ? lookup.Message : $"{lookup.Person.Name} — {lookup.Person.Email}\n{lookup.Message}", Lookup = lookup });
+        var previous = aiChat.GetConversation(CurrentUserId(), RequestedConversationId())?.LastOrDefault(x => !string.IsNullOrWhiteSpace(x.Question))?.Question;
+        var roles = AdminUserDirectory.RequestedRoles(form.Question, previous);
+        if (roles is not null)
+        {
+            var users = await aiUsers.GetAsync(roles, 1, cancellationToken);
+            return ChatReply(new AdminAiVm { Question = form.Question, Users = users,
+                Answer = AdminUserDirectory.Reply(users, System.Text.RegularExpressions.Regex.IsMatch(form.Question, @"\p{IsArabic}")) });
+        }
+        var result = await adminAi.AskAsync(form.Question.Trim(), CurrentUserId(), previous, cancellationToken,
+            aiChat.GetConversation(CurrentUserId(), RequestedConversationId()));
         TempData["AdminAiPrevious"] = form.Question.Length <= 1000 ? form.Question : form.Question[..1000];
         if (result.Draft is not null)
         {
             var token = aiDrafts.Add(CurrentUserId(), result.Draft);
-            ViewData["AdminAiToken"] = token;
+            result.DraftToken = token;
         }
-        return View("AiAssistant", result);
+        return ChatReply(result);
     }
 
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(11 * 1024 * 1024)]
     public async Task<IActionResult> ConfirmAi(AdminAiConfirmForm form, CancellationToken cancellationToken)
     {
+        if (aiChat.GetConversation(CurrentUserId(), RequestedConversationId()) is null) return NotFound();
         var draft = aiDrafts.Take(CurrentUserId(), form.Token);
         if (draft is null)
         {
-            TempData["Error"] = "The draft expired. Ask the assistant again.";
-            return RedirectToAction(nameof(AiAssistant));
+            return ChatReply(new AdminAiVm { Error = "The draft expired. Ask the assistant again." });
         }
+        aiChat.CompleteDraft(CurrentUserId(), form.Token);
         var error = await adminAi.ExecuteAsync(draft, form.Password, form.CurrentPassword, form.Certificate, form.Photo, CurrentUserId(), cancellationToken);
         if (error is not null)
         {
-            ViewData["AdminAiToken"] = aiDrafts.Add(CurrentUserId(), draft);
-            return View("AiAssistant", new AdminAiVm { Draft = draft, Error = error });
+            return ChatReply(new AdminAiVm { Draft = draft, DraftToken = aiDrafts.Add(CurrentUserId(), draft), Error = error });
         }
         if (draft.Action == "change_own_password")
         {
             await HttpContext.SignOutAsync(Microsoft.AspNetCore.Authentication.Cookies.CookieAuthenticationDefaults.AuthenticationScheme);
             return RedirectToAction("Login", "Account");
         }
-        TempData["Success"] = "The requested operation was completed.";
-        return RedirectToAction(nameof(AiAssistant));
+        return ChatReply(new AdminAiVm { Answer = "The requested operation was completed successfully." });
     }
     [HttpGet]
     public async Task<IActionResult> Index(string? search, int specialistPage = 1, int clientPage = 1,
@@ -138,10 +188,17 @@ public sealed class AdminController(IAdminService adminService, IAdminCatalogSer
     }
 
     [HttpGet]
-    public async Task<IActionResult> Certificate(Guid id, CancellationToken cancellationToken)
+    public async Task<IActionResult> Certificate(Guid id, CancellationToken cancellationToken, bool download = false)
     {
         var certificate = await adminService.GetCertificateAsync(id, cancellationToken);
-        return certificate is null ? NotFound() : File(certificate.Content, "application/pdf");
+        if (certificate is null) return NotFound();
+        return download ? File(certificate.Content, "application/pdf", certificate.FileName) : File(certificate.Content, "application/pdf");
+    }
+    [HttpGet]
+    public async Task<IActionResult> AiPersonReport(string kind, Guid id, CancellationToken cancellationToken)
+    {
+        var lookup = await aiLookup.GetAsync(kind, id, cancellationToken);
+        return lookup is null ? NotFound() : ChatReply(new AdminAiVm { Answer = lookup.Message, Lookup = lookup });
     }
     [HttpGet]
     public IActionResult SiteAppearance() => View();
@@ -151,8 +208,11 @@ public sealed class AdminController(IAdminService adminService, IAdminCatalogSer
         => View(await catalogService.GetAsync(cancellationToken));
 
     [HttpGet]
-    public async Task<IActionResult> Support(Guid? id, CancellationToken cancellationToken)
-        => View(await supportService.GetAsync(CurrentUserId(), id, cancellationToken));
+    public async Task<IActionResult> Support(Guid? id, CancellationToken cancellationToken, bool conversationOnly = false)
+    {
+        var model = await supportService.GetAsync(CurrentUserId(), id, cancellationToken);
+        return conversationOnly ? PartialView("_SupportConversation", model) : View(model);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SetContactStatus(AdminContactStatusForm form, CancellationToken cancellationToken)
@@ -237,6 +297,43 @@ public sealed class AdminController(IAdminService adminService, IAdminCatalogSer
         var error = await adminService.EditClientAsync(form, CurrentUserId(), cancellationToken);
         TempData[error is null ? "Success" : "Error"] = error ?? "Client information updated.";
         return RedirectToAction(nameof(Clients));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> EditSpecialist(AdminSpecialistEditForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) { TempData["Error"] = "Check the specialist information and try again."; return RedirectToAction(nameof(Specialists)); }
+        var error = await adminService.EditSpecialistAsync(form, CurrentUserId(), cancellationToken);
+        TempData[error is null ? "Success" : "Error"] = error ?? "Specialist information updated.";
+        return RedirectToAction(nameof(Specialists));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SetPlanStatus(AdminPlanStatusForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return BadRequest();
+        var error = await catalogService.SetPlanStatusAsync(form, CurrentUserId(), cancellationToken);
+        TempData[error is null ? "Success" : "Error"] = error ?? (form.IsActive ? "Plan is available for new subscriptions." : "Plan disabled for new subscriptions. Existing subscriptions remain unchanged.");
+        return RedirectToAction(nameof(Subscriptions));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> AiUsersPage(string roles, int page = 1, CancellationToken cancellationToken = default)
+    {
+        var selected = (roles ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Distinct().ToArray();
+        if (selected.Length == 0 || selected.Any(x => !AdminUserDirectory.AllRoles.Contains(x))) return BadRequest();
+        var users = await aiUsers.GetAsync(selected, page, cancellationToken);
+        return ChatReply(new AdminAiVm { Question = "Show " + string.Join(" and ", selected) + " page " + users.Page,
+            Users = users, Answer = AdminUserDirectory.Reply(users, true) });
+    }
+
+    private IActionResult ChatReply(AdminAiVm result)
+    {
+        var id = RequestedConversationId();
+        if (!aiChat.AddToConversation(CurrentUserId(), id, result)) return NotFound();
+        ViewData["ConversationId"] = id;
+        if (Request.Headers["X-Requested-With"] == "XMLHttpRequest") return PartialView("_AiChatTurn", result);
+        return View("AiAssistant", new AdminAiVm { ConversationId = id, Conversations = aiChat.List(CurrentUserId()), History = aiChat.GetConversation(CurrentUserId(), id)!, QuickForm = result.QuickForm });
     }
 
     private Guid CurrentUserId() => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);

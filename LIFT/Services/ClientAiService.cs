@@ -26,7 +26,7 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
     {
         var planCode = await (from sub in db.Subscriptions.AsNoTracking()
             join plan in db.SubscriptionPlans.AsNoTracking() on sub.PlanId equals plan.Id
-            where sub.ClientId == id && sub.Status == "active" && plan.IsActive &&
+            where sub.ClientId == id && sub.Status == "active" &&
                 (sub.EndsAt == null || sub.EndsAt > DateTimeOffset.UtcNow)
             orderby sub.StartsAt descending
             select plan.Code).FirstOrDefaultAsync(ct);

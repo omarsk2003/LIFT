@@ -1,12 +1,12 @@
 @model NutritionistClientDetailVm
 @{ ViewData["Title"] = Model.Client.Name; }
-<header class="coach-hero"><p class="eyebrow"><a asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p></header>
+<header class="coach-hero"><p class="eyebrow"><a class="client-action-link" asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p></header>
 <section class="panel"><h2>Food context</h2><p>Allergy status: @(Model.FoodAllergyStatus ?? "Not confirmed")</p>
 @if (!string.IsNullOrWhiteSpace(Model.FoodAllergies)) { <p>Allergens: @Model.FoodAllergies</p> }
 @if (!string.IsNullOrWhiteSpace(Model.AvoidedFoods)) { <p>Avoided foods: @Model.AvoidedFoods</p> }
 @if (!string.IsNullOrWhiteSpace(Model.DietaryPreferences)) { <p>Preferences: @Model.DietaryPreferences</p> }</section>
 <form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.ClientId" /><button type="submit">Message client</button></form>
-<p><a asp-action="Guidance">Nutrition guidance</a></p>
+<p><a class="client-action-link" asp-action="Guidance">Nutrition guidance</a></p>
 @if (Model.PendingAiPlans.Count > 0) {
 <section class="panel"><h2>AI plans awaiting review</h2>
 @foreach (var plan in Model.PendingAiPlans) {

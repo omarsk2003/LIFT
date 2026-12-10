@@ -39,6 +39,7 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<AiPlanGeneration> AiPlanGenerations => Set<AiPlanGeneration>();
     public DbSet<SpecialistGuidanceNote> SpecialistGuidanceNotes => Set<SpecialistGuidanceNote>();
     public DbSet<LiftMeeting> Meetings => Set<LiftMeeting>();
+    public DbSet<MeetingTimeRequest> MeetingTimeRequests => Set<MeetingTimeRequest>();
     public DbSet<CoachVideoGuide> CoachVideoGuides => Set<CoachVideoGuide>();
     public DbSet<CoachVideoGuideClient> CoachVideoGuideClients => Set<CoachVideoGuideClient>();
     public DbSet<NutritionVideoGuide> NutritionVideoGuides => Set<NutritionVideoGuide>();
@@ -281,6 +282,14 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.MeetingUrl).HasMaxLength(1000);
             entity.HasOne<SpecialistProfile>().WithMany().HasForeignKey(x => x.SpecialistId).OnDelete(DeleteBehavior.NoAction);
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction);
+        });
+        modelBuilder.Entity<MeetingTimeRequest>(entity =>
+        {
+            entity.ToTable("MeetingTimeRequests", "dbo");
+            entity.HasKey(x => x.MeetingId);
+            entity.Property(x => x.Note).HasMaxLength(1000).IsRequired();
+            entity.Property(x => x.Status).HasMaxLength(20).IsUnicode(false);
+            entity.HasOne<LiftMeeting>().WithMany().HasForeignKey(x => x.MeetingId).OnDelete(DeleteBehavior.NoAction);
         });
         modelBuilder.Entity<CoachVideoGuide>(entity =>
         {

@@ -34,6 +34,7 @@ Specialist videos are stored privately in `LIFT/App_Data/coach-videos` and `LIFT
    dotnet run --project LIFT/LIFT.csproj
    ```
 
+For development, run `./run-dev.ps1` from the repository root. It uses `dotnet watch` to build the current source, apply supported edits on save, and restart when necessary. Open `https://localhost:7253` (or `http://localhost:5170`). Stop the previous run with Ctrl+C before starting another instance. Avoid `--no-build` when you expect saved C# or Razor changes to appear: it runs the last compiled version. In Visual Studio, stop debugging, build successfully, and run the `https` project profile; do not continue with an old build after a build failure.
 You can also open `LIFT.slnx` in Visual Studio. Development launch settings are in `LIFT/Properties/launchSettings.json`.
 
 ### Google client sign-in
@@ -138,4 +139,29 @@ The idempotent SQL is in `LIFT/Data/Sql/2026-11-26-ClientProfileContext.sql`. Ap
 
 ## Development status
 
-The project is under active development. PayPal is configured for Sandbox testing; live billing and automatic renewal are not complete. Some frontend preview pages are still being migrated to database-backed MVC flows. Kaggle datasets and Google Colab are being considered for future AI evaluation; they are not part of the current production AI pipeline.
+### Payment checkout setup
+
+The specialist checkout offers Card (interactive demo), PayPal, and CliQ (development Sandbox).
+Card demo accepts only `4242 4242 4242 4242`, security code `123`, and a future expiry.
+Its unnamed fields are never submitted or stored; a preview never charges or activates membership.
+Real card acceptance requires a payment provider's hosted/tokenized fields.
+
+PayPal requires merchant app credentials. Set them locally using User Secrets (never commit them):
+
+```powershell
+dotnet user-secrets set "PayPal:ClientId" "<sandbox-client-id>" --project LIFT
+dotnet user-secrets set "PayPal:ClientSecret" "<sandbox-client-secret>" --project LIFT
+```
+
+Restart LIFT after configuring credentials. Use a Sandbox business app and a separate Sandbox buyer account;
+the default API URL is `https://api-m.sandbox.paypal.com/`. Deployment can use
+`PayPal__ClientId`, `PayPal__ClientSecret`, and `PayPal__BaseUrl` environment variables.
+Missing credentials disable PayPal in checkout. Capture requests explicitly request full representations
+so the backend can verify the captured amount, currency, and capture ID.
+CliQ uses `jopacc.sandbox.json` in Development only; initiation/status are not proof of settlement
+and never activate a subscription. Its configured conversion rate is for test amounts only.
+
+Local checks (no real payments): `node tests/payment-checkout-checks.cjs` and
+`dotnet run --project tests/CliqPaymentChecks`.
+
+The project is under active development. PayPal supports Sandbox testing once merchant credentials are supplied; live billing and automatic renewal are not complete. Some frontend preview pages are still being migrated to database-backed MVC flows. Kaggle datasets and Google Colab are being considered for future AI evaluation; they are not part of the current production AI pipeline.

@@ -8,6 +8,11 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+if (builder.Environment.IsDevelopment())
+{
+    builder.Configuration.AddJsonFile("jopacc.sandbox.json", optional: false)
+        .AddEnvironmentVariables();
+}
 builder.Logging.AddProvider(new DailyFileLoggerProvider(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "logs")));
 builder.Services.AddControllersWithViews();
 builder.Services.AddDbContext<LiftDbContext>(options =>
@@ -32,6 +37,9 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddScoped<IAdminService, AdminService>();
 builder.Services.AddScoped<AdminAiService>();
+builder.Services.AddScoped<AdminAiLookup>();
+builder.Services.AddScoped<AdminUserDirectory>();
+builder.Services.AddSingleton<AdminAiChatStore>();
 builder.Services.AddScoped<AdminAiOperations>();
 builder.Services.AddSingleton<AdminAiDraftStore>();
 builder.Services.AddScoped<IAdminCatalogService, AdminCatalogService>();
@@ -48,7 +56,15 @@ builder.Services.AddScoped<ICoachVideoService, CoachVideoService>();
 builder.Services.AddScoped<INutritionVideoService, NutritionVideoService>();
 builder.Services.AddScoped<IClientService, ClientService>();
 builder.Services.AddScoped<IClientInteractionService, ClientInteractionService>();
+builder.Services.AddScoped<MeetingWorkflowService>();
+builder.Services.AddSingleton<MeetingWorkflowSchema>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
+builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
+{
+    client.BaseAddress = new Uri(builder.Configuration["JoPacc:BaseUrl"] ?? "https://jpcjofsdev.apigw-az-eu.webmethods.io");
+    client.Timeout = TimeSpan.FromSeconds(30);
+});
+builder.Services.AddScoped<CliqCheckoutService>();
 builder.Services.AddHostedService<SubscriptionExpiryService>();
 builder.Services.AddHostedService<DailyClientReminderService>();
 builder.Services.AddHttpClient<IPayPalGateway, PayPalGateway>(client =>

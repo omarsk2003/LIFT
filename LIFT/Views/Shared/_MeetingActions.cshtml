@@ -1,0 +1,59 @@
+@using System.Security.Claims
+@inject LIFT.Services.MeetingWorkflowService MeetingWorkflow
+@model MeetingActionsVm
+@{
+    var client = User.IsInRole("client");
+    var active = Model.Status is "pending" or "accepted" && Model.StartsAt > DateTimeOffset.UtcNow;
+    var request = await MeetingWorkflow.GetRequestAsync(Model.Id, Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!));
+}
+@if (Model.Status == "accepted" && Model.StartsAt.AddMinutes(Model.DurationMinutes) > DateTimeOffset.UtcNow)
+{
+    <p><a class="client-action-link" asp-controller="Meeting" asp-action="Join" asp-route-id="@Model.Id">Join meeting</a></p>
+}
+@if (request is not null)
+{
+    <section class="meeting-time-request" aria-label="Time change request">
+        <h3>Time change request · @request.Status</h3>
+        <p>Requested time: <time datetime="@request.ProposedStartsAt.ToString("o")" data-meeting-time>@request.ProposedStartsAt.ToString("yyyy-MM-dd HH:mm zzz")</time></p>
+        <p class="meeting-request-note">@request.Note</p>
+        @if (request.Status == "pending" && active)
+        {
+            <p>The original meeting time stays in place until this request is approved.</p>
+            @if (!client)
+            {
+                <form asp-controller="Meeting" asp-action="DecideTimeChange" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="meetingId" value="@Model.Id" />
+                    <button type="submit" name="decision" value="approve">Approve new time</button>
+                    <button type="submit" name="decision" value="decline">Decline request</button>
+                </form>
+            }
+        }
+    </section>
+}
+@if (client && active && request?.Status != "pending")
+{
+    <button type="button" class="meeting-time-trigger" data-meeting-dialog-open="meeting-time-@Model.Id" aria-haspopup="dialog" aria-controls="meeting-time-@Model.Id">Request a different time</button>
+    <dialog class="meeting-time-dialog" id="meeting-time-@Model.Id" aria-labelledby="meeting-time-title-@Model.Id">
+        <div class="meeting-dialog-heading">
+            <h2 id="meeting-time-title-@Model.Id">Request a different time</h2>
+            <button type="button" data-meeting-dialog-close aria-label="Close time change request">×</button>
+        </div>
+        <p>Choose a new time and leave a note for your specialist. Your current meeting time stays in place until approved.</p>
+        <form asp-controller="Meeting" asp-action="RequestTimeChange" method="post" data-meeting-time-form>
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="MeetingId" value="@Model.Id" />
+            <input type="hidden" name="ProposedStartsAt" />
+            <label>New date and time (your local time)
+                <input type="datetime-local" data-meeting-local-time required autofocus />
+            </label>
+            <label>Note to your specialist
+                <textarea name="Note" required maxlength="1000" rows="3" placeholder="Explain why you need a different time"></textarea>
+            </label>
+            <div class="meeting-dialog-actions">
+                <button type="button" class="secondary-action" data-meeting-dialog-close>Cancel</button>
+                <button type="submit">Send time change request</button>
+            </div>
+        </form>
+    </dialog>
+}

@@ -44,17 +44,19 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
             runningTotal += newUsers;
             monthlyGrowth.Add(new AdminMonthlyGrowthVm(month.Year, month.Month, newUsers, runningTotal));
         }
+        // Combine USD and JOD entries into the same revenue timeline for display conversion.
         var paidPayments = await db.Payments.AsNoTracking()
-            .Where(x => x.Status == "succeeded" && x.CompletedAt >= firstMonth && x.CompletedAt <= now)
-            .Select(x => new { x.Amount, x.Currency, x.CompletedAt }).ToListAsync(ct);
-        var monthlyRevenue = new List<AdminMonthlyRevenueVm>(12);
-        for (var offset = 0; offset < 12; offset++)
-        {
-            var month = firstMonth.AddMonths(offset);
-            var daily = Enumerable.Range(1, DateTime.DaysInMonth(month.Year, month.Month))
-                .Select(day => paidPayments.Where(x => x.CompletedAt!.Value.Year == month.Year && x.CompletedAt.Value.Month == month.Month && x.CompletedAt.Value.Day == day && x.Currency == "USD").Sum(x => x.Amount)).ToList();
-            monthlyRevenue.Add(new AdminMonthlyRevenueVm(month.Year, month.Month, daily.Sum(), "USD", daily));
-        }
+            .Where(x => x.Status == "succeeded" && x.CompletedAt != null && x.CompletedAt <= now)
+            .Select(x => new RevenuePayment(x.Amount, x.Currency, x.Status, x.CompletedAt, x.SubscriptionId)).ToListAsync(ct);
+        var revenueSubscriptions = await (from sub in db.Subscriptions.AsNoTracking()
+            join plan in db.SubscriptionPlans.AsNoTracking() on sub.PlanId equals plan.Id
+            where sub.StartsAt <= now
+            select new RevenueSubscription(sub.Id, sub.PriceAtStart, sub.Currency, sub.Status, sub.StartsAt, plan.Code)).ToListAsync(ct);
+        var monthlyRevenue = AdminRevenue.ForDisplay(AdminRevenue.FromSubscriptions(revenueSubscriptions, paidPayments, now));
+        var distribution = await db.SubscriptionPlans.AsNoTracking().OrderBy(p => p.Id)
+            .Select(p => new AdminPlanDistributionVm(p.Name, p.Code,
+                db.Subscriptions.Count(s => s.PlanId == p.Id && s.Status == "active" && (s.EndsAt == null || s.EndsAt > now)),
+                db.Subscriptions.Count(s => s.PlanId == p.Id && s.Status == "pending"))).ToListAsync(ct);
 
         var specialistsQuery =
             from user in db.Users.AsNoTracking()
@@ -65,7 +67,9 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
             .OrderBy(x => x.user.CreatedAt)
             .Select(x => new AdminSpecialistVm(x.user.Id, x.user.FullName, x.user.Email, x.user.Role,
                 x.user.Status, x.profile.Specialty, x.profile.Capacity, x.profile.AcceptingNewClients,
-                db.SpecialistCertificates.Count(c => c.SpecialistId == x.user.Id), x.user.CreatedAt))
+                db.SpecialistCertificates.Count(c => c.SpecialistId == x.user.Id), x.user.CreatedAt,
+                x.user.Phone, x.profile.Bio, x.profile.ExperienceYears,
+                db.SpecialistAssignments.Count(a => a.SpecialistId == x.user.Id && a.Status == "active")))
             .ToListAsync(ct);
         var activeQuery = specialistsQuery.Where(x => x.user.Status == "active" || x.user.Status == "suspended" || x.user.Status == "blocked");
         if (search.Length > 0) activeQuery = activeQuery.Where(x => x.user.FullName.Contains(search) || x.user.Email.Contains(search));
@@ -76,7 +80,9 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
             .Skip((specialistPage - 1) * pageSize).Take(pageSize)
             .Select(x => new AdminSpecialistVm(x.user.Id, x.user.FullName, x.user.Email, x.user.Role,
                 x.user.Status, x.profile.Specialty, x.profile.Capacity, x.profile.AcceptingNewClients,
-                db.SpecialistCertificates.Count(c => c.SpecialistId == x.user.Id), x.user.CreatedAt))
+                db.SpecialistCertificates.Count(c => c.SpecialistId == x.user.Id), x.user.CreatedAt,
+                x.user.Phone, x.profile.Bio, x.profile.ExperienceYears,
+                db.SpecialistAssignments.Count(a => a.SpecialistId == x.user.Id && a.Status == "active")))
             .ToListAsync(ct);
 
         var clientsQuery = db.Users.AsNoTracking().Where(user => user.Role == "client");
@@ -131,7 +137,7 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
             pendingSpecialists, activeSubscriptions, pendingChanges,
             pending, specialists, clients, subscriptions, monthlyGrowth, monthlyRevenue,
             search, specialistPage, specialistPages, clientPage, clientPages,
-            subscriptionPage, subscriptionPages);
+            subscriptionPage, subscriptionPages) { PlanDistribution = distribution };
     }
 
     public async Task<AdminReviewVm?> GetReviewAsync(Guid specialistId, CancellationToken ct)
@@ -209,6 +215,26 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
         user.Status = form.Status;
         await db.SaveChangesAsync(ct);
         logger.LogInformation("Admin {AdminId} changed account {UserId} to {Status}", adminId, user.Id, form.Status);
+        return null;
+    }
+
+    public async Task<string?> EditSpecialistAsync(AdminSpecialistEditForm form, Guid adminId, CancellationToken ct)
+    {
+        await using var tx = await db.Database.BeginTransactionAsync(System.Data.IsolationLevel.Serializable, ct);
+        var user = await db.Users.SingleOrDefaultAsync(x => x.Id == form.UserId && (x.Role == "coach" || x.Role == "nutritionist"), ct);
+        if (user is null) return "Specialist account was not found.";
+        if (user.Status is "pending" or "rejected") return "Use the application review process for this specialist.";
+        var profile = await db.SpecialistProfiles.SingleOrDefaultAsync(x => x.UserId == user.Id, ct);
+        if (profile is null) return "Specialist profile was not found.";
+        var email = form.Email.Trim().ToLowerInvariant();
+        if (await db.Users.AnyAsync(x => x.Id != user.Id && x.Email == email, ct)) return "Email is already in use.";
+        var assigned = await db.SpecialistAssignments.CountAsync(x => x.SpecialistId == user.Id && x.Status == "active", ct);
+        if (form.Capacity < assigned) return $"Capacity cannot be lower than the {assigned} currently assigned clients.";
+        user.FullName = form.FullName.Trim(); user.Email = email; user.Phone = form.Phone?.Trim(); user.Status = form.Status;
+        profile.Specialty = form.Specialty.Trim(); profile.Bio = form.Bio?.Trim(); profile.ExperienceYears = form.ExperienceYears;
+        profile.Capacity = checked((short)form.Capacity); profile.AcceptingNewClients = form.AcceptingNewClients;
+        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
+        logger.LogInformation("Admin {AdminId} edited specialist {SpecialistId}", adminId, user.Id);
         return null;
     }
 

@@ -1,0 +1,28 @@
+@model MeetingRoomVm
+@{ Layout = null; }
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>@Model.Topic | LIFT meeting</title>
+    <link rel="stylesheet" href="~/Shared/CSS/theme.css" />
+    <link rel="stylesheet" href="~/Shared/MeetingRoom/meeting.css" asp-append-version="true" />
+    <script src="~/Shared/JS/theme.js"></script>
+</head>
+<body>
+    <main>
+        <header>
+            <a href="@Model.BackUrl">← Back to meetings</a>
+            <span>LIFT VIDEO MEETING</span>
+            <h1>@Model.Topic</h1>
+            <p>Allow camera and microphone access when prompted. Your specialist and client use the same room.</p>
+        </header>
+        <div id="meet" role="region" aria-label="Video meeting" data-room="@Model.RoomName" data-display-name="@Model.DisplayName"></div>
+        <p id="meeting-status" role="status">Connecting to the meeting…</p>
+        <p><a href="https://meet.jit.si/@Model.RoomName" target="_blank" rel="noopener noreferrer">Open this meeting in a new tab</a> if the embedded call cannot connect.</p>
+    </main>
+    <script src="https://meet.jit.si/external_api.js"></script>
+    <script src="~/Shared/JS/meeting-room.js" asp-append-version="true"></script>
+</body>
+</html>

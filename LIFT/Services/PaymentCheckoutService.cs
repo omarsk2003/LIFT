@@ -5,10 +5,10 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LIFT.Services;
 
-public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gateway,
+public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gateway, CliqCheckoutService cliq,
     ILogger<PaymentCheckoutService> logger) : IPaymentCheckoutService
 {
-    public bool IsConfigured => gateway.IsConfigured;
+    public bool IsConfigured => gateway.IsConfigured || cliq.IsConfigured;
 
     private static string[] Roles(string code) => code switch
     {
@@ -19,7 +19,9 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
     public async Task<CheckoutStartResult> StartAsync(Guid clientId, StartCheckoutForm form,
         Uri siteBase, CancellationToken ct)
     {
-        if (!IsConfigured) return new(false, "PayPal Sandbox credentials are not configured.", null);
+        if (form.Provider is not ("paypal" or "cliq")) return new(false, "Choose PayPal or CliQ.", null);
+        if (form.Provider == "paypal" && !gateway.IsConfigured) return new(false, "PayPal Sandbox credentials are not configured.", null);
+        if (form.Provider == "cliq" && !cliq.IsConfigured) return new(false, "CliQ Sandbox is unavailable in this environment.", null);
         var plan = await db.SubscriptionPlans.AsNoTracking().SingleOrDefaultAsync(x => x.Id == form.PlanId && x.IsActive, ct);
         if (plan is null || plan.MonthlyPrice <= 0 || Roles(plan.Code).Length == 0)
             return new(false, "Select an available paid plan.", null);
@@ -53,6 +55,7 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
                 db.SpecialistAssignments.Count(a => a.SpecialistId == id && a.Status == "active") < p.Capacity, ct);
             if (!available) return new(false, $"The selected {role} is no longer available.", null);
         }
+        if (form.Provider == "cliq") return await cliq.StartAsync(clientId, plan.Id, price, chosen, ct);
         var subscription = new Subscription { Id = Guid.NewGuid(), ClientId = clientId, PlanId = plan.Id,
             Status = "pending", PriceAtStart = price, Currency = "USD", StartsAt = now };
         var payment = new LiftPayment { Id = Guid.NewGuid(), SubscriptionId = subscription.Id,
@@ -73,18 +76,22 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
             await db.SaveChangesAsync(ct);
             return new(true, null, order.ApprovalUrl);
         }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or TaskCanceledException)
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or TaskCanceledException
+            or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException)
         {
             logger.LogWarning(ex, "PayPal order creation failed for payment {PaymentId}", payment.Id);
             payment.Status = "failed"; subscription.Status = "cancelled";
             await db.SaveChangesAsync(CancellationToken.None);
-            return new(false, "PayPal could not create the order. Please try again.", null);
+            var message = ex is HttpRequestException { StatusCode: System.Net.HttpStatusCode.Unauthorized }
+                ? "PayPal rejected the merchant credentials. The site owner must check the Client ID, Client Secret, and Sandbox/live environment."
+                : "PayPal could not create the order. Please try again or contact support.";
+            return new(false, message, null);
         }
     }
 
     public async Task<CheckoutCaptureResult> CompleteAsync(Guid clientId, string orderId, CancellationToken ct)
     {
-        if (!IsConfigured || string.IsNullOrWhiteSpace(orderId)) return new(false, "PayPal is not configured.");
+        if (!gateway.IsConfigured || string.IsNullOrWhiteSpace(orderId)) return new(false, "PayPal is not configured.");
         var payment = await (from p in db.Payments
             join s in db.Subscriptions on p.SubscriptionId equals s.Id
             where s.ClientId == clientId && p.Provider == "paypal" && p.ProviderPaymentId == orderId
@@ -99,7 +106,8 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
         if (payment.Status != "pending") return new(false, "This payment is no longer pending.");
         PayPalCapture captured;
         try { captured = await gateway.CaptureOrderAsync(orderId, payment.Id, ct); }
-        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or TaskCanceledException or ArgumentException or KeyNotFoundException)
+        catch (Exception ex) when (ex is HttpRequestException or InvalidDataException or TaskCanceledException or ArgumentException or KeyNotFoundException
+            or System.Text.Json.JsonException or InvalidOperationException or FormatException)
         {
             logger.LogWarning(ex, "PayPal capture verification failed for payment {PaymentId}", payment.Id);
             return new(false, "Payment confirmation is pending. Please retry or contact support.");

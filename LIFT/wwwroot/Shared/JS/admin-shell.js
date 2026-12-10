@@ -59,7 +59,29 @@ document.addEventListener("DOMContentLoaded", () => {
     };
     document.querySelectorAll("#promo-search, #promo-order, #promo-plan-filter").forEach(control => control.addEventListener(control.id === "promo-search" ? "input" : "change", applyPromoFilters));
   }
-  document.getElementById("revenue-month")?.addEventListener("change", event => {
-    document.querySelectorAll("[data-revenue-month]").forEach(month => { month.hidden = month.dataset.revenueMonth !== event.target.value; });
-  });
+  const yearControl = document.getElementById("revenue-year");
+  const periodControl = document.getElementById("revenue-month");
+  const currencyControl = document.getElementById("revenue-currency");
+  const applyRevenueFilters = () => {
+    if (!yearControl || !periodControl || !currencyControl) return;
+    const year = yearControl.value.trim();
+    const period = periodControl.value.trim();
+    const currency = currencyControl.value.trim().toUpperCase();
+    let matched = false;
+    document.querySelectorAll("[data-revenue-period]").forEach(panel => {
+      const visible = panel.dataset.revenueYear === year && panel.dataset.revenuePeriod === period && panel.dataset.revenueCurrency.toUpperCase() === currency;
+      panel.hidden = !visible;
+      if (visible) matched = true;
+    });
+    const status = document.getElementById("revenue-filter-status");
+    if (status) status.textContent = matched ? "Showing " + currency + " · " + (period === "all" ? "Full year" : periodControl.selectedOptions[0].textContent) + " " + year + ". Subscriber cards below show all currencies." : "Data is unavailable for this selection. Choose another period or currency. Subscriber cards below remain available.";
+  };
+  document.querySelectorAll("#revenue-year, #revenue-month, #revenue-currency").forEach(control => control.addEventListener("change", applyRevenueFilters));
+  document.querySelectorAll("[data-revenue-full-year]").forEach(button => button.addEventListener("click", () => {
+    periodControl.value = "all";
+    applyRevenueFilters();
+    periodControl.focus({ preventScroll: true });
+  }));
+  window.addEventListener("pageshow", applyRevenueFilters);
+  applyRevenueFilters();
 });

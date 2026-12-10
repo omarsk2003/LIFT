@@ -302,7 +302,7 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
             join sub in db.Subscriptions on assignment.SubscriptionId equals sub.Id
             join plan in db.SubscriptionPlans on sub.PlanId equals plan.Id
             where assignment.ClientId == id && assignment.SpecialistRole == role && assignment.Status == "active" &&
-                sub.Status == "active" && (sub.EndsAt == null || sub.EndsAt > clock.GetUtcNow()) && plan.IsActive &&
+                sub.Status == "active" && (sub.EndsAt == null || sub.EndsAt > clock.GetUtcNow()) &&
                 (plan.Code == code || plan.Code == "premium") select assignment).AnyAsync(ct);
     }
 

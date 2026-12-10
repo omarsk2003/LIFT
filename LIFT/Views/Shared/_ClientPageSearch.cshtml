@@ -1,0 +1,21 @@
+<form class="client-page-search" role="search" autocomplete="off">
+    <div class="client-search-field">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></svg>
+        <input type="search" aria-label="Search client pages" placeholder="Search pages…" aria-controls="client-search-results" aria-expanded="false" />
+        <button type="submit" aria-label="Open matching page">↗</button>
+    </div>
+    <div class="client-search-results" id="client-search-results" hidden>
+        <a asp-controller="Client" asp-action="Index" data-keywords="dashboard home overview">Dashboard</a>
+        <a asp-controller="Client" asp-action="Workout" data-keywords="workout exercise training plan">Workout</a>
+        <a asp-controller="Client" asp-action="Nutrition" data-keywords="nutrition meals food diet">Nutrition</a>
+        <a asp-controller="Client" asp-action="Progress" data-keywords="progress activity measurements weight">Progress</a>
+        <a asp-controller="Client" asp-action="AiAssistant" data-keywords="ai assistant chat">AI assistant</a>
+        <a asp-controller="Client" asp-action="Messages" data-keywords="messages inbox support">Messages</a>
+        <a asp-controller="Client" asp-action="Meetings" data-keywords="meetings appointments">Meetings</a>
+        <a asp-controller="Client" asp-action="Notifications" data-keywords="notifications alerts">Notifications</a>
+        <a asp-controller="Client" asp-action="Profile" data-keywords="profile account">My profile</a>
+        <a asp-controller="Client" asp-action="Subscription" data-keywords="subscription membership billing">Subscription</a>
+        <p role="status" hidden>No matching pages. Try “Progress” or “AI”.</p>
+    </div>
+</form>
+<script src="~/Shared/JS/client-page-search.js" asp-append-version="true" defer></script>

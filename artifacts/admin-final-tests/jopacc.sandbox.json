@@ -1,0 +1,9 @@
+{
+  "JoPacc": {
+    "Environment": "Sandbox",
+    "BaseUrl": "https://jpcjofsdev.apigw-az-eu.webmethods.io",
+    "InitiationPath": "/gateway/RFC%20-%20Payment%20Initiation%20Services%20%28PIS%29/v0.4.3/PIS/initiation",
+    "ConfirmationPath": "/gateway/RFC%20-%20Payment%20Initiation%20Services%20%28PIS%29/v0.4.3/PIS/instruction/confirmation",
+    "SandboxUsdToJodRate": 0.709
+  }
+}

@@ -1,0 +1,27 @@
+/* Reveal text once on first render, without animating page snapshots or cards. */
+@view-transition { navigation: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .client-workspace #main :is(h1, h2, h3, .coach-hero > p, .coach-metric > strong, .coach-metric > small) {
+    animation: client-text-in 420ms ease-out both;
+  }
+  .client-workspace #main .coach-hero > p:last-child { animation-delay: 45ms; }
+  .client-workspace #main .coach-metric > strong { animation-delay: 60ms; }
+  .client-workspace #main .coach-metric > small { animation-delay: 90ms; }
+
+  .client-workspace :is(a.coach-metric, .membership-card, .assigned-card) { transition: translate 240ms cubic-bezier(.22,1,.36,1), box-shadow 240ms ease, border-color 240ms ease; }
+  .client-workspace :is(a.coach-metric, .membership-card, .assigned-card):hover { translate: 0 -4px; }
+  .client-workspace :is(button, .client-action-link) { transition: scale 180ms ease, background-color 180ms ease, box-shadow 180ms ease; }
+  .client-workspace :is(button, .client-action-link):active { scale: .97; }
+  .client-workspace .coach-metric .icon { transition: rotate 300ms ease, scale 300ms ease; }
+  .client-workspace a.coach-metric:hover .icon { rotate: -6deg; scale: 1.08; }
+  .client-workspace :is(input, textarea, select) { transition: border-color 180ms ease, box-shadow 180ms ease; }
+}
+
+.client-motion-sr { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;border:0; }
+@keyframes client-text-in { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+  .client-workspace #main,
+  .client-workspace #main :is(h1, h2, h3, .coach-hero > p, .coach-metric > strong, .coach-metric > small) { animation: none; }
+}

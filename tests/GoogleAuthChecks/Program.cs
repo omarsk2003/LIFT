@@ -212,7 +212,7 @@ sealed class GoogleBackchannel : HttpMessageHandler
     {
         var json = request.RequestUri!.AbsolutePath.Contains("token")
             ? "{\"access_token\":\"test-access\",\"token_type\":\"Bearer\",\"expires_in\":3600}"
-            : "{\"id\":\"google-123\",\"email\":\"client@example.com\",\"verified_email\":true,\"name\":\"Test Client\"}";
+            : "{\"sub\":\"google-123\",\"email\":\"client@example.com\",\"email_verified\":true,\"name\":\"Test Client\"}";
         return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK) { Content = new StringContent(json, Encoding.UTF8, "application/json") });
     }
 }

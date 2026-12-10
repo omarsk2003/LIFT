@@ -1,0 +1,100 @@
+/* ATHAR-inspired content composition. Navigation and topbar retain their existing design. */
+.admin-page{
+  --athar-gap:24px;
+  --athar-card-radius:22px;
+  --athar-shadow:0 7px 34px rgb(27 44 79 / 3.5%),0 1px 4px rgb(27 44 79 / 2.2%);
+  box-sizing:border-box;
+  width:100%;max-width:1540px;margin-inline:auto;
+  padding:32px clamp(20px,3vw,48px) 48px 14px;
+}
+.admin-page :is(.dashboard-heading,.page-heading,.ai-chat-heading){display:flex;align-items:center;justify-content:space-between;gap:20px;margin:0 0 26px;padding:0;border:0;background:none;box-shadow:none}
+.admin-page :is(.dashboard-heading,.page-heading,.ai-chat-heading) h1{margin:0 0 7px;font-size:clamp(25px,2.4vw,34px);line-height:1.3;font-weight:750;letter-spacing:-.035em}
+.admin-page :is(.dashboard-heading,.page-heading,.ai-chat-heading) p:last-child{max-width:78ch;margin:0;color:var(--admin-muted);font-size:13px;line-height:1.8}
+.admin-page .eyebrow{margin:0 0 9px;color:var(--admin-accent);font-size:10px;font-weight:750;letter-spacing:.1em}
+.admin-page :is(.active-section,.approval-section){margin-bottom:30px}
+.admin-page :is(.section-heading,.stms-section-heading,.admin-promo-heading,.directory-heading){display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 16px}
+.admin-page :is(.section-heading,.stms-section-heading,.admin-promo-heading,.directory-heading) h2{margin:0;font-size:18px;letter-spacing:-.025em}
+.admin-page :is(.insight-panel,.analytics-panel,.admin-surface,.admin-table-wrap,.admin-revenue-panel,.subscription-distribution,.inbox-panel,.conversation-panel,.request-card,.active-card){min-width:0;border:1px solid var(--admin-border);border-radius:var(--athar-card-radius);background:var(--admin-surface);box-shadow:var(--athar-shadow)}
+.admin-page :is(.insight-panel,.analytics-panel,.admin-surface,.admin-revenue-panel,.subscription-distribution,.inbox-panel,.conversation-panel){padding:24px}
+.admin-page .admin-table-wrap{overflow-x:auto}
+.admin-page .admin-data-table{width:100%;margin:0;border-collapse:collapse;background:var(--admin-surface);font-size:12px}
+.admin-page .admin-data-table thead{background:var(--admin-raised)}
+.admin-page .admin-data-table :is(th,td){padding:17px 20px;border-bottom:1px solid var(--admin-border);vertical-align:middle}
+.admin-page .admin-data-table th{font-size:10px;letter-spacing:.05em;font-weight:750;color:var(--admin-muted);white-space:nowrap}
+.admin-page .admin-data-table td strong{font-size:13px;font-weight:650}
+.admin-page .admin-data-table td small{margin-top:4px;font-size:11px;color:var(--admin-muted)}
+.admin-page .admin-data-table tbody tr:last-child td{border-bottom:0}
+.admin-page .admin-data-table tbody tr:hover{background:var(--admin-raised)}
+.admin-page :is(.admin-status,.admin-plan-state){display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;font-size:10px;font-weight:650}
+.admin-page .admin-search,.admin-page .admin-promo-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px;margin:0 0 24px;padding:18px 20px;border:1px solid var(--admin-border);border-radius:17px;background:var(--admin-surface);box-shadow:var(--athar-shadow)}
+.admin-page .admin-search label{align-self:center;font-size:12px;color:var(--admin-muted);font-weight:650}
+.admin-page .admin-search input{flex:1 1 220px;min-width:0}
+.admin-page .admin-promo-filters label{display:grid;gap:7px;flex:1 1 180px;font-size:11px;color:var(--admin-muted)}
+.admin-page :is(.admin-search,.admin-promo-filters) :is(input,select){box-sizing:border-box;min-height:42px;padding:10px 12px;border:1px solid var(--admin-border);border-radius:11px;background:var(--admin-raised);color:var(--admin-ink);font-size:12px}
+.admin-page :is(.admin-search button,.admin-primary-action,.admin-form-stack>button,.admin-dialog-actions button[type=submit]){min-height:42px;padding:10px 18px;border:1px solid var(--admin-accent);border-radius:11px;background:var(--admin-accent);color:var(--admin-on-accent);font-size:12px;font-weight:700;cursor:pointer}
+.admin-page :is(.admin-row-actions button,.admin-row-actions a,.admin-pager a,.admin-edit-trigger){min-height:34px;padding:7px 12px;border:1px solid var(--admin-border);border-radius:9px;background:var(--admin-raised);color:var(--admin-accent);font-size:11px;text-decoration:none;cursor:pointer}
+.admin-page .admin-row-actions{gap:6px}
+.admin-page .admin-pager{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:16px;color:var(--admin-muted);font-size:11px}
+.admin-page .admin-pager>span{margin-right:auto}
+.admin-page :is(.admin-empty,.admin-notice){padding:18px 22px;border:1px solid var(--admin-border);border-radius:14px;background:var(--admin-surface);font-size:13px;line-height:1.8}
+
+/* Dashboard: a feature card, four compact metrics, and a balanced two-column overview. */
+.admin-page .dashboard-heading.stms-dashboard-hero{min-height:216px;padding:30px 36px;border:0;border-radius:25px;background:radial-gradient(circle at 85% 20%,#4ca99c55,transparent 42%),linear-gradient(115deg,#123c36,#176354);color:#fff;overflow:hidden;box-shadow:var(--athar-shadow)}
+.admin-page .stms-dashboard-hero::after{width:240px;height:240px;right:30px;bottom:-150px;border:1px solid #ffffff29;background:transparent;opacity:1}
+.admin-page .stms-dashboard-hero h1{font-size:clamp(27px,2.8vw,38px);max-width:24ch;color:#fff}
+.admin-page .stms-dashboard-hero .eyebrow{color:#b4f2dd}
+.admin-page .stms-dashboard-hero p:last-child{color:#e0efe9;font-size:12px;max-width:58ch}
+.athar-hero-links{display:flex;gap:10px;flex-wrap:wrap;margin-top:21px}
+.athar-hero-links a{display:inline-flex;align-items:center;gap:14px;padding:10px 15px;border:1px solid #ffffff40;border-radius:11px;background:#ffffff12;color:#fff;font-size:12px;font-weight:650;text-decoration:none}
+.athar-hero-links a:first-child{background:#fff;color:#165647;border-color:#fff}
+.athar-hero-aside{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:9px;padding:22px;border:1px solid #ffffff25;border-radius:18px;background:#ffffff0d}
+.athar-hero-aside>span{font-size:11px;color:#c6e8db}.athar-hero-aside strong{font-size:25px;color:#fff}.athar-hero-aside small{color:#c6e8db;font-size:10px}
+.admin-page .overview-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:0 0 var(--athar-gap)}
+.admin-page .overview-card:nth-child(n){display:grid;grid-template-columns:1fr auto;grid-template-rows:auto auto;align-content:space-between;min-height:144px;padding:20px;border:1px solid var(--admin-border);border-radius:20px;background:var(--admin-surface);box-shadow:var(--athar-shadow)}
+.admin-page .overview-card .stms-metric-icon{grid-column:2;grid-row:1 / 3;align-self:start;width:40px;height:40px;border-radius:12px;background:var(--admin-tint);color:var(--admin-accent)}
+.admin-page .overview-card:nth-child(2) .stms-metric-icon{background:#efecff;color:#7054af}
+.admin-page .overview-card:nth-child(3) .stms-metric-icon{background:#fff2e7;color:#9a6337}
+.admin-page .overview-card:nth-child(4) .stms-metric-icon{background:#e9f2ff;color:#366d9e}
+.admin-page .overview-card strong{grid-column:1;grid-row:2;margin:12px 0 0;font-size:32px;font-variant-numeric:tabular-nums;line-height:1.2}
+.admin-page .overview-card>span:not(.stms-metric-icon){grid-column:1;grid-row:1;margin:0;padding-right:8px;font-size:11px}
+.admin-page .overview-card i{display:none}
+.admin-page .dashboard-insights{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,1fr);gap:var(--athar-gap);margin-bottom:var(--athar-gap);align-items:stretch}
+.admin-page .insights-side{display:grid;grid-template-columns:1fr;gap:var(--athar-gap)}
+.admin-page .growth-panel{min-height:420px;display:flex;flex-direction:column}
+.admin-page .stms-bar-chart{flex:1;min-height:200px;margin-top:12px}
+.admin-page .insight-panel h2{font-size:17px;margin:0 0 6px}
+.admin-page .stms-chart-period{align-self:flex-start;gap:4px;margin:16px 0 8px;padding:4px;border:1px solid var(--admin-border);border-radius:10px}
+.admin-page .stms-chart-period button{padding:7px 10px;font-size:10px;border-radius:7px}
+.admin-page .mix-panel{min-height:0}
+.admin-page .stms-donut{float:right;width:112px;height:112px;margin:12px 0 12px 24px}.admin-page .stms-donut>span{width:84px;height:84px}.admin-page .mix-row{margin-bottom:12px}
+.admin-page .attention-panel{background:var(--admin-surface)}
+.admin-page .subscription-stat-grid{gap:16px}.admin-page .subscription-stat-grid article{border-radius:20px;padding:21px;box-shadow:var(--athar-shadow)}
+.admin-page .subscription-plan-grid{gap:16px}.admin-page .subscription-plan-card{border-radius:17px;background:var(--admin-raised)}
+
+/* Plans use individual cards; prices, availability and actions stay together. */
+.admin-page .prices-list.admin-plan-table{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:18px;overflow:visible;margin:18px 0 30px;border:0;border-radius:0;background:transparent}
+.admin-page .admin-plan-table-head{display:none}
+.admin-page .admin-plan-table .price-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;min-width:0;min-height:240px;padding:25px;border:1px solid var(--admin-border);border-radius:22px;background:var(--admin-surface);box-shadow:var(--athar-shadow)}
+.admin-page .admin-plan-table .price-card h3{font-size:19px}.admin-page .admin-plan-table .price-card .price-amount{font-size:29px;margin:8px 0}.admin-page .admin-plan-table .price-card p{font-size:11px}
+.admin-page .admin-plan-actions,.admin-page .admin-plan-note{margin-top:auto}
+.admin-page #promo-list{gap:12px}.admin-page #promo-list .promo-row{padding:18px 22px;border-radius:16px;box-shadow:var(--athar-shadow)}
+
+/* Support, account settings and dialogs share the same panel rhythm. */
+.admin-page .messages-shell{display:grid;grid-template-columns:minmax(250px,.7fr) minmax(0,1.5fr);gap:18px;align-items:stretch}
+.admin-page .inbox-panel{padding:20px 15px}.admin-page .inbox-panel h2{padding:0 7px;font-size:17px}
+.admin-page .message-item{padding:14px;border:1px solid var(--admin-border);border-radius:13px;background:var(--admin-surface)}
+.admin-page .message-item:hover,.admin-page .message-item.active{background:var(--admin-tint)}
+.admin-page .conversation-panel{padding:24px}.admin-page .admin-profile-grid{grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:24px}
+.admin-page .admin-edit-dialog{padding:26px;border-radius:22px;box-shadow:0 24px 70px #0b1d1a33}.admin-page .admin-dialog-heading h2{font-size:22px}.admin-page .admin-dialog-form{gap:14px}
+
+/* Chat keeps its composer visible while history scrolls within the main card. */
+.admin-page.admin-ai-page{height:auto;min-height:0;padding-top:26px;padding-bottom:24px}
+.admin-ai-page .ai-chat-workspace{height:calc(100dvh - 248px);min-height:560px;max-height:900px;grid-template-rows:minmax(0,1fr) auto;gap:18px}
+.admin-ai-page .ai-workspace-sidebar{max-height:170px}.admin-ai-page .ai-conversations-sidebar,.admin-ai-page .ai-conversation-panel,.admin-ai-page .ai-workspace-sidebar{box-shadow:var(--athar-shadow)}
+.admin-ai-page .ai-chat-welcome{max-width:585px}.admin-ai-page .ai-agent-bar{padding:16px 22px}.admin-ai-page .ai-chat-composer-wrap{padding:14px 20px}
+
+@media(min-width:1500px){.admin-page{padding-left:26px}.admin-page .dashboard-insights{grid-template-columns:minmax(0,1.4fr) minmax(320px,1fr)}}
+@media(max-width:1100px){.admin-page{padding:26px 24px 40px 12px}.admin-page .overview-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-page .dashboard-insights{grid-template-columns:1fr}.admin-page .insights-side{grid-template-columns:repeat(2,minmax(0,1fr))}.athar-hero-aside{display:none}.admin-page .messages-shell{grid-template-columns:minmax(230px,.8fr) minmax(0,1.2fr)}}
+@media(max-width:760px){.admin-page{padding:22px 16px 32px 10px;--athar-gap:18px}.admin-page :is(.dashboard-heading,.page-heading,.ai-chat-heading){align-items:flex-start;margin-bottom:21px}.admin-page .dashboard-heading.stms-dashboard-hero{min-height:220px;padding:25px}.admin-page .overview-grid{gap:12px}.admin-page .overview-card:nth-child(n){padding:17px;min-height:134px}.admin-page .insights-side,.admin-page .messages-shell,.admin-page .admin-profile-grid{grid-template-columns:1fr}.admin-page :is(.insight-panel,.analytics-panel,.admin-surface,.subscription-distribution){padding:20px}.admin-page .admin-search{padding:15px}.admin-page .admin-search label{width:100%}.admin-page .admin-search select{flex:1}.admin-page .admin-search button{flex:1}.admin-page :is(.section-heading,.stms-section-heading,.admin-promo-heading){flex-wrap:wrap}.admin-ai-page .ai-chat-workspace{height:auto;min-height:0;max-height:none}.admin-ai-page .ai-workspace-sidebar{max-height:none}.admin-ai-page .ai-conversation-panel{height:calc(100dvh - 110px);min-height:540px}.admin-page .admin-data-table :is(th,td){padding:13px 14px}}
+@media(max-width:420px){.admin-page .overview-card .stms-metric-icon{width:30px;height:30px}.admin-page .overview-card strong{font-size:28px}.admin-page .overview-card>span:not(.stms-metric-icon){font-size:10px}.admin-page .stms-donut{float:none;margin:16px auto}.athar-hero-links a{padding:10px 12px}}
+@media(prefers-reduced-motion:no-preference){.admin-page .overview-card,.admin-page .price-card{transition:box-shadow .18s,border-color .18s}.admin-page .overview-card:hover,.admin-page .price-card:hover{border-color:var(--admin-strong);box-shadow:0 12px 35px rgb(27 44 79 / 7%)}}

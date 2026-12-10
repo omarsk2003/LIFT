@@ -32,7 +32,7 @@ public static class GoogleAuthentication
             options.CallbackPath = "/signin-google";
             options.UsePkce = true;
             options.SaveTokens = false;
-            options.ClaimActions.MapJsonKey(VerifiedEmailClaim, "verified_email", ClaimValueTypes.Boolean);
+            options.ClaimActions.MapJsonKey(VerifiedEmailClaim, "email_verified", ClaimValueTypes.Boolean);
             options.Events.OnRemoteFailure = context =>
             {
                 context.HandleResponse();

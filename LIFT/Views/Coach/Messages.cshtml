@@ -5,7 +5,7 @@
 <div class="panel"><h2>Conversations</h2>
 @if (Model.Threads.Count == 0) { <p>No conversations yet. Open a client from My clients to start one.</p> }
 @foreach (var thread in Model.Threads) {
-<p><a asp-action="Messages" asp-route-id="@thread.Id">@thread.OtherName</a> · @thread.Kind · @thread.Status</p>
+<p><a class="client-action-link" asp-action="Messages" asp-route-id="@thread.Id">@thread.OtherName</a> · @thread.Kind · @thread.Status</p>
 }</div>
 @if (Model.Selected is not null) {
 <section class="panel"><h2>@Model.Selected.OtherName</h2>

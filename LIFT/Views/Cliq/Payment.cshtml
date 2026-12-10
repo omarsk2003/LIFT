@@ -1,0 +1,12 @@
+@model CliqPaymentVm
+@{ ViewData["Title"] = "CliQ payment"; }
+<section class="panel">
+    <p class="eyebrow">CLIQ · SANDBOX</p><h1>Payment request</h1>
+    <p>Amount: <strong>@Model.Amount.ToString("0.000") @Model.Currency</strong></p>
+    <p>Message ID: @Model.MessageId</p><p role="status">@Model.Status</p>
+    <p>This is a test request. No verified payment or subscription activation has occurred.</p>
+    <form asp-action="Status" method="post">@Html.AntiForgeryToken()
+        <input type="hidden" name="id" value="@Model.Id" /><button type="submit">Check CliQ status</button>
+    </form>
+    <a asp-controller="Client" asp-action="Subscription">Back to membership</a>
+</section>

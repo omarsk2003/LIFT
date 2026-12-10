@@ -1,7 +1,25 @@
 /* Shared client navigation and action styling. */
-.client-workspace .specialist-page a{color:var(--admin-accent);text-decoration:none}
-.client-workspace .specialist-page a.client-action-link,
-.client-workspace .specialist-page a.membership-link{
+.client-page-search{position:relative;flex:1 1 320px;max-width:480px;min-width:140px;margin:0 20px}
+.client-search-field{display:flex;align-items:center;gap:8px;height:42px;padding:0 8px 0 14px;border:1px solid var(--admin-border);border-radius:999px;background:var(--admin-raised);color:var(--admin-muted)}
+.client-search-field:focus-within{outline:2px solid var(--admin-accent);outline-offset:2px}
+.client-search-field svg{width:18px;height:18px;flex:none}
+.client-search-field input{width:100%;min-width:0;border:0;outline:0;background:transparent;color:var(--admin-ink);font:inherit;font-size:13px}
+.client-search-field button{border:0;border-radius:50%;width:30px;height:30px;flex:none;background:var(--admin-tint);color:var(--admin-accent);cursor:pointer}
+.client-search-results{position:absolute;top:calc(100% + 10px);left:0;right:0;max-height:60vh;overflow:auto;padding:8px;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-surface);box-shadow:var(--admin-shadow)}
+.client-search-results a{display:block;padding:11px 14px;border-radius:10px;color:var(--admin-ink);text-decoration:none;font-size:13px}
+.client-search-results a:hover,.client-search-results a:focus-visible{background:var(--admin-tint);color:var(--admin-accent)}
+.client-search-results [hidden],.client-search-results[hidden]{display:none}
+.client-search-results p{padding:8px;color:var(--admin-muted);font-size:13px}
+.client-ai-floating{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:45;display:grid;place-items:center;width:58px;height:58px;border:1px solid var(--admin-border);border-radius:50%;background:var(--admin-accent);color:var(--admin-on-accent);box-shadow:var(--admin-shadow);text-decoration:none;transition:transform .16s ease}
+.client-ai-floating svg{width:28px;height:28px}
+.client-ai-floating:hover{transform:translateY(-3px)}
+.client-ai-floating:focus-visible{outline:3px solid var(--admin-accent);outline-offset:4px}
+@media(max-width:550px){.client-ai-floating{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:52px;height:52px}}
+@media(prefers-reduced-motion:reduce){.client-ai-floating{transition:none}}
+@media(max-width:1000px){.client-workspace .admin-topbar{flex-wrap:wrap;border-radius:28px}.client-page-search{order:3;flex-basis:100%;max-width:none;margin:8px 0 2px}.client-workspace .admin-shell{grid-template-rows:auto 1fr}.client-workspace .admin-sidebar{top:138px;height:calc(100svh - 150px)}}
+:is(.client-workspace,.specialist-workspace) .specialist-page a{color:var(--admin-accent);text-decoration:none}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.client-action-link,
+:is(.client-workspace,.specialist-workspace) .specialist-page a.membership-link{
  display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;
  min-height:42px;max-width:100%;padding:10px 16px;border:1px solid var(--admin-border);
  border-radius:12px;background:var(--admin-tint);color:var(--admin-accent);
@@ -9,35 +27,35 @@
  white-space:normal;overflow-wrap:anywhere;
  transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;
 }
-.client-workspace .specialist-page a.client-action-link:hover,
-.client-workspace .specialist-page a.membership-link:hover{
+:is(.client-workspace,.specialist-workspace) .specialist-page a.client-action-link:hover,
+:is(.client-workspace,.specialist-workspace) .specialist-page a.membership-link:hover{
  background:var(--admin-raised);border-color:var(--admin-accent);box-shadow:0 3px 10px #102d2310;
 }
-.client-workspace .specialist-page a.client-action-link:active{box-shadow:none;background:var(--admin-tint)}
-.client-workspace .specialist-page a:focus-visible{
+:is(.client-workspace,.specialist-workspace) .specialist-page a.client-action-link:active{box-shadow:none;background:var(--admin-tint)}
+:is(.client-workspace,.specialist-workspace) .specialist-page a:focus-visible{
  outline:2px solid var(--admin-accent);outline-offset:3px;border-radius:10px;
 }
-.client-workspace .specialist-page .coach-section-heading{flex-wrap:wrap;gap:12px;margin-top:24px}
-.client-workspace .specialist-page .coach-section-heading a.client-action-link{margin-left:auto;padding:8px 13px;min-height:38px;font-size:12px}
-.client-workspace .specialist-page article>a.client-action-link{margin-top:8px;margin-bottom:8px}
-.client-workspace .specialist-page article>form{margin-top:12px}
-.client-workspace .specialist-page .coach-hero a.client-action-link{margin-top:16px}
-.client-workspace .specialist-page .admin-notice a.client-action-link{margin:6px 0 6px 8px}
-.client-workspace .specialist-page a.coach-metric{color:var(--admin-ink);transition:border-color .16s ease,box-shadow .16s ease}
-.client-workspace .specialist-page a.coach-metric:hover{box-shadow:var(--admin-shadow);border-color:var(--admin-accent)}
-.client-workspace .specialist-page a.messenger-thread{color:var(--admin-ink)}
-.client-workspace .specialist-page a.ai-button{color:var(--admin-on-accent)}
-.client-workspace .specialist-page a.membership-link{display:flex;justify-content:space-between}
+:is(.client-workspace,.specialist-workspace) .specialist-page .coach-section-heading{flex-wrap:wrap;gap:12px;margin-top:24px}
+:is(.client-workspace,.specialist-workspace) .specialist-page .coach-section-heading a.client-action-link{margin-left:auto;padding:8px 13px;min-height:38px;font-size:12px}
+:is(.client-workspace,.specialist-workspace) .specialist-page article>a.client-action-link{margin-top:8px;margin-bottom:8px}
+:is(.client-workspace,.specialist-workspace) .specialist-page article>form{margin-top:12px}
+:is(.client-workspace,.specialist-workspace) .specialist-page .coach-hero a.client-action-link{margin-top:16px}
+:is(.client-workspace,.specialist-workspace) .specialist-page .admin-notice a.client-action-link{margin:6px 0 6px 8px}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.coach-metric{color:var(--admin-ink);transition:border-color .16s ease,box-shadow .16s ease}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.coach-metric:hover{box-shadow:var(--admin-shadow);border-color:var(--admin-accent)}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.messenger-thread{color:var(--admin-ink)}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.ai-button{color:var(--admin-on-accent)}
+:is(.client-workspace,.specialist-workspace) .specialist-page a.membership-link{display:flex;justify-content:space-between}
 @media(max-width:550px){
- .client-workspace .specialist-page .coach-section-heading{align-items:flex-start}
- .client-workspace .specialist-page .coach-section-heading a.client-action-link{margin-left:0}
- .client-workspace .specialist-page .admin-notice a.client-action-link{margin-left:0}
- .client-workspace .specialist-page a.client-action-link{min-height:44px}
+ :is(.client-workspace,.specialist-workspace) .specialist-page .coach-section-heading{align-items:flex-start}
+ :is(.client-workspace,.specialist-workspace) .specialist-page .coach-section-heading a.client-action-link{margin-left:0}
+ :is(.client-workspace,.specialist-workspace) .specialist-page .admin-notice a.client-action-link{margin-left:0}
+ :is(.client-workspace,.specialist-workspace) .specialist-page a.client-action-link{min-height:44px}
 }
-@media(prefers-reduced-motion:reduce){.client-workspace .specialist-page a{transition:none!important}}
+@media(prefers-reduced-motion:reduce){:is(.client-workspace,.specialist-workspace) .specialist-page a{transition:none!important}}
 
 /* Keep each wizard step centered, with navigation in a separate footer. */
-.client-workspace .specialist-page form#profile-wizard{display:block;padding:clamp(20px,3vw,36px)}
+:is(.client-workspace,.specialist-workspace) .specialist-page form#profile-wizard{display:block;padding:clamp(20px,3vw,36px)}
 #profile-wizard #profile-step-label,#profile-wizard>section[data-step]{box-sizing:border-box;width:100%;max-width:680px;margin:0 auto}
 #profile-wizard #profile-step-label{margin-bottom:16px;color:var(--admin-muted);font-size:12px;font-weight:650}
 #profile-wizard>section[data-step]>h2{text-align:center;margin-bottom:24px}

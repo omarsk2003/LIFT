@@ -10,5 +10,6 @@ public interface IAdminService
     Task<CertificateDownload?> GetCertificateAsync(Guid certificateId, CancellationToken cancellationToken);
     Task<string?> ReviewSpecialistAsync(AdminSpecialistDecisionForm form, Guid reviewerId, CancellationToken cancellationToken);
     Task<string?> ChangeAccountStatusAsync(AdminAccountStatusForm form, Guid adminId, CancellationToken cancellationToken);
+    Task<string?> EditSpecialistAsync(AdminSpecialistEditForm form, Guid adminId, CancellationToken cancellationToken);
     Task<string?> EditClientAsync(AdminClientEditForm form, Guid adminId, CancellationToken cancellationToken);
 }

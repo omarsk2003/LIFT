@@ -1,24 +1,60 @@
 @model ClientSubscriptionVm
+@inject LIFT.Services.CliqCheckoutService Cliq
+@inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
  ViewData["Title"] = "Choose specialists";
  var plan = Model.Plans.Single(x => x.Id == (int)ViewData["PlanId"]!);
- var tokens = Model.Goal.ToLowerInvariant().Split(new[] {' ', ',', '.', '-'}, StringSplitOptions.RemoveEmptyEntries).Where(x => x.Length > 3).ToArray();
 }
 <header class="coach-hero"><p class="eyebrow">YOUR TEAM</p><h1>Meet your specialists</h1><p>Explore profiles and choose the people who fit your goals.</p><a asp-action="Subscription" class="specialist-back client-action-link">← Back to membership</a></header>
-<form asp-action="StartCheckout" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id"/>
+<link rel="stylesheet" href="~/Shared/CSS/payment-checkout.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/Shared/CSS/specialist-checkout.css" asp-append-version="true" />
+<script src="~/Shared/JS/payment-checkout.js" asp-append-version="true" defer></script>
+<form asp-action="StartCheckout" method="post" class="specialist-checkout" data-payment-checkout>@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id"/>
+<div class="checkout-team">
+<div class="checkout-step"><span>01</span><div><h2>Build your team</h2><p>Choose one specialist for each role in your plan.</p></div></div>
+@if (!string.IsNullOrWhiteSpace(Model.Goal) && Model.Goal != "Other") {
+ <p class="specialist-goal-context">Your goal: <strong>@Model.Goal</strong>. Recommendations are based on each specialist's listed specialty.</p>
+} else {
+ <p class="specialist-goal-context"><a asp-action="Profile">Update your primary goal</a> to see specialists recommended for you.</p>
+}
 @foreach (var role in new[] { "coach", "nutritionist" }.Where(r => plan.Code == "premium" || plan.Code == "ai_" + r)) {
- var candidates = Model.Available.Where(x => x.Role == role).Select(x => new { Person = x, Matches = tokens.Where(t => (x.Specialty + " " + x.Bio).Contains(t, StringComparison.OrdinalIgnoreCase)).ToArray() }).OrderByDescending(x => x.Matches.Length).ThenByDescending(x => x.Person.ExperienceYears).ToList();
- <h2 class="specialist-group-title">Choose a @role</h2><div class="specialist-directory">
+ var candidates = Model.Available.Where(x => x.Role == role).Select(x => new { Person = x, Recommendation = LIFT.Services.SpecialistRecommendationPolicy.Evaluate(Model.Goal, x.Specialty) }).OrderByDescending(x => x.Recommendation.Score).ThenByDescending(x => x.Person.ExperienceYears).ThenBy(x => x.Person.Name).ToList();
+ <div class="specialist-group-heading"><h3 class="specialist-group-title">Choose a @role</h3><span>@candidates.Count available</span></div><div class="specialist-directory">
  @foreach (var candidate in candidates) { var person = candidate.Person; var assigned = Model.Assigned.Any(x => x.SpecialistId == person.Id);
- <div class="panel specialist-profile"><div class="specialist-profile-top"><span class="specialist-profile-avatar" aria-hidden="true">@person.Name.Substring(0,1).ToUpperInvariant()</span><div><span class="specialist-profile-role">@role</span><h3>@person.Name</h3><p>@person.Specialty</p></div></div><div class="specialist-profile-meta"><span>@person.ExperienceYears years experience</span><span>@person.AvailableSlots available slots</span></div><details><summary>View profile <span aria-hidden="true">↓</span></summary><p>@person.Bio</p></details><label class="specialist-select"><input type="radio" name="@(role == "coach" ? "CoachId" : "NutritionistId")" value="@person.Id" required checked="@assigned"/> Select @person.Name</label>
+ <div class="panel specialist-profile"><div class="specialist-profile-top"><span class="specialist-profile-avatar" aria-hidden="true">@person.Name.Substring(0,1).ToUpperInvariant()</span><div><span class="specialist-profile-role">@role</span><h3>@person.Name</h3><p>@person.Specialty</p></div></div><div class="specialist-profile-meta"><span>@person.ExperienceYears years experience</span><span class="specialist-availability"><i aria-hidden="true"></i>@person.AvailableSlots open spots</span></div><details><summary>About this specialist <span aria-hidden="true">↗</span></summary><p>@person.Bio</p></details><label class="specialist-select"><input type="radio" name="@(role == "coach" ? "CoachId" : "NutritionistId")" value="@person.Id" required checked="@assigned"/><span><span class="select-idle">Choose @person.Name</span><span class="select-active">Selected · @person.Name</span></span></label>
  @if (assigned) { <strong>✓ Your current @role</strong> }
- @if (candidate == candidates.First() && candidate.Matches.Length > 0) { <p class="membership-active">Recommended for your goal · Matches: @string.Join(", ", candidate.Matches)</p> }
+ @if (candidate.Recommendation.Score > 0) {
+ <div class="specialist-recommendation"><strong><span aria-hidden="true">✦</span> Recommended for you</strong><p>@candidate.Recommendation.Reason</p></div>
+ }
  </div> }
  @if (candidates.Count == 0) { <p>No specialists available at the moment.</p> }
  </div>
 }
-<label>Promo code (optional)<input name="PromoCode" maxlength="50"/></label><button type="submit" disabled="@(!Model.CheckoutConfigured)">Continue to PayPal</button><p>Your selection takes effect after successful payment.</p>
+</div>
+<section class="payment-checkout" aria-labelledby="payment-title">
+<div class="payment-heading"><div><p class="eyebrow">02 / CHECKOUT</p><h2 id="payment-title">Complete your plan</h2></div><span class="payment-test-badge">TEST MODE</span></div>
+<div class="checkout-total"><span>Monthly plan<small>Before discounts</small></span><strong>@plan.MonthlyPrice.ToString("0.00") <small>USD / month</small></strong></div>
+<details class="checkout-promo"><summary>Have a promo code? <span aria-hidden="true">+</span></summary><label for="checkout-promo">Promo code<input id="checkout-promo" name="PromoCode" maxlength="50" placeholder="Enter your code" /></label></details>
+<fieldset class="payment-methods"><legend>Payment method · طريقة الدفع</legend>
+<label><input type="radio" name="Provider" value="card_demo" checked required /><span><b>▣ Card</b><small>Interactive demo</small></span></label>
+<label><input type="radio" name="Provider" value="cliq" disabled="@(!Cliq.IsConfigured)" required /><span><b>CliQ · كليك</b><small>@(Cliq.IsConfigured ? "Sandbox" : "Unavailable")</small></span></label>
+</fieldset>
+<p data-method-note="cliq" hidden>CliQ is a Sandbox test request and does not activate a subscription.
+@if (Cliq.IsConfigured) { <span>Before discounts: @((decimal.Round(plan.MonthlyPrice * Configuration.GetValue<decimal>("JoPacc:SandboxUsdToJodRate"), 3, MidpointRounding.AwayFromZero)).ToString("0.000")) JOD using the configured test rate.</span> }</p>
+<partial name="_DemoCardFields" />
+<fieldset class="demo-card-fields" data-cliq-fields hidden disabled>
+    <legend>CliQ account details · معلومات حساب كليك</legend>
+    <label class="payment-input" for="cliq-payer-name"><span>Full name · الاسم الكامل</span><input id="cliq-payer-name" autocomplete="off" placeholder="Alex Example" minlength="2" maxlength="100" required /></label>
+    <div class="payment-input-row">
+        <label class="payment-input" for="cliq-account-type"><span>Account type · نوع الحساب</span><select id="cliq-account-type" required><option value="bank">Bank account · حساب بنكي</option><option value="wallet">Mobile wallet · محفظة إلكترونية</option></select></label>
+        <label class="payment-input" for="cliq-identifier-type"><span>Pay using · طريقة التعريف</span><select id="cliq-identifier-type" data-cliq-identifier-type required><option value="alias">CliQ alias · الاسم المستعار</option><option value="mobile">Mobile number · رقم الموبايل</option></select></label>
+    </div>
+    <label class="payment-input" for="cliq-identifier"><span data-cliq-identifier-label>CliQ alias · الاسم المستعار</span><input id="cliq-identifier" data-cliq-identifier autocomplete="off" placeholder="alex.test" maxlength="30" required aria-describedby="cliq-details-help" /></label>
+    <p id="cliq-details-help" class="payment-field-help">Use sample details for this Sandbox preview. Account details are validated on this page only; the supplied gateway does not verify or charge this account.</p>
+</fieldset>
+<button class="payment-continue" type="submit" data-payment-submit disabled>Preview card payment →</button>
+<p class="payment-result" data-payment-result role="status" tabindex="-1" hidden></p>
+<noscript><p>Enable JavaScript to use this checkout.</p></noscript>
+<p class="payment-footnote">A card preview makes no charge. Paid membership requires a verified payment.</p>
+</section>
 </form>
-<style>
-.specialist-back{display:inline-block;margin-top:.7rem;color:#087d65;font-weight:700}.specialist-group-title{margin:2rem 0 1rem}.specialist-directory{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem}.specialist-profile{margin:0!important;padding:1.25rem!important}.specialist-profile-top{display:flex;gap:.85rem;align-items:center}.specialist-profile-avatar{display:grid;place-items:center;flex:none;width:54px;height:54px;border-radius:15px;background:#d9f1e8;color:#087d65;font-weight:800;font-size:1.3rem}.specialist-profile-role{text-transform:capitalize;color:#087d65;font-size:.75rem;font-weight:800;letter-spacing:.08em}.specialist-profile h3{margin:.1rem 0}.specialist-profile-top p{margin:.1rem 0;color:var(--text-secondary,#60736f)}.specialist-profile-meta{display:flex;flex-wrap:wrap;gap:.5rem;margin:1rem 0}.specialist-profile-meta span{padding:.35rem .55rem;border-radius:8px;background:#edf5f2;font-size:.75rem}.specialist-profile details{border-top:1px solid var(--border,#d7e5e3);padding:.75rem 0}.specialist-profile summary{cursor:pointer;color:#087d65;font-weight:700}.specialist-profile details p{line-height:1.55}.specialist-select{display:flex;align-items:center;gap:.5rem;padding:.7rem;border:1px solid #a3d6c5;border-radius:10px;cursor:pointer;font-weight:700}.specialist-select:has(input:checked){background:#e4f5ed;border-color:#087d65}.specialist-select input{accent-color:#087d65}
-</style>

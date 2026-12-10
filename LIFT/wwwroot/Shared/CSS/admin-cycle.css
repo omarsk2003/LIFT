@@ -153,3 +153,68 @@
 @media(max-width:800px){.admin-page .messages-shell{grid-template-columns:1fr}.admin-page .conversation-panel{min-height:500px}}
 @media(max-width:760px){.admin-page{--cycle-gap:14px}.admin-data-table{min-width:0}.admin-data-table thead{display:none}.admin-data-table,.admin-data-table tbody,.admin-data-table tr,.admin-data-table td{display:block;width:100%;box-sizing:border-box}.admin-data-table tr{padding:12px 14px;border-top:1px solid var(--admin-border)}.admin-data-table tr:first-child{border-top:0}.admin-data-table td{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border:0;text-align:right;overflow-wrap:anywhere}.admin-data-table td:before{content:attr(data-label);flex:0 0 34%;color:var(--admin-soft);font-size:11px;font-weight:730;text-align:left}.admin-data-table td strong{font-size:12px}.admin-data-table td small{text-align:right}.admin-data-table td:last-child{min-width:0}.admin-row-details{min-width:0;max-width:100%}.admin-profile-identity{align-items:flex-start}.admin-profile-photo{width:64px;height:64px;font-size:25px}.admin-page .prices-list{grid-template-columns:1fr}.admin-page .price-card{min-height:0}}
 @media(max-width:760px){.admin-page #promo-list .promo-row{grid-template-columns:1fr auto;gap:10px}.admin-page #promo-list .promo-row>small{grid-column:1/-1;grid-row:auto}.admin-page .admin-promo-actions{grid-column:1/-1}.admin-page .inbox-panel,.admin-page .conversation-panel{padding:17px}.admin-page .conversation-panel{min-height:470px}.admin-page .admin-reply-form textarea{min-height:100px}}
+
+/* Dashboard data dialogs and revenue filters. */
+.chart-data-trigger{display:inline-flex;align-items:center;min-height:42px;margin-top:12px;padding:10px 15px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-tint);color:var(--admin-accent);font:inherit;font-size:12px;font-weight:700;cursor:pointer}
+.admin-chart-dialog{box-sizing:border-box;width:min(700px,calc(100% - 32px));max-height:calc(100svh - 48px);padding:24px;margin:auto;overflow:auto;border:1px solid var(--admin-border);border-radius:22px;background:var(--admin-surface);color:var(--admin-ink);box-shadow:var(--admin-shadow)}
+.admin-chart-dialog::backdrop{background:#071a1280;backdrop-filter:blur(4px)}
+.admin-chart-dialog-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}
+.admin-chart-dialog-heading h2{margin:0;font-size:20px}
+.admin-chart-dialog-heading button{flex:none;width:40px;height:40px;padding:0;border:1px solid var(--admin-border);border-radius:50%;background:var(--admin-raised);color:var(--admin-ink);font-size:24px;cursor:pointer}
+.admin-chart-dialog table{width:100%;border-collapse:collapse;font-size:13px}
+.admin-chart-dialog :is(th,td){padding:12px;text-align:left;border-bottom:1px solid var(--admin-border)}
+.admin-chart-dialog caption{text-align:left;color:var(--admin-muted);padding-bottom:12px}
+.admin-revenue-filters{display:flex;align-items:end;flex-wrap:wrap;gap:12px}
+.admin-revenue-heading{flex-wrap:wrap;align-items:flex-start}
+.admin-revenue-panel .revenue-period-label,.admin-revenue-panel .revenue-empty{color:var(--admin-muted);font-size:12px;margin:8px 0}
+.admin-revenue-chart .admin-revenue-day span{min-height:0}
+.admin-revenue-chart .admin-revenue-day small{height:20px;font-size:10px}
+.admin-revenue-chart{height:200px;gap:5px}
+.chart-data-trigger:focus-visible,.admin-chart-dialog button:focus-visible,.admin-revenue-filters select:focus-visible{outline:2px solid var(--admin-accent);outline-offset:3px}
+@media(max-width:550px){.admin-revenue-filters{width:100%;gap:8px}.admin-revenue-filters label{flex:1;min-width:85px}.admin-revenue-filters select{width:100%;max-width:100%;font-size:12px}.admin-revenue-chart{gap:2px}.admin-revenue-chart .admin-revenue-day small{font-size:8px}.admin-chart-dialog{padding:18px}}
+
+/* Readable account details and full specialist editing. */
+.admin-page .admin-details-dialog,.admin-page .admin-specialist-edit-dialog{box-sizing:border-box;width:min(720px,calc(100vw - 32px));max-height:calc(100svh - 48px);overflow:auto;padding:28px}
+.admin-details-dialog .admin-dialog-heading{align-items:flex-start;padding-bottom:18px;border-bottom:1px solid var(--admin-border)}
+.admin-details-dialog .admin-dialog-heading .eyebrow,.admin-specialist-edit-dialog .eyebrow{margin:0 0 6px;font-size:10px;letter-spacing:.12em;color:var(--admin-accent)}
+.admin-page .admin-detail-summary{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:18px 0;color:var(--admin-muted);font-size:13px}
+.admin-details-dialog .admin-detail-list{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:0;margin:0;border:1px solid var(--admin-border);border-radius:14px;overflow:hidden}
+.admin-detail-list dt,.admin-detail-list dd{box-sizing:border-box;margin:0;padding:13px 16px;border-bottom:1px solid var(--admin-border);white-space:normal;overflow-wrap:anywhere;text-align:left}
+.admin-detail-list dt{background:var(--admin-raised);color:var(--admin-muted);font-size:12px;font-weight:650}
+.admin-detail-list dd{color:var(--admin-ink);font-size:14px;line-height:1.6}
+.admin-detail-list dt:last-of-type,.admin-detail-list dd:last-of-type{border-bottom:0}
+.admin-page .admin-specialist-edit-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.admin-specialist-edit-form label{min-width:0}.admin-specialist-edit-form :is(input,textarea,select){box-sizing:border-box;width:100%;min-width:0}
+.admin-specialist-edit-form :is(.admin-wide-field,.admin-dialog-actions){grid-column:1/-1}
+.admin-specialist-edit-form small{font-size:11px;color:var(--admin-muted);font-weight:400}
+.admin-page .admin-specialist-edit-form .admin-check-field{display:flex;align-items:center;gap:8px}
+.admin-page .admin-check-field input[type=checkbox]{width:18px;height:18px;min-height:0;accent-color:var(--admin-accent)}
+.admin-plan-state{justify-self:start;padding:5px 10px;border-radius:999px;font-size:11px;font-weight:750;background:var(--admin-raised);color:var(--admin-muted)}
+.admin-plan-state.active{background:var(--admin-tint);color:var(--admin-accent)}
+.admin-plan-actions{display:flex;flex-wrap:wrap;gap:6px}
+.admin-page .admin-plan-actions .admin-edit-trigger{margin:0;min-height:38px;flex:1;padding:8px 10px;font-size:12px}
+.admin-page .admin-plan-table-head,.admin-page .admin-plan-table .price-card{grid-template-columns:minmax(150px,1.4fr) minmax(100px,.8fr) minmax(125px,1fr) minmax(80px,.7fr) minmax(200px,1.3fr)}
+.admin-plan-note{font-size:12px;color:var(--admin-muted)}
+.admin-thread-status{font-size:12px;color:var(--admin-muted);margin:12px 0}
+[data-admin-messages]{margin-bottom:32px}
+#support-conversation[aria-busy=true]{opacity:.65;pointer-events:none}
+#support-conversation{min-width:0}
+@media(max-width:600px){.admin-page .admin-details-dialog,.admin-page .admin-specialist-edit-dialog{padding:20px}.admin-details-dialog .admin-detail-list{grid-template-columns:1fr}.admin-detail-list dt{border-bottom:0;padding-bottom:6px}.admin-detail-list dd{padding-top:7px}.admin-detail-list dt:last-of-type{border-bottom:0}.admin-page .admin-specialist-edit-form{grid-template-columns:1fr}}
+.subscription-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}.subscription-stat-grid article,.subscription-distribution{min-width:0;padding:24px;border:1px solid var(--admin-border);border-radius:20px;background:var(--admin-surface);box-shadow:var(--admin-shadow)}.subscription-stat-grid article{display:flex;flex-direction:column;gap:10px}.subscription-stat-grid span{color:var(--admin-muted);font-size:12px;font-weight:650}.subscription-stat-grid strong{font-size:32px;line-height:1.2;color:var(--admin-ink);letter-spacing:-.04em}.subscription-stat-grid small{color:var(--admin-muted);font-size:11px}.subscription-plan-row{padding:18px 0;border-bottom:1px solid var(--admin-border)}.subscription-plan-row:last-child{border-bottom:0}.subscription-plan-row>div{display:flex;justify-content:space-between;gap:16px;margin-bottom:10px}.subscription-plan-row strong{font-size:14px}.subscription-plan-row span{color:var(--admin-muted);font-size:12px}.subscription-plan-row meter{display:block;width:100%;height:10px;appearance:none;border:0;border-radius:999px;background:var(--admin-raised)}.subscription-plan-row meter::-webkit-meter-bar{background:var(--admin-raised);border:0;border-radius:999px}.subscription-plan-row meter::-webkit-meter-optimum-value{background:var(--admin-accent);border-radius:999px}.subscription-plan-row meter::-moz-meter-bar{background:var(--admin-accent);border-radius:999px}@media(max-width:900px){.subscription-stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:500px){.subscription-stat-grid{gap:10px}.subscription-stat-grid article{padding:16px}.subscription-plan-row>div{flex-direction:column;gap:4px}}
+
+/* Keep zero periods explicit and plan statistics independent of revenue filters. */
+.revenue-filter-status{min-height:18px;margin:0 0 16px;color:var(--admin-muted);font-size:12px}
+.revenue-context{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin:14px 0;padding:12px 16px;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-raised);font-size:12px;color:var(--admin-muted)}
+.revenue-context strong{color:var(--admin-ink);font-size:15px;font-variant-numeric:tabular-nums}
+.admin-revenue-month.is-empty .admin-revenue-chart{display:none}
+.revenue-empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 16px;text-align:center;border:1px dashed var(--admin-border);border-radius:16px;background:var(--admin-raised)}
+.revenue-empty-state>span{font-size:28px;color:var(--admin-accent)}.revenue-empty-state h4{font-size:16px;margin:10px 0 6px}.revenue-empty-state p{max-width:55ch;font-size:13px;color:var(--admin-muted);margin:0}.revenue-empty-state button{margin-top:16px}
+.subscription-plan-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin-top:22px}
+.subscription-plan-card{min-width:0;padding:22px;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-raised)}
+.plan-card-top{display:flex;align-items:center;justify-content:space-between;gap:12px}.plan-card-icon{display:grid;place-items:center;width:38px;height:38px;background:var(--admin-tint);color:var(--admin-accent);border-radius:12px;font-size:22px}.plan-card-kind{font-size:10px;letter-spacing:.1em;font-weight:750;color:var(--admin-muted)}
+.subscription-plan-card h3{font-size:17px;margin:16px 0 20px;letter-spacing:-.02em}.plan-card-chart-row{display:flex;align-items:center;justify-content:space-between;gap:16px}.plan-subscriber-count{display:block;font-size:38px;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-.05em}.plan-count-label{display:block;margin-top:8px;font-size:12px;color:var(--admin-muted)}
+.plan-share-ring{display:grid;place-items:center;flex:none;width:78px;height:78px;border-radius:50%;background:conic-gradient(var(--admin-accent) var(--plan-share),var(--admin-border) 0)}.plan-share-ring>span{display:flex;align-items:baseline;justify-content:center;gap:1px;width:62px;height:62px;line-height:62px;border-radius:50%;background:var(--admin-raised);font-size:18px;font-weight:750}.plan-share-ring small{font-size:11px}
+.plan-card-caption{margin:18px 0 16px;font-size:11px;color:var(--admin-muted)}.plan-card-footer{display:flex;align-items:center;justify-content:space-between;padding-top:14px;border-top:1px solid var(--admin-border);font-size:12px}.plan-card-footer span{color:var(--admin-muted)}
+.subscription-distribution>.stms-section-heading{align-items:flex-start;flex-wrap:wrap;gap:12px}.subscription-distribution .eyebrow{font-size:10px;letter-spacing:.12em;color:var(--admin-accent);margin:0 0 7px}
+@media(max-width:550px){.subscription-plan-grid{grid-template-columns:1fr}.subscription-plan-card{padding:20px}.revenue-filter-status{font-size:11px}}
+.revenue-exchange-note{margin:4px 0 10px;color:var(--admin-muted);font-size:12px}

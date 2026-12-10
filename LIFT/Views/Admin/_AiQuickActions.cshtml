@@ -1,0 +1,38 @@
+@model LIFT.Models.AdminAiVm
+@{
+    var quick = Model.QuickForm;
+    var account = quick?.Action is "create_client" or "create_coach" or "create_nutritionist";
+    var specialist = quick?.Action is "create_coach" or "create_nutritionist";
+    var promo = quick?.Action == "create_promo";
+}
+<p>Choose an action and enter the details. You will review everything before creating it.</p>
+<div class="admin-ai-shortcuts" aria-label="Assistant actions">
+    <form asp-action="PrepareAi" method="post" data-ai-chat-submit>@Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@ViewData["ConversationId"]" /><input type="hidden" name="Action" value="statistics" /><button type="submit">Platform statistics</button></form>
+    <form asp-action="AiAssistant" method="get" id="ai-task-picker"><input type="hidden" name="ConversationId" value="@ViewData["ConversationId"]" />
+        <button type="submit" name="task" value="create_client" data-ai-task="create_client" aria-controls="ai-quick-form" aria-expanded="@(quick?.Action == "create_client" ? "true" : "false")">Add client</button>
+        <button type="submit" name="task" value="create_coach" data-ai-task="create_coach" aria-controls="ai-quick-form" aria-expanded="@(quick?.Action == "create_coach" ? "true" : "false")">Add coach</button>
+        <button type="submit" name="task" value="create_nutritionist" data-ai-task="create_nutritionist" aria-controls="ai-quick-form" aria-expanded="@(quick?.Action == "create_nutritionist" ? "true" : "false")">Add nutritionist</button>
+        <button type="submit" name="task" value="create_promo" data-ai-task="create_promo" aria-controls="ai-quick-form" aria-expanded="@(promo ? "true" : "false")">Create promo code</button>
+    </form>
+</div>
+<form asp-action="PrepareAi" method="post" id="ai-quick-form" hidden="@(quick is null)" aria-labelledby="ai-quick-title">
+    @Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@ViewData["ConversationId"]" />
+    <input type="hidden" name="Action" id="ai-quick-action" value="@quick?.Action" />
+    <h3 id="ai-quick-title">@(promo ? "Create promo code" : quick?.Action == "create_coach" ? "Add coach" : quick?.Action == "create_nutritionist" ? "Add nutritionist" : "Add client")</h3>
+    <div asp-validation-summary="All" class="ai-field-errors" role="alert"></div>
+    <fieldset data-ai-fields="account" hidden="@(!account)" disabled="@(!account)"><legend>Account information</legend>
+        <label for="ai-quick-name">Full name</label><input id="ai-quick-name" name="FullName" value="@quick?.FullName" minlength="2" maxlength="120" autocomplete="off" required />
+        <label for="ai-quick-email">Email address</label><input id="ai-quick-email" name="Email" value="@quick?.Email" type="email" maxlength="256" autocomplete="off" required />
+    </fieldset>
+    <fieldset data-ai-fields="specialist" hidden="@(!specialist)" disabled="@(!specialist)"><legend>Specialist information</legend>
+        <label for="ai-quick-specialty">Specialty</label><input id="ai-quick-specialty" name="Specialty" value="@quick?.Specialty" maxlength="100" required />
+        <p class="ai-form-help">The PDF certificate and password are collected during confirmation. The account will await review.</p>
+    </fieldset>
+    <fieldset data-ai-fields="promo" hidden="@(!promo)" disabled="@(!promo)"><legend>Discount information</legend>
+        <label for="ai-quick-code">Promo code</label><input id="ai-quick-code" name="Code" value="@quick?.Code" minlength="3" maxlength="50" pattern="[A-Za-z0-9_-]+" autocomplete="off" required />
+        <label for="ai-quick-discount">Discount percentage</label><input id="ai-quick-discount" name="DiscountPercent" value="@quick?.DiscountPercent?.ToString(System.Globalization.CultureInfo.InvariantCulture)" type="number" min="0.01" max="99.99" step="0.01" required />
+        <p class="ai-form-help">Applies to all paid plans.</p>
+    </fieldset>
+    <div class="ai-quick-actions"><button type="submit">Review details</button><button type="button" id="ai-quick-cancel">Cancel</button></div>
+</form>
+

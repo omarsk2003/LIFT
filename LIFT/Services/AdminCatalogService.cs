@@ -21,6 +21,17 @@ public sealed class AdminCatalogService(LiftDbContext db, ILogger<AdminCatalogSe
         return new AdminCatalogVm(plans, promos);
     }
 
+    public async Task<string?> SetPlanStatusAsync(AdminPlanStatusForm form, Guid adminId, CancellationToken ct)
+    {
+        var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(x => x.Id == form.PlanId, ct);
+        if (plan is null) return "Plan not found.";
+        if (plan.Code == "free") return "The Free Plan must remain available for account registration.";
+        plan.IsActive = form.IsActive;
+        await db.SaveChangesAsync(ct);
+        logger.LogInformation("Admin {AdminId} set plan {PlanId} active={IsActive}", adminId, plan.Id, plan.IsActive);
+        return null;
+    }
+
     public async Task<string?> UpdatePriceAsync(AdminPriceForm form, Guid adminId, CancellationToken ct)
     {
         var plan = await db.SubscriptionPlans.SingleOrDefaultAsync(x => x.Id == form.PlanId, ct);

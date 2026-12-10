@@ -1,0 +1,60 @@
+@model LIFT.Models.AdminAiLookupVm
+@using LIFT.Models
+@using System.Globalization
+<section class="admin-ai-card ai-person-report" aria-label="Person report">
+    <h2>@(Model.Kind == "progress" ? "Client progress" : "Specialist certificates")</h2>
+    @if (Model.Person is { } person)
+    {
+        <div class="ai-person-identity"><strong>@person.Name</strong><span>@person.Email</span><small>@person.Role</small></div>
+    }
+    <p>@Model.Message</p>
+    @if (Model.Matches.Count > 0)
+    {
+        <div class="ai-person-matches">
+        @foreach (var match in Model.Matches)
+        {
+            <a data-ai-person-link asp-action="AiPersonReport" asp-route-kind="@Model.Kind" asp-route-id="@match.Id"><strong>@match.Name</strong><span>@match.Email</span><small>@match.Role</small></a>
+        }
+        </div>
+    }
+    @if (Model.Kind == "certificates")
+    {
+        <div class="ai-certificate-list">
+        @foreach (var certificate in Model.Certificates)
+        {
+            <article class="ai-certificate-card"><div><span class="ai-pdf-badge">PDF</span><h3>@certificate.OriginalFileName</h3><p>Uploaded @certificate.UploadedAt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</p></div>
+                <div class="ai-certificate-actions"><a asp-action="Certificate" asp-route-id="@certificate.Id" target="_blank" rel="noopener">Open PDF</a><a asp-action="Certificate" asp-route-id="@certificate.Id" asp-route-download="true">Download PDF</a></div>
+            </article>
+        }
+        </div>
+    }
+    @if (Model.Kind == "progress" && Model.Person is not null)
+    {
+        var readings = Model.Measurements;
+        @if (readings.Count == 0) { <p class="ai-person-empty">No body measurements have been recorded for this client.</p> }
+        else
+        {
+            var first = readings[0]; var last = readings[^1];
+            <div class="ai-progress-summary"><div><span>Latest weight</span><strong>@last.WeightKg.ToString("0.0") <small>kg</small></strong><small>@last.RecordedAt.ToString("dd MMM yyyy")</small></div><div><span>Change in shown period</span><strong>@((last.WeightKg - first.WeightKg).ToString("+0.0;-0.0;0.0")) <small>kg</small></strong><small>@readings.Count measurements</small></div></div>
+            var min = readings.Min(x => x.WeightKg); var max = readings.Max(x => x.WeightKg); var range = Math.Max(1m, max - min);
+            var points = string.Join(" ", readings.Select((x, i) => $"{(35m + i * 530m / Math.Max(1, readings.Count - 1)).ToString("0.###", CultureInfo.InvariantCulture)},{(180m - (x.WeightKg - min) / range * 130m).ToString("0.###", CultureInfo.InvariantCulture)}"));
+            <figure class="ai-stat-chart"><figcaption><h3>Weight trend</h3><p>@first.RecordedAt.ToString("dd MMM yyyy") – @last.RecordedAt.ToString("dd MMM yyyy") · kg</p></figcaption><div class="ai-chart-scroll" tabindex="0" aria-label="Weight trend">
+                <svg viewBox="0 0 600 235" role="img" aria-label="Weight changed from @first.WeightKg kg to @last.WeightKg kg across @readings.Count measurements">
+                    <path d="M35 30V190H565" class="ai-chart-grid" /><polyline points="@points" fill="none" stroke="var(--admin-accent)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+                    @for (var i = 0; i < readings.Count; i++) { var reading = readings[i]; <circle cx="@((35m + i * 530m / Math.Max(1, readings.Count - 1)).ToString("0.###", CultureInfo.InvariantCulture))" cy="@((180m - (reading.WeightKg - min) / range * 130m).ToString("0.###", CultureInfo.InvariantCulture))" r="4" class="ai-chart-bar"><title>@reading.RecordedAt.ToString("dd MMM yyyy HH:mm"): @reading.WeightKg kg</title></circle> }
+                    <text x="35" y="220" class="ai-chart-label">@first.RecordedAt.ToString("dd MMM yy")</text><text x="565" y="220" text-anchor="end" class="ai-chart-label">@last.RecordedAt.ToString("dd MMM yy")</text>
+                    <text x="30" y="25" class="ai-chart-value">@max.ToString("0.0") kg</text>
+                </svg></div></figure>
+            var fat = readings.Where(x => x.BodyFatPercent.HasValue).ToArray();
+            var muscle = readings.Where(x => x.MusclePercent.HasValue).ToArray();
+            @if (fat.Length > 0) { <partial name="_AiBarChart" model='new AdminAiChartVm("Body fat", "Recorded body fat percentages", fat.Select(x => x.RecordedAt.ToString("dd MMM yy")).ToArray(), fat.Select(x => x.BodyFatPercent!.Value).ToArray(), "%")' /> }
+            @if (muscle.Length > 0) { <partial name="_AiBarChart" model='new AdminAiChartVm("Muscle percentage", "Recorded muscle percentages", muscle.Select(x => x.RecordedAt.ToString("dd MMM yy")).ToArray(), muscle.Select(x => x.MusclePercent!.Value).ToArray(), "%")' /> }
+        }
+        @if (Model.Activities.Count == 0) { <p class="ai-person-empty">No activity recorded in the last 28 days.</p> }
+        else
+        {
+            var types = Model.Activities.GroupBy(x => x.ActivityType).OrderBy(x => x.Key).ToArray();
+            <partial name="_AiBarChart" model='new AdminAiChartVm("Activity overview", "Activity entries recorded in the last 28 days", types.Select(x => x.Key).ToArray(), types.Select(x => (decimal)x.Count()).ToArray())' />
+        }
+    }
+</section>

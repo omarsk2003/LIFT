@@ -1,6 +1,6 @@
 @model CoachClientDetailVm
 @{ ViewData["Title"] = Model.Client.Name; }
-<header class="coach-hero"><p class="eyebrow"><a asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus</p></header>
+<header class="coach-hero"><p class="eyebrow"><a class="client-action-link" asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus</p></header>
 <section class="panel"><h2>Training context</h2>
 <p>Fitness level: @(Model.FitnessLevel ?? "—") · Activity: @(Model.ActivityLevel ?? "—") · Location: @(Model.TrainingLocation ?? "—") · Session: @(Model.SessionMinutes?.ToString() ?? "—") minutes</p>
 @if (!string.IsNullOrWhiteSpace(Model.HealthNotes)) { <p>Health considerations: @Model.HealthNotes</p> }
@@ -10,7 +10,7 @@
 @if (!string.IsNullOrWhiteSpace(Model.HealthInstructions)) { <p>Professional instructions: @Model.HealthInstructions</p> }
 </section>
 <form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.ClientId" /><button type="submit">Message client</button></form>
-<p><a asp-action="Guidance">Exercise coaching notes</a> · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p>
+<p><a class="client-action-link" asp-action="Guidance">Exercise coaching notes</a> · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p>
 @if (Model.PendingAiPlans.Count > 0) {
 <section class="panel"><h2>AI workout plans awaiting review</h2>
 @foreach (var plan in Model.PendingAiPlans) { <article><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>

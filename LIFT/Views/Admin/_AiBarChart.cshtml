@@ -1,0 +1,30 @@
+@model LIFT.Models.AdminAiChartVm
+@using System.Globalization
+@{
+    var maximum = Math.Max(1m, Model.Values.DefaultIfEmpty().Max());
+    var width = Math.Max(540, Model.Values.Count * 58 + 40);
+    var slot = (width - 40m) / Math.Max(1, Model.Values.Count);
+    string N(decimal value) => value.ToString("0.###", CultureInfo.InvariantCulture);
+}
+<figure class="ai-stat-chart">
+    <figcaption><h3>@Model.Title</h3><p>@Model.Caption</p></figcaption>
+    <div class="ai-chart-scroll" tabindex="0" aria-label="@Model.Title chart; scroll horizontally on small screens">
+        <svg viewBox="0 0 @width 250" role="img" aria-label="@Model.Title — @Model.Caption">
+            <path d="M20 30H@(width - 20) M20 110H@(width - 20) M20 190H@(width - 20)" class="ai-chart-grid" />
+            @for (var i = 0; i < Model.Values.Count; i++)
+            {
+                var value = Model.Values[i];
+                var height = value * 155m / maximum;
+                var center = 20m + slot * (i + .5m);
+                var barWidth = Math.Min(38m, slot * .55m);
+                var display = string.IsNullOrEmpty(Model.Unit) ? value.ToString("0.#") : value.ToString("0.00");
+                <g><title>@Model.Labels[i]: @display @Model.Unit</title>
+                    <rect x="@N(center - barWidth / 2)" y="@N(190m - height)" width="@N(barWidth)" height="@N(height)" rx="5" class="ai-chart-bar" />
+                    <text x="@N(center)" y="@N(180m - height)" text-anchor="middle" class="ai-chart-value">@display</text>
+                    <text x="@N(center)" y="218" text-anchor="middle" class="ai-chart-label">@Model.Labels[i]</text>
+                </g>
+            }
+        </svg>
+    </div>
+    @if (Model.Values.All(x => x == 0)) { <p class="ai-chart-empty">No records for this period.</p> }
+</figure>
