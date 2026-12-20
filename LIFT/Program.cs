@@ -73,6 +73,10 @@ builder.Services.AddHttpClient<IPayPalGateway, PayPalGateway>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddScoped<IClientAiService, ClientAiService>();
+builder.Services.AddSingleton<ClientKnowledge>();
+builder.Services.AddScoped<TimedWorkoutService>();
+builder.Services.AddSingleton<IPlanPdfRenderer, PlanPdfRenderer>();
+builder.Services.AddScoped<ClientAiPdfExport>();
 builder.Services.AddScoped<ClientAiWorkflow>();
 builder.Services.AddSingleton<ClientAiWorkflowSchema>();
 builder.Services.AddSingleton(TimeProvider.System);
@@ -154,11 +158,12 @@ if (Environment.GetEnvironmentVariable("LIFT_SEED_CLIENT_SHOWCASE") == "1")
     await ClientShowcaseSeeder.RunAsync(app.Services, app.Environment);
     return;
 }
-if (Environment.GetEnvironmentVariable("LIFT_ACTIVATE_AI_MODEL") == "1")
+var modelActivation = Environment.GetEnvironmentVariable("LIFT_ACTIVATE_AI_MODEL");
+if (modelActivation is "1" or "gemma-chat")
 {
     if (!app.Environment.IsDevelopment())
         throw new InvalidOperationException("Local AI model activation is only available in Development.");
-    await AiModelActivator.RunAsync(app.Services);
+    await AiModelActivator.RunAsync(app.Services, gemmaChat: modelActivation == "gemma-chat");
     return;
 }
 if (!app.Environment.IsDevelopment())

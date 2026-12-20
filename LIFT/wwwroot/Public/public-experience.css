@@ -13,31 +13,15 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0d1712;
-  --surface: #16231c;
-  --public-raised: #1e2e24;
-  --public-subtle: #111e17;
-  --text-primary: #f0f5ea;
-  --text-secondary: #bdcbbf;
-  --brand: #d5f36b;
-  --brand-hover: #e3f79a;
-  --brand-contrast: #18240d;
-  --border: #35473a;
+  --public-raised: var(--surface-raised);
+  --public-subtle: var(--bg-subtle);
   --public-field-border: #6e8472;
   --public-shadow: 0 4px 12px #0000000f,0 24px 64px #00000029;
 }
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f4f6ee;
-  --surface: #fff;
-  --public-raised: #fff;
-  --public-subtle: #eaf0e4;
-  --text-primary: #203427;
-  --text-secondary: #4c6051;
-  --brand: #405a12;
-  --brand-hover: #32490e;
-  --brand-contrast: #fff;
-  --border: #cdd8c8;
+  --public-raised: var(--surface-raised);
+  --public-subtle: var(--bg-subtle);
   --public-field-border: #7c907e;
   --public-shadow: 0 4px 12px #233f2405,0 24px 64px #233f2410;
 }

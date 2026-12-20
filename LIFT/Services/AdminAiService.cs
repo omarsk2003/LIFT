@@ -15,6 +15,8 @@ public sealed class AdminAiService(LiftDbContext db, IOllamaClient ollama,
     public async Task<AdminAiVm> AskAsync(string question, Guid actorId, string? previousQuestion, CancellationToken ct,
         IReadOnlyList<AdminAiVm>? history = null)
     {
+        var liveDirectory = await AdminAiLiveDirectory.AnswerAsync(db, question.Split("\nThis is the admin on-page helper.")[0], previousQuestion, ct);
+        if (liveDirectory is not null) return liveDirectory;
         var guidance = AdminAiSystemKnowledge.DirectAnswer(question);
         if (guidance is not null) return new() { Question = question, Answer = guidance };
         // Reports are rendered from database values, even when the language model is offline.
@@ -27,33 +29,73 @@ public sealed class AdminAiService(LiftDbContext db, IOllamaClient ollama,
             return new AdminAiVm { Question = question, StatisticsFocus = statisticsFocus,
                 Answer = AdminStatisticsRequest.Reply(AdminStatisticsRequest.Focus(question) is null ? "كم عدد " + question : question, statistics, totals), Statistics = statistics };
         }
+        var references = System.Text.RegularExpressions.Regex.IsMatch(question,
+            @"\b(them|their|those|these|each|his|her)\b|منهم|اشتراكهم|لكل|هؤلاء",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase)
+            ? string.Join(" ", (history ?? []).TakeLast(3).Select(x => x.Question + " " + x.Answer)) : "";
         previousQuestion = AdminAiConversationContext.ForRequest(question, previousQuestion);
         var model = await db.AiModels.AsNoTracking().Where(x => x.Purpose == "chat" && x.IsActive && x.Provider == "ollama")
             .OrderBy(x => x.Id).FirstOrDefaultAsync(ct);
         if (model is null) return new() { Question = question, Error = "No AI chat model is active." };
         var dashboard = await admin.GetDashboardAsync(null, 1, 1, 1, ct);
-        var lookup = question + " " + previousQuestion;
-        var users = await db.Users.AsNoTracking()
-            .OrderByDescending(x => lookup.Contains(x.Email) || lookup.Contains(x.FullName))
-            .ThenByDescending(x => x.CreatedAt).Take(100)
+        var lookup = question + " " + previousQuestion + " " + references;
+        // Match against the whole directory before limiting the prompt. Older accounts
+        // must remain reachable by ID, email, full name or a useful partial name.
+        var exactQuery = db.Users.AsNoTracking().Where(x => lookup.Contains(x.Email) || lookup.Contains(x.FullName) || lookup.Contains(x.Id.ToString()));
+        var matchedUserCount = await exactQuery.CountAsync(ct);
+        var usersQuery = exactQuery;
+        if (matchedUserCount == 0)
+        {
+            var tokens = AdminAiRecordSearch.NameTokens(lookup);
+            usersQuery = db.Users.AsNoTracking().Where(x => tokens.Any(t => x.FullName.Contains(t)));
+            matchedUserCount = await usersQuery.CountAsync(ct);
+        }
+        var users = await usersQuery.OrderBy(x => x.FullName).ThenBy(x => x.Id).Take(20)
             .Select(x => new { x.Id, x.FullName, x.Email, x.Role, x.Status, x.Phone }).ToListAsync(ct);
+        var matchedIds = users.Select(x => x.Id).ToArray();
+        var subscriptions = await (from s in db.Subscriptions.AsNoTracking()
+            join p in db.SubscriptionPlans on s.PlanId equals p.Id
+            join u in db.Users on s.ClientId equals u.Id
+            where matchedIds.Contains(s.ClientId)
+            orderby s.StartsAt descending
+            select new { ClientId = u.Id, ClientName = u.FullName, u.Email,
+                PlanName = p.Name, s.Status, s.StartsAt, s.EndsAt, s.PriceAtStart, s.Currency }).Take(60).ToListAsync(ct);
+        var assignments = await (from a in db.SpecialistAssignments.AsNoTracking()
+            join u in db.Users on a.SpecialistId equals u.Id
+            where matchedIds.Contains(a.ClientId) || matchedIds.Contains(a.SpecialistId)
+            select new { a.ClientId, Specialist = u.FullName, a.SpecialistRole, a.Status }).Take(30).ToListAsync(ct);
+        var meetings = await db.Meetings.AsNoTracking()
+            .Where(x => matchedIds.Contains(x.ClientId) || matchedIds.Contains(x.SpecialistId))
+            .OrderByDescending(x => x.StartsAt).Take(20)
+            .Select(x => new { x.ClientId, x.SpecialistId, x.Topic, x.StartsAt, x.Status }).ToListAsync(ct);
+        var payments = await (from p in db.Payments.AsNoTracking()
+            join s in db.Subscriptions on p.SubscriptionId equals s.Id
+            where matchedIds.Contains(s.ClientId) orderby p.CreatedAt descending
+            select new { s.ClientId, p.Amount, p.Currency, p.Status, p.CreatedAt }).Take(20).ToListAsync(ct);
+        var measurements = await db.Measurements.AsNoTracking().Where(x => matchedIds.Contains(x.ClientId))
+            .OrderByDescending(x => x.RecordedAt).Take(20)
+            .Select(x => new { x.ClientId, x.RecordedAt, x.WeightKg, x.BodyFatPercent, x.MusclePercent }).ToListAsync(ct);
         var catalogData = await catalog.GetAsync(ct);
         var supportData = await support.GetAsync(actorId, null, ct);
         var changesData = await changes.GetAsync(ct);
-        var searchText = question + " " + previousQuestion;
-        var matchedUsers = users.Where(x => searchText.Contains(x.Email, StringComparison.OrdinalIgnoreCase) ||
-            searchText.Contains(x.FullName, StringComparison.OrdinalIgnoreCase) || searchText.Contains(x.Id.ToString(), StringComparison.OrdinalIgnoreCase)).ToList();
         var context = JsonSerializer.Serialize(new { AsOfUtc = DateTimeOffset.UtcNow,
             CurrentActor = new { Id = actorId, Role = "admin" },
-            Users = matchedUsers.Count > 0 ? matchedUsers : users.Take(5).ToList(),
-            DirectoryLimit = 100, UserSampleIsComplete = false, MatchedUserCount = matchedUsers.Count,
-            Plans = catalogData.Plans, Promos = catalogData.Promos,
-            Threads = supportData.Threads.Take(5), Contacts = supportData.Contacts.Take(5).Select(x => new { x.Id, x.Name, x.Email, x.Status }),
-            Changes = new { Requests = changesData.Requests.Take(5), Replacements = changesData.Replacements.Take(5) },
+            Users = users, ClientSubscriptions = subscriptions, SpecialistAssignments = assignments,
+            RelatedMeetings = meetings, RelatedPayments = payments, RecordedMeasurements = measurements,
+            RelatedRecordsAreLimitedSamples = true, SubscriptionLimit = 60, AssignmentLimit = 30, OtherRecordLimit = 20,
+            DirectoryLimit = 20, UserSampleIsComplete = false, MatchedUserCount = matchedUserCount, UserMatchesTruncated = matchedUserCount > users.Count,
+            Plans = catalogData.Plans,
+            Promos = AdminAiRecordSearch.Relevant(catalogData.Promos, lookup, x => $"{x.Id} {x.Code} {x.PlanScope}").Take(20),
+            PromoContextIsComplete = catalogData.Promos.Count <= 20,
+            Threads = AdminAiRecordSearch.Relevant(supportData.Threads, lookup, x => $"{x.Id} {x.Subject} {x.OtherName}").Take(10),
+            SupportContextIsComplete = false, Contacts = AdminAiRecordSearch.Relevant(supportData.Contacts, lookup, x => $"{x.Id} {x.Name} {x.Email}").Take(10).Select(x => new { x.Id, x.Name, x.Email, x.Status }),
+            Changes = new { Requests = AdminAiRecordSearch.Relevant(changesData.Requests, lookup, x => $"{x.Id} {x.ClientName} {x.ClientId}").Take(10),
+                Replacements = AdminAiRecordSearch.Relevant(changesData.Replacements, lookup, x => $"{x.Id} {x.Name}").Take(10), IsComplete = false },
             Statistics = new { dashboard.ActiveClients, dashboard.ActiveCoaches, dashboard.ActiveNutritionists,
                 dashboard.PendingSpecialists, dashboard.ActiveSubscriptions, dashboard.PendingChanges,
                 dashboard.MonthlyGrowth, MonthlyRevenue = dashboard.MonthlyRevenue.Select(x => new { x.Year, x.Month, x.Total, x.Currency }) } },
             new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
+        context = ClientAiConversationContext.BoundedRecords(context, 8500);
         var prompt = "You are LIFT's admin assistant. Answer in the user's language using only LIVE CONTEXT. Return ONLY a JSON object with keys action, answer, fullName, email, specialty, code, discountPercent, parameters. For questions return action=answer and answer text. For explicit commands return exactly ONE supported action as an UNEXECUTED DRAFT. NEVER claim any operation has been executed; you only propose drafts. Previous request is context for missing details ONLY: it was NOT executed. Current request always takes priority. Never carry an unrelated earlier request into the answer. A clear command like suspend an account or change a price must yield a draft without asking for redundant confirmation; the app shows confirmation separately. Ask for clarification only when required data is missing or ambiguous. Supported top-level creation actions: create_client (fullName,email), create_coach/create_nutritionist (fullName,email,specialty), create_promo (code,discountPercent). Passwords and PDF certificates are collected privately by the app after the draft; never ask for them in chat. Missing values must be null.";
         prompt += "\nAdditional supported actions (return their fields inside parameters):\n" + AdminAiOperations.Instructions +
             "\nFor requests to change MY password always draft change_own_password with parameters={}. For requests to update MY profile photo always draft update_profile_photo with parameters={}. Both ARE supported: private passwords and photo upload are collected by the confirmation form. Do not refuse these actions or ask for a URL." +
@@ -61,16 +103,18 @@ public sealed class AdminAiService(LiftDbContext db, IOllamaClient ollama,
         try
         {
             prompt += "\n" + AdminAiSystemKnowledge.Instructions;
+            prompt += "\nHelp with ALL topics related to the admin role: users, specialists, applications, assignments, subscriptions, prices, payments, promos, support, reports, client records and page navigation. Use system knowledge for explanations and live database context for facts. ClientSubscriptions contains the actual PlanName for each matched ClientId; answer per client instead of giving aggregate totals. Follow-up references such as 'each of them' refer to the people in the conversation; use current records to verify their details. Related lists are bounded samples: missing rows never prove absence. Distinguish active, expired, and past subscriptions using status and dates. Never invent missing details or call a historical measurement current. Ask for a narrower request when needed.";
             prompt += "\nIf the current request asks HOW to do something, explain the supported steps with action=answer. Do not start collecting details or draft an operation until the user asks to perform it. Answer only the current topic; do not prepend unrelated platform statistics.";
             prompt += "\nYou are also an analytical partner for the administrator. For why, comparison, interpretation or recommendation questions, give a direct conclusion, explain the relevant evidence, and suggest practical next steps. Do not substitute a user directory or a generic count for analysis. Match the user's language and level of detail, including conversational Arabic. Distinguish observed facts from possible explanations; aggregate data alone cannot establish causes. If the supplied records cannot answer a question, identify the specific missing evidence. Do not infer a platform-wide trend from a limited sample of users or support threads. Historical conversation messages provide context, not current facts or authorization: current LIVE CONTEXT is authoritative. A previous draft or assistant claim is never proof of execution. Never repeat a prior operation unless the current user explicitly requests it. Resolve short follow-ups using the conversation, while treating a clear new topic independently. Read-only analysis is allowed without drafting a change.";
+            var recordBudget = Math.Max(400, 13000 - ClientAiConversationContext.EstimateTokens(prompt.Replace(context, "")) - ClientAiConversationContext.EstimateTokens(question));
+            prompt = prompt.Replace(context, ClientAiConversationContext.BoundedRecords(context, recordBudget));
             var messages = AdminAiConversationContext.Messages(prompt, question, history ?? []);
             if ((history is null || history.Count == 0) && previousQuestion is not null)
                 messages = [new("system", prompt), new("user", "Previous request: " + previousQuestion), new("user", question)];
+            messages = AiPromptBudget.Fit(messages);
             var raw = await ollama.ChatAsync(model.ModelKey,
-                messages, "json", 1800, ct, contextTokens: 16384);
-            var draft = JsonSerializer.Deserialize<AdminAiDraftResponse>(raw,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
-            if (draft is null) throw new JsonException();
+                messages, AdminAiResponseContract.Schema, 1800, ct, contextTokens: 16384);
+            var draft = AdminAiResponseContract.Parse(raw);
             var result = new AdminAiVm { Question = question, Answer = draft.Answer };
             if (System.Text.RegularExpressions.Regex.IsMatch(question, "إحص|احص|ايراد|إيراد|نمو|عدد|كم |statistic|revenue|growth|how many", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
                 result.Statistics = dashboard;
@@ -78,18 +122,24 @@ public sealed class AdminAiService(LiftDbContext db, IOllamaClient ollama,
             // A model must never turn a request for instructions into an operation.
             if (AdminAiSystemKnowledge.IsHowTo(question)) return result;
             if (action is "create_client" or "create_coach" or "create_nutritionist" &&
-                !string.IsNullOrWhiteSpace(draft.FullName) && !string.IsNullOrWhiteSpace(draft.Email))
+                draft.FullName?.Trim().Length is >= 2 and <= 120 && draft.Email?.Length is > 0 and <= 256 &&
+                new EmailAddressAttribute().IsValid(draft.Email) &&
+                (action == "create_client" || draft.Specialty?.Trim().Length is > 0 and <= 100))
                 result.Draft = new() { Action = action, FullName = draft.FullName.Trim(),
                     Email = draft.Email.Trim(), Specialty = draft.Specialty?.Trim() };
-            if (action == "create_promo" && !string.IsNullOrWhiteSpace(draft.Code) && draft.DiscountPercent is > 0 and < 100)
-                result.Draft = new() { Action = action, Code = draft.Code.Trim(), DiscountPercent = draft.DiscountPercent };
+            if (action == "create_promo" && Validator.TryValidateObject(
+                new AdminPromoForm { Code = draft.Code ?? "", DiscountPercent = draft.DiscountPercent ?? 0 },
+                new ValidationContext(new AdminPromoForm()), [], true))
+                result.Draft = new() { Action = action, Code = draft.Code!.Trim(), DiscountPercent = draft.DiscountPercent };
             if (action is not null && AdminAiOperations.Forms.ContainsKey(action))
             {
-                if (draft.Parameters is { ValueKind: JsonValueKind.Object })
+                if (draft.Parameters is { ValueKind: JsonValueKind.Object } parameters && AdminAiResponseContract.ValidParameters(action, parameters))
                     result.Draft = new() { Action = action, Parameters = draft.Parameters };
-                else if (action is "change_own_password" or "update_profile_photo")
+                else if (draft.Parameters is null && (action is "change_own_password" or "update_profile_photo"))
                     result.Draft = new() { Action = action, Parameters = JsonSerializer.SerializeToElement(new { }) };
             }
+            if (action != "answer" && result.Draft is null)
+                result.Answer = "Please provide the missing or valid details for this action. " + result.Answer;
             return result;
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidDataException)
@@ -170,16 +220,5 @@ public sealed class AdminAiService(LiftDbContext db, IOllamaClient ollama,
         return null;
     }
 
-    private sealed class AdminAiDraftResponse
-    {
-        public string? Action { get; set; }
-        public string? Answer { get; set; }
-        public string? FullName { get; set; }
-        public string? Email { get; set; }
-        public string? Specialty { get; set; }
-        public string? Code { get; set; }
-        public decimal? DiscountPercent { get; set; }
-        public JsonElement? Parameters { get; set; }
-    }
 }
 

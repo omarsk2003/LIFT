@@ -1,18 +1,19 @@
+@import url("/Shared/CSS/theme.css");
 /* LIFT admin workspace: semantic materials, restrained motion, readable data. */
 :root[data-theme="dark"] {
   color-scheme:dark;
-  --admin-canvas:#0e1819; --admin-surface:#182627; --admin-raised:#213334;
-  --admin-border:#34494a; --admin-strong:#557274; --admin-ink:#f2f8f6;
-  --admin-muted:#bdceca; --admin-soft:#9cb4af; --admin-accent:#62dfb5;
-  --admin-on-accent:#09251d; --admin-tint:#183e35; --admin-shadow:0 16px 42px #020c0c66;
+  --admin-canvas:var(--bg); --admin-surface:var(--surface); --admin-raised:var(--surface-raised);
+  --admin-border:var(--border); --admin-strong:var(--border-strong); --admin-ink:var(--text-primary);
+  --admin-muted:var(--text-secondary); --admin-soft:var(--text-muted); --admin-accent:var(--brand);
+  --admin-on-accent:var(--brand-contrast); --admin-tint:var(--brand-soft); --admin-shadow:var(--shadow-md);
   --admin-warm:#f0b678; --admin-warm-tint:#3c2b20;
 }
 :root[data-theme="light"] {
   color-scheme:light;
-  --admin-canvas:#f2f6f5; --admin-surface:#ffffff; --admin-raised:#f7faf9;
-  --admin-border:#d4e2de; --admin-strong:#93b4aa; --admin-ink:#18312d;
-  --admin-muted:#45635c; --admin-soft:#5b756e; --admin-accent:#087c63;
-  --admin-on-accent:#ffffff; --admin-tint:#e3f4ed; --admin-shadow:0 12px 34px #123b3114;
+  --admin-canvas:var(--bg); --admin-surface:var(--surface); --admin-raised:var(--surface-raised);
+  --admin-border:var(--border); --admin-strong:var(--border-strong); --admin-ink:var(--text-primary);
+  --admin-muted:var(--text-secondary); --admin-soft:var(--text-muted); --admin-accent:var(--brand);
+  --admin-on-accent:var(--brand-contrast); --admin-tint:var(--brand-soft); --admin-shadow:var(--shadow-md);
   --admin-warm:#9b5017; --admin-warm-tint:#fff0e2;
 }
 :root { --admin-quick:180ms; --admin-base:260ms; --admin-ease:cubic-bezier(.2,0,0,1); }

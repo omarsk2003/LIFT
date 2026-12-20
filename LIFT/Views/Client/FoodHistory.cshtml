@@ -1,0 +1,114 @@
+@model ClientFoodHistoryVm
+@{
+    ViewData["Title"] = "Food history";
+    var first = new DateOnly(Model.Day.Year, Model.Day.Month, 1);
+    var offset = ((int)first.DayOfWeek + 6) % 7;
+    var entries = Model.DayEntries;
+    var counts = Model.MonthEntries.GroupBy(x => x.Food.Day).ToDictionary(x => x.Key, x => x.Count());
+    var knownCalories = entries.Sum(x => x.Food.Calories ?? 0);
+    var knownProtein = entries.Sum(x => x.Food.Protein ?? 0);
+    var unknown = entries.Count(x => !x.Food.Calories.HasValue);
+    var date = Model.Day.ToString("yyyy-MM-dd");
+}
+<style>
+    .food-history {display:grid;gap:18px;max-width:1100px}
+    .food-history .history-grid {display:grid;grid-template-columns:minmax(290px,1fr) minmax(290px,1fr);gap:18px;align-items:start}
+    .food-history .history-panel {padding:20px;margin:0;min-width:0}
+    .food-history .history-month {display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:16px}
+    .food-history .history-month h2 {margin:0;font-size:1.2rem;text-align:center}
+    .food-history .history-calendar {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+    .food-history .history-weekday {text-align:center;font-size:.75rem;opacity:.75;padding-bottom:6px}
+    .food-history .history-day {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:53px;border:1px solid var(--admin-border,#52645b);border-radius:8px;color:inherit;text-decoration:none;font-size:.9rem}
+    .food-history .history-day[aria-current="date"] {border:2px solid #31ad78;background:rgba(49,173,120,.15);font-weight:700}
+    .food-history .history-day:hover {border-color:#31ad78}
+    .food-history .history-day small {font-size:.66rem;color:var(--admin-text,#97bca7);white-space:nowrap}
+    .food-history .history-summary {display:flex;flex-wrap:wrap;gap:18px;padding:12px 0;border-bottom:1px solid var(--admin-border,#52645b)}
+    .food-history .history-summary strong {display:block;font-size:1.3rem}
+    .food-history .history-entry {border-bottom:1px solid var(--admin-border,#52645b);padding:12px 0}
+    .food-history .history-entry p {margin:.4rem 0;white-space:pre-wrap;overflow-wrap:anywhere}
+    .food-history .history-form {display:grid;gap:10px;margin-top:14px}
+    .food-history .history-form label {display:grid;gap:5px;font-size:.85rem;margin:0}
+    .food-history .history-form textarea {width:100%;min-width:0;min-height:75px;box-sizing:border-box}
+    .food-history .history-fields {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .food-history .history-fields input {width:100%;min-width:0;box-sizing:border-box}
+    .food-history .history-entry details {margin-top:8px}
+    @@media(max-width:780px){.food-history .history-grid{grid-template-columns:1fr}.food-history .history-panel{padding:14px}.food-history .history-calendar{gap:4px}.food-history .history-day{min-height:48px}}
+</style>
+<header class="coach-hero">
+    <p class="eyebrow">NUTRITION</p>
+    <h1>Food history</h1>
+    <p>Choose a day to see and record what you ate.</p>
+    <a class="client-action-link" asp-action="Nutrition">Nutrition plan</a>
+</header>
+<section class="food-history">
+    <div class="history-grid">
+        <article class="history-panel">
+            <div class="history-month">
+                <a class="client-action-link" asp-action="FoodHistory" asp-route-day="@first.AddMonths(-1).ToString("yyyy-MM-dd")" aria-label="Previous month">‹</a>
+                <h2>@first.ToString("MMMM yyyy")</h2>
+                @if (first.AddMonths(1) <= Model.Today)
+                {
+                    <a class="client-action-link" asp-action="FoodHistory" asp-route-day="@first.AddMonths(1).ToString("yyyy-MM-dd")" aria-label="Next month">›</a>
+                }
+                else { <span aria-hidden="true">›</span> }
+            </div>
+            <div class="history-calendar" aria-label="Food history calendar">
+                @foreach (var weekday in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
+                {
+                    <span class="history-weekday">@weekday</span>
+                }
+                @for (var i = 0; i < offset; i++) { <span></span> }
+                @for (var i = 1; i <= DateTime.DaysInMonth(first.Year, first.Month); i++)
+                {
+                    var cell = new DateOnly(first.Year, first.Month, i);
+                    var count = counts.GetValueOrDefault(cell);
+                    if (cell <= Model.Today)
+                    {
+                        <a class="history-day" asp-action="FoodHistory" asp-route-day="@cell.ToString("yyyy-MM-dd")"
+                           aria-current="@(cell == Model.Day ? "date" : null)" aria-label="@cell.ToString("dd MMMM yyyy"), @count entries">
+                            <span>@i</span>
+                            @if (count > 0) { <small>@count @(count == 1 ? "meal" : "meals")</small> }
+                        </a>
+                    }
+                    else { <span class="history-day" style="opacity:.4">@i</span> }
+                }
+            </div>
+            <p><a asp-action="FoodHistory" asp-route-day="@Model.Today.ToString("yyyy-MM-dd")">Today</a></p>
+        </article>
+        <article class="history-panel">
+            <h2>@Model.Day.ToString("dddd, dd MMMM")</h2>
+            <div class="history-summary">
+                <div><small>Food entries</small><strong>@entries.Count</strong></div>
+                <div><small>Recorded calories</small><strong>@knownCalories kcal</strong></div>
+                <div><small>Recorded protein</small><strong>@knownProtein.ToString("0.#") g</strong></div>
+            </div>
+            @if (unknown > 0) { <p>@unknown @(unknown == 1 ? "entry has" : "entries have") no calorie value. The total includes quantified entries only.</p> }
+            @if (entries.Count == 0) { <p>No food recorded for this date.</p> }
+            @foreach (var row in entries)
+            {
+                var food = row.Food;
+                <div class="history-entry">
+                    <p dir="auto">@food.Description</p>
+                    <small>@(food.Calories.HasValue ? $"{food.Calories} kcal" : "Calories not entered") · @(food.Protein.HasValue ? $"{food.Protein:0.#} g protein" : "Protein not entered") · @(row.FromPlan ? "Plan meal" : "Food log")</small>
+                    @if (!row.FromPlan)
+                    {
+                        <details><summary>Edit entry</summary>
+                            @await Html.PartialAsync("_FoodHistoryForm", new ClientFoodHistoryForm { Id = food.Id, Day = food.Day, Description = food.Description, Calories = food.Calories, Protein = food.Protein, Carbs = food.Carbs, Fat = food.Fat })
+                            <form asp-action="RemoveFoodHistory" method="post" class="history-form">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="id" value="@food.Id" />
+                                <input type="hidden" name="day" value="@date" />
+                                <button type="submit" class="secondary-action">Remove entry</button>
+                            </form>
+                        </details>
+                    }
+                </div>
+            }
+            @if (Model.Day <= Model.Today)
+            {
+                <h3 style="margin-top:18px">Add food</h3>
+                @await Html.PartialAsync("_FoodHistoryForm", new ClientFoodHistoryForm { Day = Model.Day })
+            }
+        </article>
+    </div>
+</section>

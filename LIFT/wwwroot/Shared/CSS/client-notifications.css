@@ -15,4 +15,5 @@
 .admin-topbar .client-notification-all{display:block;padding:14px 16px;border-top:1px solid var(--admin-border);border-radius:0;color:var(--admin-accent);font-size:12px;font-weight:700;text-align:center}
 .specialist-page article[id^="notification-"]{scroll-margin-top:120px}
 .specialist-page article[id^="notification-"]:target{outline:2px solid var(--admin-accent)}
+.specialist-page article[id^="ai-plan-"]:target{outline:2px solid var(--admin-accent);outline-offset:6px}
 @media(max-width:850px){.admin-topbar .client-notification-menu{position:fixed;top:100px;right:16px;left:auto}}

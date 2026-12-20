@@ -13,7 +13,7 @@
 <p><a class="client-action-link" asp-action="Guidance">Exercise coaching notes</a> · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p>
 @if (Model.PendingAiPlans.Count > 0) {
 <section class="panel"><h2>AI workout plans awaiting review</h2>
-@foreach (var plan in Model.PendingAiPlans) { <article><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>
+@foreach (var plan in Model.PendingAiPlans) { <article id="ai-plan-@plan.Id" tabindex="-1" style="scroll-margin-top:100px"><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>
 @foreach (var item in plan.Exercises) { <p>Day @item.Day: @item.Name · @item.Sets sets · @item.Reps reps · @item.DurationMinutes min · @item.Instructions</p> }
 <form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" />
 @if (plan.Status == "needs_review") { <p>Client information changed. Create and publish an updated plan using the editor below.</p> }

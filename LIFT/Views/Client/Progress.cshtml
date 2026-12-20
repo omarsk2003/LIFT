@@ -1,7 +1,7 @@
 @model ClientProgressVm
 @{ ViewData["Title"] = "Progress"; }
 <header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p></header>
-<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true">▦</span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">↗</span><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">◉</span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
+<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true">▦</span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">◉</span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
 <div class="progress-add-row">
     <button type="button" id="add-progress" aria-haspopup="dialog" aria-controls="progress-dialog">＋ Add progress</button>
     <span>Daily check-in or weekly review · Water today: <strong>@Model.WaterMlToday ml</strong></span>

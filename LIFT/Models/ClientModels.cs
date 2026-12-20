@@ -76,6 +76,11 @@ public sealed record ClientWorkoutItemVm(Guid Id, byte Day, string Name, short? 
 public sealed record ClientMealVm(Guid Id, string Name, string? Description, bool DoneToday);
 public sealed class ClientPlansVm
 {
+    public bool CanGenerateTimedWorkout { get; set; }
+    public int TimedWorkoutMinutes { get; set; }
+    public string TimedWorkoutEquipment { get; set; } = "bodyweight";
+    public TimedWorkoutSession? TimedWorkout { get; set; }
+    public string? TimedWorkoutToken { get; set; }
     public List<CoachVideoGuide> CoachVideos { get; set; } = [];
     public List<NutritionVideoGuide> NutritionVideos { get; set; } = [];
     public List<NutritionGuidanceVm> CoachGuidance { get; set; } = [];

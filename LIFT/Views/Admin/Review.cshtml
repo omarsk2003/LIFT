@@ -17,7 +17,7 @@
     <script src="~/Shared/JS/theme.js"></script>
     <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
     <script src="~/Shared/JS/admin-shell.js" defer></script>
-<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /></head>
+<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell"><partial name="_AdminTopbar" />
 <lift-admin-sidebar></lift-admin-sidebar><main class="admin-page">
@@ -40,8 +40,9 @@ else { <ul>@foreach (var certificate in Model.Certificates) {
 </form></section> }
 <p><a asp-controller="Admin" asp-action="Index" asp-fragment="specialists">Back to applications</a></p>
 </main></div>
-</body>
+<partial name="_AdminLiftyLauncher" /></body>
 </html>
+
 
 
 

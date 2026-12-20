@@ -211,7 +211,7 @@
       document.documentElement.lang = "en";
       main.dir = "ltr";
       main.className = "tier-page";
-      main.innerHTML = '<span class="tier-kicker">PREMIUM SUPPORT</span><h1>Human support is available with Premium.</h1><p>Coach and Nutritionist support is available with Premium. Your current plan still includes its own workout, nutrition, and progress tools.</p><div class="tier-actions"><a class="primary" href="../Subscription/subscription.html">Upgrade your plan ↗</a><a href="../Dashboard/dashboard.html">Back to dashboard</a></div>';
+      main.innerHTML = '<span class="tier-kicker">PREMIUM SUPPORT</span><h1>Human support is available with Premium.</h1><p>Coach and Nutritionist support is available with Premium. Your current plan still includes its own workout, nutrition, and progress tools.</p><div class="tier-actions"><a class="primary" href="../Subscription/subscription.html">Upgrade your plan</a><a href="../Dashboard/dashboard.html">Back to dashboard</a></div>';
       delete document.documentElement.dataset.clientRendering;
     });
   }

@@ -66,6 +66,7 @@
         : location.hash === "#specialists" ? "specialists" : "overview";
       const item = ([href, label, key]) => `<a class="lift-side-link${current === key ? " current" : ""}" href="${href}" title="${label}" aria-label="${label}"${current === key ? ' aria-current="page"' : ""}>${icon(key)}<span class="lift-side-label">${label}</span></a>`;
       this.innerHTML = `<aside class="admin-sidebar" id="admin-sidebar" aria-label="Admin navigation"><nav aria-label="Admin sections">${items.map(group => `<div class="lift-side-group"><p class="lift-side-heading">${group.group}</p>${group.links.map(item).join("")}</div>`).join("")}</nav><button class="lift-side-collapse" type="button" aria-label="Expand sidebar" aria-expanded="false" title="Expand sidebar">${icon("chevron")}<span class="lift-side-label">Collapse menu</span></button></aside>`;
+      if (role === "client") this.querySelector(".lift-side-collapse")?.remove();
       const shell = this.closest(".admin-shell");
       const button = this.querySelector(".lift-side-collapse");
       const setExpanded = value => {
@@ -95,3 +96,4 @@
   }
   if (!customElements.get("lift-admin-sidebar")) customElements.define("lift-admin-sidebar", LiftAdminSidebar);
 })();
+

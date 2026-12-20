@@ -10,7 +10,7 @@
 @if (Model.PendingAiPlans.Count > 0) {
 <section class="panel"><h2>AI plans awaiting review</h2>
 @foreach (var plan in Model.PendingAiPlans) {
-<article><h3>@(plan.Title ?? "Nutrition plan") · Version @plan.VersionNumber</h3>
+<article id="ai-plan-@plan.Id" tabindex="-1" style="scroll-margin-top:100px"><h3>@(plan.Title ?? "Nutrition plan") · Version @plan.VersionNumber</h3>
 <p>@plan.Calories kcal · Protein @plan.ProteinGrams g · Carbs @plan.CarbsGrams g · Fat @plan.FatGrams g · @plan.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</p><p>@plan.Notes</p>
 @foreach (var meal in plan.Meals) { <p><strong>@meal.Name</strong> — @meal.Description</p> }
 <form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()

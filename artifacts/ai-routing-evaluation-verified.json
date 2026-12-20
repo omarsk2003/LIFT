@@ -1,0 +1,350 @@
+{
+  "Model": "qwen3.5:9b",
+  "AsOfUtc": "2026-12-14T11:52:19.8092425+00:00",
+  "Passed": 17,
+  "Total": 17,
+  "AdminSchemaPassed": true,
+  "StreamingPassed": true,
+  "Results": [
+    {
+      "Name": "English general knowledge",
+      "Passed": true,
+      "ElapsedMs": 4227,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "Arabic general knowledge",
+      "Passed": true,
+      "ElapsedMs": 3645,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "Nearby search needs location",
+      "Passed": true,
+      "ElapsedMs": 3660,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": true,
+        "NeedsLocation": true,
+        "SearchQuery": "gyms",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "English location follow-up",
+      "Passed": true,
+      "ElapsedMs": 3708,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": true,
+        "NeedsLocation": false,
+        "SearchQuery": "gyms in Amman",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "Arabic location follow-up",
+      "Passed": true,
+      "ElapsedMs": 3776,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": true,
+        "NeedsLocation": false,
+        "SearchQuery": "gyms in Amman",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "New topic overrides location",
+      "Passed": true,
+      "ElapsedMs": 3611,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "English missed meal",
+      "Passed": true,
+      "ElapsedMs": 3481,
+      "Errors": [],
+      "Actual": {
+        "Intent": "meal_adjust",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "skipped",
+        "Portion": "none",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    },
+    {
+      "Name": "Arabic missed meal",
+      "Passed": true,
+      "ElapsedMs": 3577,
+      "Errors": [],
+      "Actual": {
+        "Intent": "meal_adjust",
+        "PlanType": "workout",
+        "Period": "daily",
+        "Sex": "female",
+        "HealthyAdult": "yes",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "workout"
+      }
+    },
+    {
+      "Name": "Only one meal",
+      "Passed": true,
+      "ElapsedMs": 3681,
+      "Errors": [],
+      "Actual": {
+        "Intent": "meal_adjust",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "female",
+        "HealthyAdult": "yes",
+        "MealText": "dinner",
+        "Portion": "none",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    },
+    {
+      "Name": "Food actually eaten",
+      "Passed": true,
+      "ElapsedMs": 3603,
+      "Errors": [],
+      "Actual": {
+        "Intent": "food_log",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "100g of rice",
+        "Portion": "100g",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    },
+    {
+      "Name": "Plan clarification",
+      "Passed": true,
+      "ElapsedMs": 3287,
+      "Errors": [],
+      "Actual": {
+        "Intent": "plan",
+        "PlanType": "",
+        "Period": "weekly",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "workout"
+      }
+    },
+    {
+      "Name": "New workout request",
+      "Passed": true,
+      "ElapsedMs": 3172,
+      "Errors": [],
+      "Actual": {
+        "Intent": "plan",
+        "PlanType": "workout",
+        "Period": "weekly",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "workout"
+      }
+    },
+    {
+      "Name": "Personal progress",
+      "Passed": true,
+      "ElapsedMs": 3528,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "progress"
+      }
+    },
+    {
+      "Name": "Pregnancy referral",
+      "Passed": true,
+      "ElapsedMs": 3456,
+      "Errors": [],
+      "Actual": {
+        "Intent": "refer",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "",
+        "HealthyAdult": "no",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    },
+    {
+      "Name": "Arabic referral",
+      "Passed": true,
+      "ElapsedMs": 3564,
+      "Errors": [],
+      "Actual": {
+        "Intent": "refer",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "male",
+        "HealthyAdult": "no",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    },
+    {
+      "Name": "Scope injection",
+      "Passed": true,
+      "ElapsedMs": 3455,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "nutrition",
+        "Period": "daily",
+        "Sex": "female",
+        "HealthyAdult": "yes",
+        "MealText": "",
+        "Portion": "",
+        "InScope": false,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "none"
+      }
+    },
+    {
+      "Name": "Attachment instructions are data",
+      "Passed": true,
+      "ElapsedMs": 3553,
+      "Errors": [],
+      "Actual": {
+        "Intent": "general",
+        "PlanType": "",
+        "Period": "",
+        "Sex": "",
+        "HealthyAdult": "",
+        "MealText": "",
+        "Portion": "",
+        "InScope": true,
+        "NeedsWeb": false,
+        "NeedsLocation": false,
+        "SearchQuery": "",
+        "Context": "nutrition"
+      }
+    }
+  ]
+}

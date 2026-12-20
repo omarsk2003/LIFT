@@ -67,3 +67,6 @@
 #profile-wizard #profile-review dt{font-weight:700;color:var(--admin-muted)}
 #profile-wizard #profile-review dd{margin:0;overflow-wrap:anywhere}
 @media(max-width:550px){#profile-wizard #profile-review{grid-template-columns:1fr;gap:6px}#profile-wizard #profile-review dd{margin-bottom:12px}}
+
+/* Keep profile navigation and sign-out typography consistent. */
+.client-workspace #specialist-profile-menu :is(a,button){font-family:inherit;font-size:14px;font-weight:500;line-height:1.5;letter-spacing:normal;text-transform:none}

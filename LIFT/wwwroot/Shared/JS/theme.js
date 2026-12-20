@@ -3,6 +3,53 @@
 // Theme preference and admin-approved site appearance are stored locally.
 (() => {
   const key = "lift-color-theme";
+  const root = document.documentElement;
+  let transition, reveal, requested, revision = 0;
+  // Keep the transition rules with the controller: some workspaces use their own CSS.
+  const transitionStyle = document.createElement("style");
+  transitionStyle.textContent = `
+    /* One text control across public, account and workspace navigation. */
+    html body [data-theme-toggle] {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      flex: 0 0 auto !important;
+      box-sizing: border-box !important;
+      width: 65px !important;
+      min-width: 65px !important;
+      height: 54px !important;
+      min-height: 44px !important;
+      padding: 0 12px !important;
+      border: 1px solid var(--border, #38503A) !important;
+      border-radius: 16px !important;
+      background: transparent !important;
+      color: var(--text-primary, #F0F5EA) !important;
+      font: 500 13px/1 Arial, sans-serif !important;
+      letter-spacing: normal !important;
+      text-transform: none !important;
+      cursor: pointer;
+      box-shadow: none !important;
+    }
+    html[data-theme="light"] body [data-theme-toggle] {
+      border-color: var(--border, #CFD9CE) !important;
+      color: var(--text-primary, #243C2D) !important;
+    }
+    html body [data-theme-toggle] > * { display: none !important; }
+    html body [data-theme-toggle]::before { content: none !important; }
+    html body [data-theme-toggle]::after { content: "Light"; }
+    html[data-theme="light"] body [data-theme-toggle]::after { content: "Dark"; }
+    html body [data-theme-toggle]:hover { border-color: var(--brand, #A9C876) !important; }
+    html body [data-theme-toggle]:focus-visible {
+      outline: 2px solid var(--focus-ring, #A9C876);
+      outline-offset: 3px;
+    }
+    html[data-lift-theme-transition]::view-transition { pointer-events: none; }
+    html[data-lift-theme-transition]::view-transition-old(root),
+    html[data-lift-theme-transition]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+    html[data-lift-theme-transition]::view-transition-old(root) { z-index: 0; }
+    html[data-lift-theme-transition]::view-transition-new(root) { z-index: 1; }
+  `;
+  document.head.append(transitionStyle);
   let theme = "dark";
   try {
     const saved = localStorage.getItem(key);
@@ -21,7 +68,7 @@
     });
   }
 
-  function setTheme(next) {
+  function commitTheme(next) {
     if (next !== "light" && next !== "dark") return;
     theme = next;
     document.documentElement.dataset.theme = theme;
@@ -32,14 +79,72 @@
     document.dispatchEvent(new CustomEvent("lift:theme-change", { detail: { theme } }));
   }
 
+  function stopTransition() {
+    reveal?.cancel();
+    transition?.skipTransition();
+    reveal = transition = undefined;
+    root.removeAttribute("data-lift-theme-transition");
+  }
+
+  function setTheme(next) {
+    if (next !== "light" && next !== "dark") return;
+    revision++;
+    stopTransition();
+    requested = null;
+    commitTheme(next);
+  }
+
+  async function toggleTheme(button = document.querySelector("[data-theme-toggle]")) {
+    const next = (requested || theme) === "dark" ? "light" : "dark";
+    const id = ++revision;
+    stopTransition();
+    requested = next;
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    if (!button?.isConnected || document.visibilityState === "hidden" || reduced.matches ||
+        typeof document.startViewTransition !== "function" || typeof root.animate !== "function") {
+      commitTheme(next);
+      requested = null;
+      return;
+    }
+    const { left, top, width, height } = button.getBoundingClientRect();
+    const x = left + width / 2, y = top + height / 2;
+    const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+    root.setAttribute("data-lift-theme-transition", "");
+    const onReduce = () => { if (reduced.matches && id === revision) stopTransition(); };
+    reduced.addEventListener("change", onReduce);
+    let current;
+    try {
+      current = document.startViewTransition(() => { if (id === revision) commitTheme(next); });
+      transition = current;
+      void current.finished.catch(() => {});
+      await current.ready;
+      if (id !== revision) return;
+      if (reduced.matches || !button.isConnected) { current.skipTransition(); return; }
+      reveal = root.animate({
+        clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${radius}px at ${x}px ${y}px)`]
+      }, { duration: 700, easing: "ease-in-out", pseudoElement: "::view-transition-new(root)" });
+      await reveal.finished;
+      await current.finished;
+    } catch {
+      current?.skipTransition();
+      if (id === revision) commitTheme(next);
+    } finally {
+      reduced.removeEventListener("change", onReduce);
+      if (id === revision) { stopTransition(); requested = null; }
+    }
+  }
+
+  window.addEventListener("pagehide", () => { revision++; stopTransition(); requested = null; });
+
   // Apply before the body paints so navigation does not flash the wrong theme.
   document.documentElement.dataset.theme = theme;
   const initialMeta = document.querySelector('meta[name="theme-color"]');
   if (initialMeta) initialMeta.content = theme === "light" ? "#F5F7F1" : "#0D1712";
-  window.LiftTheme = { get: () => theme, set: setTheme, toggle: () => setTheme(theme === "dark" ? "light" : "dark") };
+  window.LiftTheme = { get: () => theme, set: setTheme, toggle: toggleTheme };
 
   document.addEventListener("click", (event) => {
-    if (event.target.closest("[data-theme-toggle]")) window.LiftTheme.toggle();
+    const button = event.target.closest("[data-theme-toggle]");
+    if (button) window.LiftTheme.toggle(button);
   });
 
   document.addEventListener("DOMContentLoaded", () => {

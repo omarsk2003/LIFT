@@ -19,7 +19,7 @@
     <script src="~/Shared/JS/theme.js"></script>
     <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
     <script src="~/Shared/JS/admin-shell.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /></head>
+<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell">
     <partial name="_AdminTopbar" />
@@ -149,8 +149,9 @@ document.querySelector('.admin-menu-toggle')?.addEventListener('click', function
     sidebar?.classList.toggle('open', open);
 });
 </script>
-</body>
+<partial name="_AdminLiftyLauncher" /></body>
 </html>
+
 
 
 

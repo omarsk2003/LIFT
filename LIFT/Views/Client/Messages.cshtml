@@ -14,7 +14,7 @@
  <div class="messenger-messages" id="conversation-messages" role="log" aria-label="Messages">@if(Model.Messages.Count == 0){<div class="messenger-empty"><h3>Start the conversation</h3><p>Send a message below to get in touch.</p></div>}
  @foreach(var message in Model.Messages){<article class="messenger-bubble @(message.IsMine ? "mine" : "")"><div><strong>@(message.IsMine ? "You" : message.SenderName)</strong><time datetime="@message.SentAt.ToString("O")">@message.SentAt.ToLocalTime().ToString("MMM d, h:mm tt")</time></div><p>@message.Body</p></article>}
  </div>
- @if(Model.Selected.Status == "open"){<form class="messenger-composer" asp-action="SendMessage" method="post">@Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id"/><label for="message-body" class="messenger-sr">Message</label><textarea id="message-body" name="Body" required maxlength="4000" rows="2" placeholder="Write a message…"></textarea><button type="submit">Send ↗</button></form>}else{<p class="messenger-muted">This conversation is closed.</p>}
+ @if(Model.Selected.Status == "open"){<form class="messenger-composer" asp-action="SendMessage" method="post">@Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id"/><label for="message-body" class="messenger-sr">Message</label><textarea id="message-body" name="Body" required maxlength="4000" rows="2" placeholder="Write a message…"></textarea><button type="submit">Send</button></form>}else{<p class="messenger-muted">This conversation is closed.</p>}
  }else{<div class="messenger-empty"><span aria-hidden="true">✉</span><h2>Your messages, all in one place</h2><p>Select a conversation to view your messages.</p></div>}
  </section>
 </div>

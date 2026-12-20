@@ -2,22 +2,87 @@
 @{ ViewData["Title"] = "AI Assistant"; }
 <link rel="stylesheet" href="~/Shared/CSS/client-ai-assistant.css" asp-append-version="true" />
 <div class="ai-page">
-<header class="ai-hero"><div><p class="ai-kicker">YOUR TRAINING COMPANION</p><h1>LIFT Engine <span class="ai-online">Ready to help</span></h1><p>Ask about your routine, progress, and nutrition.</p></div><span class="ai-plan-badge">@(Model.PaidPlan ? "PERSONALIZED PLAN" : "FREE PLAN")</span></header>
+<header class="ai-hero"><div><p class="ai-kicker">YOUR LIFT COMPANION</p><h1>Chat with Lifty <span class="ai-online">Ready to help</span></h1><p>Your plans, progress, messages and meetings — all in one conversation.</p></div><span class="ai-plan-badge">@(Model.PaidPlan ? "PERSONALIZED SUPPORT" : "FREE PLAN")</span></header>
 @if (!Model.Entitled) {
   <section class="ai-gate"><h2>Choose a plan to start</h2><p>The free plan includes 10 AI chat replies each month.</p><a asp-action="Subscription" class="ai-button">View plans</a></section>
 } else if (!Model.ProfileReady) {
-  <section class="ai-gate"><p class="ai-kicker">BEFORE YOUR FIRST QUESTION</p><h2>Tell LIFT a little about yourself.</h2><p>Save your goal and starting point to start chatting. You can edit your answers later.</p><a asp-action="Profile" class="ai-button">Complete my profile ↗</a></section>
+  <section class="ai-gate"><p class="ai-kicker">BEFORE YOUR FIRST QUESTION</p><h2>Tell LIFT a little about yourself.</h2><p>Save your goal and starting point to start chatting. You can edit your answers later.</p><a asp-action="Profile" class="ai-button">Complete my profile</a></section>
 } else {
-  <div class="ai-toolbar"><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a><button type="button" class="ai-secondary-button" data-ai-open="ai-history-dialog">Conversation history</button>@if(Model.PaidPlan){<button type="button" class="ai-secondary-button" data-ai-open="ai-analysis-dialog">Analyze my context</button><button type="button" class="ai-button" data-ai-open="ai-plan-dialog">Request a plan</button>}</div>
+  <nav class="ai-toolbar" aria-label="Conversation actions"><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a><button type="button" class="ai-secondary-button" data-ai-open="ai-history-dialog">Conversation history</button>@if(Model.PaidPlan){<button type="button" class="ai-secondary-button" data-ai-open="ai-analysis-dialog">Analyze my context</button><button type="button" class="ai-button" data-ai-open="ai-plan-dialog">Request a plan</button>}</nav>
   <div class="ai-layout">
     <section class="ai-chat" aria-label="AI conversation">
-      <div class="ai-chat-heading"><div><p class="ai-kicker">CONVERSATION</p><h2>Chat with LIFT</h2></div>@if (Model.ChatMessagesRemaining.HasValue) { <span class="ai-quota">@Model.ChatMessagesRemaining / 10 free replies left</span> }</div>
+      <div class="ai-chat-heading"><div><p class="ai-kicker">CONVERSATION</p><h2>How can I help?</h2></div>@if (Model.ChatMessagesRemaining.HasValue) { <span class="ai-quota">@Model.ChatMessagesRemaining / @Model.FreeReplyLimit free replies left</span> }</div>
       <div class="ai-thread" id="ai-thread" aria-live="polite">
         @if (Model.Messages.Count == 0) { <div class="ai-empty"><span>✳</span><h3>What would you like help with?</h3><p>Ask a question or attach an image, PDF, or text file.</p></div> }
         @foreach (var message in Model.Messages) {
+          var photoPlate = message.Role == "assistant" ? LIFT.Services.ClientPhotoMeal.Read(message.DemonstrationTag, message.Body) : null;
           <article class="ai-message @(message.Role == "assistant" ? "ai-message-assistant" : "ai-message-user")">
             <div class="ai-avatar" aria-hidden="true">@(message.Role == "assistant" ? "✳" : "YOU")</div>
-            <div class="ai-bubble"><div class="ai-message-meta"><strong>@(message.Role == "assistant" ? "LIFT AI" : "You")</strong><time datetime="@message.CreatedAt.ToString("o")">@message.CreatedAt.ToLocalTime().ToString("HH:mm")</time></div><p>@message.Body</p></div>
+            <div class="ai-bubble"><div class="ai-message-meta"><strong>@(message.Role == "assistant" ? "LIFT AI" : "You")</strong><time datetime="@message.CreatedAt.ToString("o")">@message.CreatedAt.ToLocalTime().ToString("HH:mm")</time></div><p dir="auto">@(photoPlate is not null ? LIFT.Services.ClientPhotoMeal.Caption : message.Role == "user" && message.Body.StartsWith("Help me use the LIFT page described below.") && message.Body.Contains("\nMy question: ") ? message.Body[(message.Body.LastIndexOf("\nMy question: ", StringComparison.Ordinal) + 14)..] : message.Body)</p>
+              @if (message.Role == "assistant" && LIFT.Services.DumbbellDemonstrations.Find(message.DemonstrationTag) is { } demo)
+              {
+                <figure class="ai-exercise-demo">
+                  <figcaption dir="rtl" lang="ar"><strong>@demo.Title</strong></figcaption>
+                  @if (demo.EndMediaUrl is { } endMedia)
+                  {
+                    <div class="ai-exercise-positions" dir="rtl" lang="ar">
+                      <figure><img src="@demo.MediaUrl" alt="@($"وضعية البداية في تمرين {demo.Title}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>١. وضعية البداية</figcaption></figure>
+                      <figure><img src="@endMedia" alt="@($"وضعية المرفق بعد الثني في تمرين {demo.Title}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>٢. بعد ثني المرفق</figcaption></figure>
+                    </div>
+                  }
+                  else
+                  {
+                    <img src="@demo.MediaUrl" alt="@demo.Title" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                  }
+                  @if (demo.RepDbId is not null)
+                  {
+                    <small dir="ltr">Exercise data by <a href="https://repdb.co">RepDB (repdb.co)</a> ·
+                      <a href="https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md">Free Tier License</a></small>
+                  }
+                  else
+                  {
+                    <small dir="ltr"><a href="@demo.SourceUrl">@demo.FileName.Replace('_', ' ')</a> ·
+                    @if (demo.EndSourceUrl is { } endSource) { <a href="@endSource">@demo.EndFileName!.Replace('_', ' ')</a><text> · </text> }
+                    <a href="@demo.AuthorUrl">@demo.Author</a> via Wikimedia Commons ·
+                    <a href="@demo.LicenseUrl">CC BY-SA @demo.LicenseVersion</a></small>
+                  }
+                  @if (demo.ReferenceUrl is { } reference) { <a href="@reference" dir="rtl" lang="ar">مرجع علمي عن تدريب البايسبس (ACE)</a> }
+                </figure>
+              }
+              @if (photoPlate is not null)
+              {
+                <figure class="ai-meal-plate ai-meal-layout-@photoPlate.Layout" dir="rtl" lang="ar">
+                  <figcaption>@photoPlate.Title</figcaption>
+                  <ul>
+                    @foreach (var portion in photoPlate.Items)
+                    {
+                      <li class="ai-meal-@portion.Kind">
+                        <strong>@portion.Name</strong>
+                        <span>@portion.Grams غرام</span>
+                        <span>@portion.Measure</span>
+                      </li>
+                    }
+                  </ul>
+                </figure>
+              }
+              @if (message.Role == "assistant" && LIFT.Services.MaqlubaPlate.Read(message.DemonstrationTag) is { Count: > 0 } portions)
+              {
+                <figure class="ai-meal-plate" dir="rtl" lang="ar">
+                  <figcaption>صحن المقلوبة المقترح</figcaption>
+                  <ul>
+                    @foreach (var portion in portions)
+                    {
+                      <li class="ai-meal-@portion.Kind">
+                        <strong>@portion.Name</strong>
+                        <span>@portion.Grams</span>
+                        <span>@portion.Measure</span>
+                      </li>
+                    }
+                  </ul>
+                </figure>
+              }
+              @if (message.PdfId is Guid pdfId) { <a class="ai-secondary-button" asp-action="AiPlanPdf" asp-route-id="@pdfId" download>Download PDF / تحميل الملف</a> }
+            </div>
           </article>
         }
       </div>
@@ -36,20 +101,20 @@
           </form>
         </section>
       }
-      @if (Model.ChatMessagesRemaining is null or > 0) {
-        <form asp-action="AiChat" method="post" enctype="multipart/form-data" class="ai-composer" id="ai-chat-form">@Html.AntiForgeryToken()
+        <form asp-action="AiChat" method="post" enctype="multipart/form-data" class="ai-composer" id="ai-chat-form" data-stream-url="@Url.Action("AiChatStream")">@Html.AntiForgeryToken()
           <input type="hidden" name="ConversationId" value="@Model.ConversationId" />
           <label class="ai-sr-only" for="ai-message">Your message</label>
-          <textarea id="ai-message" name="Message" maxlength="2000" rows="2" placeholder="Ask LIFT anything about your fitness journey..."></textarea>
-          <div class="ai-composer-actions"><label class="ai-attach" for="ai-attachment">＋ Attach file</label><input id="ai-attachment" name="Attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,image/png,image/jpeg,image/webp,application/pdf,text/plain,text/markdown" /><span id="ai-file-name" class="ai-file-name">PNG, JPG, WebP, PDF or text · 5 MB max</span><button type="submit" class="ai-button">Send ↗</button></div>
+          <textarea id="ai-message" name="Message" maxlength="2000" rows="2" placeholder="Ask about your plans, progress, account or meetings…"></textarea>
+          <div class="ai-composer-actions"><label class="ai-attach" for="ai-attachment">＋ Attach file</label><input id="ai-attachment" name="Attachment" type="file" accept=".png,.jpg,.jpeg,.webp,.pdf,.txt,.md,image/png,image/jpeg,image/webp,application/pdf,text/plain,text/markdown" /><span id="ai-file-name" class="ai-file-name">PNG, JPG, WebP, PDF or text · 5 MB max</span><button type="submit" class="ai-button">Send</button></div>
         </form>
-      } else { <div class="ai-limit">Your 10 free replies are used for this month. <a class="client-action-link" asp-action="Subscription">View plans</a> or return next month.</div> }
+      @if (Model.ChatMessagesRemaining == 0) { <div class="ai-limit">Your free replies are used for this month. You can still export an existing plan as PDF. <a class="client-action-link" asp-action="Subscription">View plans</a> or return next month.</div> }
       <p class="ai-disclaimer">AI can make mistakes. A specialist reviews personalized plans before they are published. Questions needing current information may send a short search query to Ollama web search. Images are considered for the current message; attach them again for a later question.</p>
     </section>
     <aside class="ai-side">
       <section class="ai-side-card"><p class="ai-kicker">TODAY · AMMAN TIME</p><h2>Food record / سجل الأكل</h2><p>This record follows you across conversations. An incomplete record cannot give an exact remaining allowance.</p>
+        <a class="client-action-link" asp-action="FoodHistory">Food history calendar</a>
         @if (Model.FoodToday.Count == 0) { <p>No food entries saved today.</p> }
-        @foreach (var entry in Model.FoodToday) { <p dir="auto">@entry.Description<br /><small>@(entry.Calories.HasValue ? $"{entry.Calories} kcal · P {entry.Protein}g · C {entry.Carbs}g · F {entry.Fat}g (label values entered by you)" : "Nutrition not quantified / بدون قيم غذائية")</small></p> }
+        @foreach (var entry in Model.FoodToday) { <p dir="auto">@entry.Description<br /><small>@(entry.Calories.HasValue ? $"{entry.Calories} kcal · P {entry.Protein}g · C {entry.Carbs}g · F {entry.Fat}g (recorded values or ingredient estimates)" : "Nutrition not quantified / بدون قيم غذائية")</small></p> }
       </section>
       <dialog class="ai-action-dialog" id="ai-history-dialog" aria-label="Conversation history"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><h2>Your conversations</h2><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a>
       <nav aria-label="Previous AI conversations" style="display:grid;gap:10px;margin-top:16px;max-height:340px;overflow:auto">
@@ -58,7 +123,7 @@
       }
       @if (Model.Conversations.Count == 0) { <p>No previous conversations yet.</p> }
       </nav></dialog>
-      <section class="ai-side-card"><p class="ai-kicker">YOUR CONTEXT</p><h2>Make guidance fit you</h2><p>Your saved goal, schedule, food preferences, and movement limits help LIFT respond.</p><a class="client-action-link" asp-action="Profile">Review my profile ↗</a></section>
+      <section class="ai-side-card"><p class="ai-kicker">YOUR CONTEXT</p><h2>Make guidance fit you</h2><p>Your saved goal, schedule, food preferences, and movement limits help LIFT respond.</p><a class="client-action-link" asp-action="Profile">Review my profile</a></section>
       @if (Model.PaidPlan) {
 <dialog class="ai-action-dialog" id="ai-analysis-dialog" aria-label="Analyze my context"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><p class="ai-kicker">PERSONALIZED INSIGHTS</p><h2>Analyze my context</h2><p>Generate a concise summary from your saved profile.</p><form asp-action="AiAnalyze" method="post">@Html.AntiForgeryToken()<label for="ai-analysis-dialog-context">Your goals, recent changes and preferences</label><textarea id="ai-analysis-dialog-context" name="Context" maxlength="2000" rows="4" placeholder="Tell us what you would like to focus on…"></textarea><button type="submit" class="ai-secondary-button">Run analysis</button></form>
           @foreach (var run in Model.Analyses) { <details><summary>@run.Status · @run.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</summary>@if (run.Status == "completed") { <p class="ai-analysis">@run.Summary</p> }</details> }
@@ -66,9 +131,11 @@
 <dialog class="ai-action-dialog" id="ai-plan-dialog" aria-label="Request a plan"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><p class="ai-kicker">SPECIALIST REVIEW</p><h2>Request a plan draft</h2><p>The conversation will clarify the duration and missing information, then show a preview before confirmation and specialist review.</p><form asp-action="AiGeneratePlan" method="post" class="ai-plan-actions">@Html.AntiForgeryToken()<label for="ai-plan-dialog-context">Your goals, recent changes and preferences</label><textarea id="ai-plan-dialog-context" name="Context" maxlength="1800" rows="4" placeholder="Tell us what you would like to focus on…"></textarea><button type="submit" name="PlanType" value="workout" class="ai-secondary-button">Workout draft</button><button type="submit" name="PlanType" value="nutrition" class="ai-secondary-button">Nutrition draft</button></form>
           @foreach (var run in Model.Generations) { <p class="ai-run">@run.PlanType · @run.Status · @run.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd")</p> }
         </dialog>
-      } else { <section class="ai-side-card"><p class="ai-kicker">YOUR FREE PLAN</p><h2>10 replies each month</h2><p>Successful AI replies count toward your UTC monthly limit. Failed requests do not.</p><a class="client-action-link" asp-action="Subscription">Explore paid plans ↗</a></section> }
+      } else { <section class="ai-side-card"><p class="ai-kicker">YOUR FREE PLAN</p><h2>@Model.FreeReplyLimit replies each month</h2><p>Successful AI replies count toward your UTC monthly limit. Failed requests do not.</p><a class="client-action-link" asp-action="Subscription">Explore paid plans</a></section> }
     </aside>
   </div>
 }
 </div>
 <script src="~/Shared/JS/client-ai-assistant.js" asp-append-version="true"></script>
+
+

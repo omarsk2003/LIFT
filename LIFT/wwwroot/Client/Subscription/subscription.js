@@ -34,7 +34,7 @@
   const choice = document.createElement("div");
   choice.className = "plan-choice";
   choice.hidden = true;
-  choice.innerHTML = '<p class="tier-kicker">SELECTED PLAN</p><strong class="plan-choice-name"></strong><label class="promo-field">Promo code <input id="promo-code" autocomplete="off" placeholder="Enter code"><button type="button" id="apply-promo">Apply</button></label><p id="promo-result" role="status"></p><p>Confirm this change to update your local preview membership. No payment is taken.</p><div class="tier-actions"><button type="button" class="primary plan-confirm">Confirm plan change ↗</button><button type="button" class="plan-cancel">Cancel</button></div>';
+  choice.innerHTML = '<p class="tier-kicker">SELECTED PLAN</p><strong class="plan-choice-name"></strong><label class="promo-field">Promo code <input id="promo-code" autocomplete="off" placeholder="Enter code"><button type="button" id="apply-promo">Apply</button></label><p id="promo-result" role="status"></p><p>Confirm this change to update your local preview membership. No payment is taken.</p><div class="tier-actions"><button type="button" class="primary plan-confirm">Confirm plan change</button><button type="button" class="plan-cancel">Cancel</button></div>';
   root.append(choice);
 
   const render = () => {
@@ -70,7 +70,7 @@
         const button = document.createElement("button");
         button.type = "button";
         button.className = "tier-action primary plan-option-action";
-        button.textContent = isSelected ? "Selected ✓" : `Select ${plan.name} ↗`;
+        button.textContent = isSelected ? "Selected ✓" : `Select ${plan.name}`;
         button.setAttribute("aria-pressed", String(isSelected));
         button.addEventListener("click", () => {
           selected = plan.id;

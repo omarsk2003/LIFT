@@ -2,7 +2,8 @@ using System.ComponentModel.DataAnnotations;
 
 namespace LIFT.Models;
 
-public sealed record ClientAiMessageVm(string Role, string Body, DateTimeOffset CreatedAt);
+public sealed record ClientAiMessageVm(string Role, string Body, DateTimeOffset CreatedAt, Guid? PdfId = null,
+    string? DemonstrationTag = null);
 public sealed record ClientAiThreadVm(Guid Id, string Title, DateTimeOffset CreatedAt);
 public sealed class ClientAiVm
 {
@@ -10,6 +11,7 @@ public sealed class ClientAiVm
     public bool Entitled { get; set; }
     public bool PaidPlan { get; set; }
     public int? ChatMessagesRemaining { get; set; }
+    public int FreeReplyLimit { get; set; }
     public bool ProfileReady { get; set; }
     public Guid? ConversationId { get; set; }
     public List<ClientAiMessageVm> Messages { get; set; } = [];
@@ -22,7 +24,7 @@ public sealed class ClientAiVm
 public sealed class ClientAiChatForm : IValidatableObject
 {
     public Guid? ConversationId { get; set; }
-    [StringLength(2000)] public string Message { get; set; } = "";
+    [StringLength(2000)] public string? Message { get; set; }
     public IFormFile? Attachment { get; set; }
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {

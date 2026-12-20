@@ -22,6 +22,19 @@ public sealed class ClientFoodEntry
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+public sealed class ClientMealSuggestion
+{
+    public Guid MessageId { get; set; }
+    public string Description { get; set; } = "";
+    public string? ComponentsJson { get; set; }
+    public string? LoggedComponentsJson { get; set; }
+    public int? Calories { get; set; }
+    public decimal? Protein { get; set; }
+    public decimal? Carbs { get; set; }
+    public decimal? Fat { get; set; }
+    public DateTimeOffset? LoggedAt { get; set; }
+}
+
 public sealed class ClientAiWorkflowState
 {
     public string Intent { get; set; } = "general";

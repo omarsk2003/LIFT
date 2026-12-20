@@ -1,3 +1,4 @@
+@import url("/Shared/CSS/theme.css");
 /* Shared account surfaces, scoped to Login and Register. */
 :root {
   --auth-font:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,Arial,sans-serif;
@@ -5,16 +6,16 @@
 }
 :root[data-theme="dark"] {
   color-scheme:dark;
-  --auth-canvas:#0d1712;--auth-surface:#16231c;--auth-subtle:#101c15;
-  --auth-text:#f0f5ea;--auth-muted:#b6c5b9;--auth-accent:#d5f36b;--auth-accent-hover:#e3f79a;--auth-on-accent:#18240d;
-  --auth-line:#35473a;--auth-field-line:#6e8472;--auth-error:#ffaaa2;--auth-error-bg:#3b2323;
+  --auth-canvas:var(--bg);--auth-surface:var(--surface);--auth-subtle:var(--bg-subtle);
+  --auth-text:var(--text-primary);--auth-muted:var(--text-secondary);--auth-accent:var(--brand);--auth-accent-hover:var(--brand-hover);--auth-on-accent:var(--brand-contrast);
+  --auth-line:var(--border);--auth-field-line:var(--border-strong);--auth-error:var(--danger-text);--auth-error-bg:var(--danger-bg);
   --auth-shadow:0 8px 24px #00000010,0 32px 80px #00000024;
 }
 :root[data-theme="light"] {
   color-scheme:light;
-  --auth-canvas:#f4f6ee;--auth-surface:#fff;--auth-subtle:#f6f8f2;
-  --auth-text:#203427;--auth-muted:#526557;--auth-accent:#405a12;--auth-accent-hover:#32490e;--auth-on-accent:#fff;
-  --auth-line:#d3ddce;--auth-field-line:#849780;--auth-error:#ab2929;--auth-error-bg:#fff0ee;
+  --auth-canvas:var(--bg);--auth-surface:var(--surface);--auth-subtle:var(--bg-subtle);
+  --auth-text:var(--text-primary);--auth-muted:var(--text-secondary);--auth-accent:var(--brand);--auth-accent-hover:var(--brand-hover);--auth-on-accent:var(--brand-contrast);
+  --auth-line:var(--border);--auth-field-line:var(--border-strong);--auth-error:var(--danger-text);--auth-error-bg:var(--danger-bg);
   --auth-shadow:0 8px 24px #243c2205,0 32px 80px #243c2210;
 }
 .lift-auth {
@@ -155,3 +156,5 @@
   .auth-login .form-footer { left:18px;right:18px; }
 }
 @media(prefers-reduced-motion:reduce) { .auth-login .lc.current { animation:none; } }
+
+.lift-auth{--blob1:var(--brand-soft);--blob2:var(--surface-hover);--blob3:var(--bg-subtle);--line-c:var(--border)}

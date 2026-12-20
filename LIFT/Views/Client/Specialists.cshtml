@@ -5,7 +5,7 @@
  ViewData["Title"] = "Choose specialists";
  var plan = Model.Plans.Single(x => x.Id == (int)ViewData["PlanId"]!);
 }
-<header class="coach-hero"><p class="eyebrow">YOUR TEAM</p><h1>Meet your specialists</h1><p>Explore profiles and choose the people who fit your goals.</p><a asp-action="Subscription" class="specialist-back client-action-link">← Back to membership</a></header>
+<header class="coach-hero"><p class="eyebrow">YOUR TEAM</p><h1>Meet your specialists</h1><p>Explore profiles and choose the people who fit your goals.</p><a asp-action="Subscription" class="specialist-back client-action-link"> Back to membership</a></header>
 <link rel="stylesheet" href="~/Shared/CSS/payment-checkout.css" asp-append-version="true" />
 <link rel="stylesheet" href="~/Shared/CSS/specialist-checkout.css" asp-append-version="true" />
 <script src="~/Shared/JS/payment-checkout.js" asp-append-version="true" defer></script>
@@ -21,7 +21,7 @@
  var candidates = Model.Available.Where(x => x.Role == role).Select(x => new { Person = x, Recommendation = LIFT.Services.SpecialistRecommendationPolicy.Evaluate(Model.Goal, x.Specialty) }).OrderByDescending(x => x.Recommendation.Score).ThenByDescending(x => x.Person.ExperienceYears).ThenBy(x => x.Person.Name).ToList();
  <div class="specialist-group-heading"><h3 class="specialist-group-title">Choose a @role</h3><span>@candidates.Count available</span></div><div class="specialist-directory">
  @foreach (var candidate in candidates) { var person = candidate.Person; var assigned = Model.Assigned.Any(x => x.SpecialistId == person.Id);
- <div class="panel specialist-profile"><div class="specialist-profile-top"><span class="specialist-profile-avatar" aria-hidden="true">@person.Name.Substring(0,1).ToUpperInvariant()</span><div><span class="specialist-profile-role">@role</span><h3>@person.Name</h3><p>@person.Specialty</p></div></div><div class="specialist-profile-meta"><span>@person.ExperienceYears years experience</span><span class="specialist-availability"><i aria-hidden="true"></i>@person.AvailableSlots open spots</span></div><details><summary>About this specialist <span aria-hidden="true">↗</span></summary><p>@person.Bio</p></details><label class="specialist-select"><input type="radio" name="@(role == "coach" ? "CoachId" : "NutritionistId")" value="@person.Id" required checked="@assigned"/><span><span class="select-idle">Choose @person.Name</span><span class="select-active">Selected · @person.Name</span></span></label>
+ <div class="panel specialist-profile"><div class="specialist-profile-top"><span class="specialist-profile-avatar" aria-hidden="true">@person.Name.Substring(0,1).ToUpperInvariant()</span><div><span class="specialist-profile-role">@role</span><h3>@person.Name</h3><p>@person.Specialty</p></div></div><div class="specialist-profile-meta"><span>@person.ExperienceYears years experience</span><span class="specialist-availability"><i aria-hidden="true"></i>@person.AvailableSlots open spots</span></div><details><summary>About this specialist </summary><p>@person.Bio</p></details><label class="specialist-select"><input type="radio" name="@(role == "coach" ? "CoachId" : "NutritionistId")" value="@person.Id" required checked="@assigned"/><span><span class="select-idle">Choose @person.Name</span><span class="select-active">Selected · @person.Name</span></span></label>
  @if (assigned) { <strong>✓ Your current @role</strong> }
  @if (candidate.Recommendation.Score > 0) {
  <div class="specialist-recommendation"><strong><span aria-hidden="true">✦</span> Recommended for you</strong><p>@candidate.Recommendation.Reason</p></div>
@@ -52,7 +52,7 @@
     <label class="payment-input" for="cliq-identifier"><span data-cliq-identifier-label>CliQ alias · الاسم المستعار</span><input id="cliq-identifier" data-cliq-identifier autocomplete="off" placeholder="alex.test" maxlength="30" required aria-describedby="cliq-details-help" /></label>
     <p id="cliq-details-help" class="payment-field-help">Use sample details for this Sandbox preview. Account details are validated on this page only; the supplied gateway does not verify or charge this account.</p>
 </fieldset>
-<button class="payment-continue" type="submit" data-payment-submit disabled>Preview card payment →</button>
+<button class="payment-continue" type="submit" data-payment-submit disabled>Preview card payment</button>
 <p class="payment-result" data-payment-result role="status" tabindex="-1" hidden></p>
 <noscript><p>Enable JavaScript to use this checkout.</p></noscript>
 <p class="payment-footnote">A card preview makes no charge. Paid membership requires a verified payment.</p>

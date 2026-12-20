@@ -41,7 +41,7 @@ function addMessage(text, fromUser, upgrade = false) {
     const link = document.createElement("a");
     link.className = "assistant-upgrade-link";
     link.href = "../Subscription/subscription.html";
-    link.textContent = "Upgrade to AI Plan ↗";
+    link.textContent = "Upgrade to AI Plan";
     bubble.append(link);
   }
   article.append(avatar, bubble);

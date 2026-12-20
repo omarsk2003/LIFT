@@ -33,6 +33,7 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<AiModel> AiModels => Set<AiModel>();
     public DbSet<ClientAiSession> ClientAiSessions => Set<ClientAiSession>();
     public DbSet<ClientFoodEntry> ClientFoodEntries => Set<ClientFoodEntry>();
+    public DbSet<ClientMealSuggestion> ClientMealSuggestions => Set<ClientMealSuggestion>();
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();
     public DbSet<AiAnalysisRun> AiAnalysisRuns => Set<AiAnalysisRun>();
@@ -68,6 +69,16 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.Carbs).HasPrecision(8, 2);
             entity.Property(x => x.Fat).HasPrecision(8, 2);
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
+        modelBuilder.Entity<ClientMealSuggestion>(entity =>
+        {
+            entity.ToTable("ClientMealSuggestions", "dbo");
+            entity.HasKey(x => x.MessageId);
+            entity.Property(x => x.Description).HasMaxLength(2000);
+            entity.Property(x => x.Protein).HasPrecision(8, 2);
+            entity.Property(x => x.Carbs).HasPrecision(8, 2);
+            entity.Property(x => x.Fat).HasPrecision(8, 2);
+            entity.HasOne<AiMessage>().WithOne().HasForeignKey<ClientMealSuggestion>(x => x.MessageId);
         });
         modelBuilder.Entity<LiftUser>(entity =>
         {
