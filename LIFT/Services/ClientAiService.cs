@@ -8,7 +8,8 @@ namespace LIFT.Services;
 
 public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOllamaWebSearch webSearch,
     ILogger<ClientAiService> logger, ClientAiWorkflow workflow, ClientAiPdfExport pdfExport,
-    IConfiguration configuration, IWebHostEnvironment environment, ClientKnowledge knowledge) : IClientAiService
+    IConfiguration configuration, IWebHostEnvironment environment, ClientKnowledge knowledge, PlanWorkflowSchema planSchema,
+    PlanWorkflowService planWorkflow) : IClientAiService
 {
     private const int FreeMonthlyChatLimit = 10;
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
@@ -91,6 +92,9 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
             ProfileReady = Ready(access.Profile),
             ConversationId = conversation, Conversations = threads, Messages = messages,
             Workflow = await workflow.GetAsync(id, ct), FoodToday = await workflow.FoodAsync(id, ct),
+            PlanRequests = await planSchema.IsInstalledAsync(db, ct) ? await db.PlanRequests.AsNoTracking()
+                .Where(x => x.ClientId == id && !x.IsLegacy).OrderByDescending(x => db.PlanActivations.Any(a => a.RequestId == x.Id && a.ActiveTo == null))
+                .ThenByDescending(x => x.CreatedAt).Take(10).ToListAsync(ct) : [],
             Analyses = await db.AiAnalysisRuns.AsNoTracking().Where(x => x.ClientId == id)
                 .OrderByDescending(x => x.RequestedAt).Take(10).ToListAsync(ct),
             Generations = await db.AiPlanGenerations.AsNoTracking().Where(x => x.ClientId == id)
@@ -479,7 +483,7 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
 
     public async Task<ClientAiResult> ConfirmWorkflowAsync(Guid id, ClientAiConfirmForm form, CancellationToken ct)
     {
-        try { return await workflow.ConfirmAsync(id, form, (period, context) => GenerateDraftAsync(id, "workout", ct, context, period == "daily" ? 1 : 7), ct); }
+        try { return await workflow.ConfirmAsync(id, form, ct); }
         catch (DbUpdateException ex)
         {
             logger.LogWarning(ex, "Client workflow confirmation changed concurrently for {ClientId}", id);
@@ -487,154 +491,14 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
         }
     }
 
-    private async Task<ClientAiResult> GenerateDraftAsync(Guid id, string type, CancellationToken ct, string? context = null, int days = 7)
+    public async Task<ClientAiResult> CancelPlanRequestAsync(Guid clientId, ClientPlanCancelForm form, CancellationToken ct)
     {
-        var access = await Access(id, ct);
-        if (!access.Paid) return new(false, "AI plans require an active paid plan.");
-        if (!Ready(access.Profile)) return new(false, "Complete your profile before generating a plan.");
-        if (type == "workout" && (access.Profile.HealthLimitationsStatus is null or "unsure" ||
-            access.Profile.HealthLimitationsStatus == "has" && string.IsNullOrWhiteSpace(access.Profile.InjuryDetails)))
-            return new(false, "Clarify your movement limitation in your profile before requesting a workout draft.");
-        if (type == "nutrition" && (access.Profile.FoodAllergyStatus is null or "unsure" ||
-            access.Profile.FoodAllergyStatus == "has" && string.IsNullOrWhiteSpace(access.Profile.FoodAllergies)))
-            return new(false, "Clarify your food allergies in your profile before requesting a nutrition draft.");
-        var role = type == "workout" ? "coach" : "nutritionist";
-        if (type == "workout" && access.PlanCode is not ("ai_coach" or "premium") ||
-            type == "nutrition" && access.PlanCode is not ("ai_nutritionist" or "premium"))
-            return new(false, "Your plan does not include this specialist review.");
-        var assigned = await db.SpecialistAssignments.AnyAsync(x => x.ClientId == id && x.SpecialistRole == role &&
-            x.Status == "active" && db.Subscriptions.Any(s => s.Id == x.SubscriptionId && s.Status == "active" &&
-                (s.EndsAt == null || s.EndsAt > DateTimeOffset.UtcNow)));
-        if (!assigned) return new(false, $"A {role} must be assigned to review this draft.");
-        var purpose = type == "workout" ? "workout_plan" : "nutrition_plan";
-        var model = await Model(purpose, ct);
-        if (model is null) return new(false, "No plan model is active.");
-        var run = new AiPlanGeneration { Id = Guid.NewGuid(), ClientId = id, PlanType = type,
-            Status = "pending", ModelName = model.ModelKey, AiModelId = model.Id, RequestedAt = DateTimeOffset.UtcNow };
-        db.AiPlanGenerations.Add(run); await db.SaveChangesAsync(ct);
-        try
-        {
-            if (type == "workout") await GenerateWorkout(id, access.Profile, model, run, ct, context, days);
-            else await GenerateNutrition(id, access.Profile, model, run, ct, context);
-            return new(true, null);
-        }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidDataException or ArgumentException or InvalidOperationException or NullReferenceException)
-        {
-            run.Status = "failed"; run.ErrorMessage = "Generation or validation failed"; run.CompletedAt = DateTimeOffset.UtcNow;
-            await db.SaveChangesAsync(ct);
-            logger.LogWarning(ex, "AI {Type} plan failed for client {ClientId} using model {Model}", type, id, model.ModelKey);
-            return new(false, "The AI draft could not be validated. Please try again.");
-        }
+        if (!await planSchema.IsInstalledAsync(db, ct)) return new(false, "Plan requests are temporarily unavailable. Please try again later.");
+        byte[] version;
+        try { version = Convert.FromBase64String(form.Version); }
+        catch (FormatException) { return new(false, "Invalid request version."); }
+        var result = await planWorkflow.CancelAsync(clientId, form.RequestId, version, ct);
+        return new(result.Success, result.Error);
     }
 
-    private async Task GenerateWorkout(Guid id, ClientProfile profile, AiModel model, AiPlanGeneration run, CancellationToken ct, string? context = null, int days = 7)
-    {
-        var schema = new { type = "object", properties = new {
-            title = new { type = "string" }, notes = new { type = "string" },
-            exercises = new { type = "array", items = new { type = "object", properties = new {
-                day = new { type = "integer" }, name = new { type = "string" }, sets = new { type = "integer" },
-                reps = new { type = "string" }, durationMinutes = new { type = "integer" },
-                instructions = new { type = "string" } },
-                required = new[] { "day", "name", "sets", "reps", "durationMinutes", "instructions" } } } },
-            required = new[] { "title", "notes", "exercises" } };
-        var answer = await ollama.ChatAsync(model.ModelKey, [new("system",
-            "Create a conservative beginner-friendly workout draft for professional coach review. Return JSON only. " +
-            $"Use days 1-{days} and 1-8 exercises. Respect all stated injuries and restricted movements. " +
-            "If safe exercises cannot be determined, return an empty exercises array for specialist follow-up. No diagnosis or high-risk training."),
-            new("user", Context(profile) + "\nClient notes: " + context)], schema, 1100, ct);
-        var data = JsonSerializer.Deserialize<WorkoutDraft>(answer, JsonOptions) ?? throw new InvalidDataException();
-        if (data.Title.Length is < 1 or > 200 || data.Notes.Length > 2000 || data.Exercises.Count is < 1 or > 8 ||
-            data.Exercises.Any(x => x.Day is < 1 or > 7 || x.Name.Length is < 1 or > 160 ||
-                x.Sets is < 0 or > 30 || x.Reps.Length > 50 || x.DurationMinutes is < 0 or > 180 || x.Instructions.Length > 1000) || data.Exercises.Any(x => x.Day > days))
-            throw new InvalidDataException("Workout draft outside supported ranges.");
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var version = (await db.PlanVersions.Where(x => x.ClientId == id && x.PlanType == "workout")
-            .MaxAsync(x => (int?)x.VersionNumber, ct) ?? 0) + 1;
-        var plan = new PlanVersion { Id = Guid.NewGuid(), ClientId = id, PlanType = "workout",
-            VersionNumber = version, Source = "ai", Status = "pending_review",
-            ProfileRevision = profile.ProfileRevision,
-            Title = data.Title.Trim(), Notes = data.Notes.Trim(), CreatedAt = DateTimeOffset.UtcNow };
-        db.PlanVersions.Add(plan);
-        short order = 0;
-        foreach (var x in data.Exercises) db.WorkoutPlanItems.Add(new WorkoutPlanItem { Id = Guid.NewGuid(),
-            PlanVersionId = plan.Id, DayOfWeek = (byte)x.Day, SortOrder = ++order,
-            ExerciseName = x.Name.Trim(), Sets = x.Sets == 0 ? null : (short)x.Sets,
-            Reps = x.Reps.Trim(), DurationMinutes = x.DurationMinutes == 0 ? null : (short)x.DurationMinutes,
-            Instructions = x.Instructions.Trim() });
-        run.PlanVersionId = plan.Id; run.Status = "completed"; run.CompletedAt = DateTimeOffset.UtcNow;
-        await AiPlanReviewNotification.AddAsync(db, plan, DateTimeOffset.UtcNow, ct);
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
-    }
-
-    private async Task GenerateNutrition(Guid id, ClientProfile profile, AiModel model, AiPlanGeneration run, CancellationToken ct, string? context = null)
-    {
-        var schema = new { type = "object", properties = new {
-            title = new { type = "string" }, notes = new { type = "string" },
-            calories = new { type = "integer" }, proteinGrams = new { type = "number" },
-            carbsGrams = new { type = "number" }, fatGrams = new { type = "number" },
-            meals = new { type = "array", items = new { type = "object", properties = new {
-                name = new { type = "string" }, description = new { type = "string" } },
-                required = new[] { "name", "description" } } } },
-            required = new[] { "title", "notes", "calories", "proteinGrams", "carbsGrams", "fatGrams", "meals" } };
-        var answer = await ollama.ChatAsync(model.ModelKey, [new("system",
-            "Create a balanced nutrition draft for professional nutritionist review. Return JSON only. " +
-            "Include 1-6 practical meals. Exclude all stated allergens and avoided foods, including ingredients derived from them. " +
-            "If safe meals cannot be determined, return an empty meals array for specialist follow-up. " +
-            "Avoid extreme calorie restriction and medical claims."),
-            new("user", Context(profile) + "\nClient notes: " + context)], schema, 1100, ct);
-        var data = JsonSerializer.Deserialize<NutritionDraft>(answer, JsonOptions) ?? throw new InvalidDataException();
-        if (data.Title.Length is < 1 or > 200 || data.Notes.Length > 2000 || data.Calories is < 1200 or > 5000 ||
-            data.ProteinGrams is < 0 or > 500 || data.CarbsGrams is < 0 or > 800 || data.FatGrams is < 0 or > 300 ||
-            data.Meals.Count is < 1 or > 6 || data.Meals.Any(x => x.Name.Length is < 1 or > 100 || x.Description.Length > 1000))
-            throw new InvalidDataException("Nutrition draft outside supported ranges.");
-        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var version = (await db.PlanVersions.Where(x => x.ClientId == id && x.PlanType == "nutrition")
-            .MaxAsync(x => (int?)x.VersionNumber, ct) ?? 0) + 1;
-        var plan = new PlanVersion { Id = Guid.NewGuid(), ClientId = id, PlanType = "nutrition",
-            VersionNumber = version, Source = "ai", Status = "pending_review",
-            ProfileRevision = profile.ProfileRevision,
-            Title = data.Title.Trim(), Notes = data.Notes.Trim(), Calories = data.Calories,
-            ProteinGrams = data.ProteinGrams, CarbsGrams = data.CarbsGrams, FatGrams = data.FatGrams,
-            CreatedAt = DateTimeOffset.UtcNow };
-        db.PlanVersions.Add(plan);
-        short order = 0;
-        foreach (var x in data.Meals) db.NutritionPlanMeals.Add(new NutritionPlanMeal { Id = Guid.NewGuid(),
-            PlanVersionId = plan.Id, SortOrder = ++order, MealName = x.Name.Trim(), Description = x.Description.Trim() });
-        run.PlanVersionId = plan.Id; run.Status = "completed"; run.CompletedAt = DateTimeOffset.UtcNow;
-        await AiPlanReviewNotification.AddAsync(db, plan, DateTimeOffset.UtcNow, ct);
-        await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
-    }
-
-    private sealed class WorkoutDraft
-    {
-        public string Title { get; set; } = "";
-        public string Notes { get; set; } = "";
-        public List<WorkoutDraftItem> Exercises { get; set; } = [];
-    }
-    private sealed class WorkoutDraftItem
-    {
-        public int Day { get; set; }
-        public string Name { get; set; } = "";
-        public int Sets { get; set; }
-        public string Reps { get; set; } = "";
-        public int DurationMinutes { get; set; }
-        public string Instructions { get; set; } = "";
-    }
-    private sealed class NutritionDraft
-    {
-        public string Title { get; set; } = "";
-        public string Notes { get; set; } = "";
-        public int Calories { get; set; }
-        public decimal ProteinGrams { get; set; }
-        public decimal CarbsGrams { get; set; }
-        public decimal FatGrams { get; set; }
-        public List<NutritionDraftMeal> Meals { get; set; } = [];
-    }
-    private sealed class NutritionDraftMeal
-    {
-        public string Name { get; set; } = "";
-        public string Description { get; set; } = "";
-    }
 }
-
-

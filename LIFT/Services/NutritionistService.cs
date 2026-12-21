@@ -73,7 +73,7 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
         var meals = latest is null ? [] : await db.NutritionPlanMeals.AsNoTracking()
             .Where(x => x.PlanVersionId == latest.Id).OrderBy(x => x.SortOrder).ToListAsync();
         var meal = meals.FirstOrDefault();
-        return new NutritionistClientDetailVm { Client = client, PublishedVersion = published?.VersionNumber, PendingAiPlans = pending,
+        var detail = new NutritionistClientDetailVm { Client = client, PublishedVersion = published?.VersionNumber, PendingAiPlans = pending,
             FoodAllergyStatus = profile.FoodAllergyStatus, FoodAllergies = profile.FoodAllergies,
             AvoidedFoods = profile.AvoidedFoods, DietaryPreferences = profile.DietaryPreferences,
             Form = new NutritionPlanForm { ClientId = clientId, Title = latest?.Title ?? "Nutrition plan",
@@ -82,10 +82,19 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
                 FatGrams = latest?.FatGrams ?? 0, MealName = meal?.MealName, MealDescription = meal?.Description,
                 MealsText = string.Join("\n", meals.Select(x => x.MealName +
                     (string.IsNullOrWhiteSpace(x.Description) ? "" : ": " + x.Description))) } };
+        var versions = await PlanReviewService.VersionsAsync(db, clientId);
+        foreach (var pendingPlan in detail.PendingAiPlans.ToArray())
+        {
+            pendingPlan.ReviewVersion = versions.GetValueOrDefault(pendingPlan.Id);
+            if (pendingPlan.ReviewVersion is null && await PlanWorkflowSchema.IsManagedPlanAsync(db, pendingPlan.Id))
+                detail.PendingAiPlans.Remove(pendingPlan);
+        }
+        return detail;
     }
 
     public async Task<bool> SavePlanAsync(Guid specialistId, NutritionPlanForm form)
     {
+        if (form.Publish && await db.Database.SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID('dbo.PlanRequests','U') IS NULL THEN 0 ELSE 1 END AS [Value]").SingleAsync() == 0) return false;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var assigned = await db.SpecialistAssignments.AnyAsync(x => x.SpecialistId == specialistId &&
             x.ClientId == form.ClientId && x.SpecialistRole == "nutritionist" && x.Status == "active" &&
@@ -98,11 +107,11 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
             VersionNumber = lastVersion + 1, CreatedBy = specialistId,
             ProfileRevision = await db.ClientProfiles.Where(x => x.UserId == form.ClientId)
                 .Select(x => x.ProfileRevision).SingleAsync(),
-            ReviewedBy = form.Publish ? specialistId : null,
-            Status = form.Publish ? "approved" : "draft", Title = form.Title.Trim(),
+            ReviewedBy = null,
+            Status = form.Publish ? "pending_review" : "draft", Title = form.Title.Trim(),
             Notes = form.Notes?.Trim(), Calories = form.Calories, ProteinGrams = form.ProteinGrams,
             CarbsGrams = form.CarbsGrams, FatGrams = form.FatGrams, CreatedAt = now,
-            ApprovedAt = form.Publish ? now : null, PublishedAt = form.Publish ? now : null };
+            ApprovedAt = null, PublishedAt = null };
         db.PlanVersions.Add(plan);
         var lines = (form.MealsText ?? "").Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         if (lines.Length > 0)
@@ -117,10 +126,8 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
         else if (!string.IsNullOrWhiteSpace(form.MealName)) db.NutritionPlanMeals.Add(new NutritionPlanMeal
         { Id = Guid.NewGuid(), PlanVersionId = plan.Id, SortOrder = 1,
             MealName = form.MealName.Trim(), Description = form.MealDescription?.Trim() });
-        if (form.Publish) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(),
-            UserId = form.ClientId, Type = "nutrition_plan", Title = "Your nutrition plan is ready",
-            Body = "Your nutritionist published an updated nutrition plan.",
-            TargetUrl = "/Client/Nutrition", CreatedAt = now });
+        await db.SaveChangesAsync();
+        if (form.Publish && !await new PlanReviewService(db).AttachManualAsync(plan)) return false;
         await db.SaveChangesAsync();
         await tx.CommitAsync();
         return true;
@@ -128,6 +135,9 @@ public sealed class NutritionistService(LiftDbContext db) : INutritionistService
 
     public async Task<bool> ReviewAiPlanAsync(Guid specialistId, NutritionAiReviewForm form)
     {
+        if (await PlanWorkflowSchema.IsManagedPlanAsync(db, form.PlanId))
+            return await new PlanReviewService(db).DecideAsync(specialistId, "nutrition", form.PlanId, form.Decision, form.Reason ?? "", form.Version ?? "");
+        if (form.Decision is not ("approve" or "reject")) return false;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var plan = await db.PlanVersions.SingleOrDefaultAsync(x => x.Id == form.PlanId &&
             x.PlanType == "nutrition" && (x.Status == "pending_review" || x.Status == "needs_review"));

@@ -54,6 +54,8 @@ public sealed class ClientAiWorkflowState
     public NutritionTargets? Targets { get; set; }
     public List<AiMealDraft> Meals { get; set; } = [];
     public ClientFoodEntry? Food { get; set; }
+    public PlanGenerationInputs? PlanPreparation { get; set; }
+    public string? PlanRequestNotes { get; set; }
 }
 
 public sealed record NutritionTargets(int Calories, decimal Protein, decimal Carbs, decimal Fat, string Source);
@@ -73,7 +75,14 @@ public sealed class ClientAiConfirmForm
     [Required] public Guid DraftId { get; set; }
     public Guid? ConversationId { get; set; }
     public bool Cancel { get; set; }
+    public bool ConfirmProfile { get; set; }
     [Range(0, 300)] public decimal? Protein { get; set; }
     [Range(0, 500)] public decimal? Carbs { get; set; }
     [Range(0, 200)] public decimal? Fat { get; set; }
+}
+
+public sealed class ClientPlanCancelForm
+{
+    [Required] public Guid RequestId { get; set; }
+    [Required] public string Version { get; set; } = "";
 }

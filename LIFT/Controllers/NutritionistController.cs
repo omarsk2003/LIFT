@@ -45,7 +45,7 @@ public sealed class NutritionistController(INutritionistService service, INutrit
             return View("Client", detail);
         }
         if (!await service.SavePlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Publish ? "Plan published for the client." : "Draft saved.";
+        TempData["Success"] = form.Publish ? "New version saved for review; the current client plan is unchanged." : "Draft saved.";
         return RedirectToAction(nameof(Client), new { id = form.ClientId });
     }
 
@@ -53,8 +53,8 @@ public sealed class NutritionistController(INutritionistService service, INutrit
     public async Task<IActionResult> ReviewAiPlan(NutritionAiReviewForm form)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        if (!await service.ReviewAiPlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Decision == "approve" ? "AI plan approved and published." : "AI plan rejected.";
+        if (!await service.ReviewAiPlanAsync(CurrentId, form)) { TempData["Error"] = "The review could not be saved. Reload the client page, check the version and enter a reason when required."; return RedirectToAction(nameof(MyClients)); }
+        TempData["Success"] = form.Decision == "approve" ? "Review saved. The plan requires client acceptance before activation." : "Review decision saved.";
         return RedirectToAction(nameof(MyClients));
     }
 

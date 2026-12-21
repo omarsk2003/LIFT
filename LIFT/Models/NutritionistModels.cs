@@ -57,6 +57,7 @@ public sealed record PendingNutritionPlanVm(Guid Id, int VersionNumber, string? 
     int? Calories, decimal? ProteinGrams, decimal? CarbsGrams, decimal? FatGrams,
     string? Notes, DateTimeOffset CreatedAt, string Status)
 {
+    public string? ReviewVersion { get; set; }
     public List<NutritionMealVm> Meals { get; set; } = [];
 }
 
@@ -64,6 +65,8 @@ public sealed record NutritionMealVm(string Name, string? Description);
 
 public sealed class NutritionAiReviewForm
 {
+    public string? Version { get; set; }
+    [StringLength(1000)] public string? Reason { get; set; }
     [Required] public Guid PlanId { get; set; }
-    [Required, RegularExpression("approve|reject")] public string Decision { get; set; } = "";
+    [Required, RegularExpression("approve|reject|request_information|request_changes|resume_review")] public string Decision { get; set; } = "";
 }

@@ -345,7 +345,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await ai.ConfirmWorkflowAsync(CurrentId, form, cancellationToken);
         TempData[result.Success ? "Success" : "Error"] = result.Success
-            ? form.Cancel ? "Draft cancelled." : "Confirmed. Plan drafts await specialist review." : result.Error;
+            ? form.Cancel ? "Draft cancelled." : "Saved. Check your plan request or food entry status below." : result.Error;
         return RedirectToAction(nameof(AiAssistant), new { conversationId = form.ConversationId });
     }
 
@@ -355,6 +355,15 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (!ModelState.IsValid) return BadRequest(ModelState);
         var result = await ai.AnalyzeAsync(CurrentId, cancellationToken, form.Context);
         TempData[result.Success ? "Success" : "Error"] = result.Success ? "Analysis completed." : result.Error;
+        return RedirectToAction(nameof(AiAssistant));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AiCancelPlanRequest(ClientPlanCancelForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) return BadRequest(ModelState);
+        var result = await ai.CancelPlanRequestAsync(CurrentId, form, cancellationToken);
+        TempData[result.Success ? "Success" : "Error"] = result.Success ? "Plan request cancelled. Your current plan remains unchanged." : result.Error;
         return RedirectToAction(nameof(AiAssistant));
     }
 

@@ -73,6 +73,16 @@ builder.Services.AddHttpClient<IPayPalGateway, PayPalGateway>(client =>
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddScoped<IClientAiService, ClientAiService>();
+// Phase 2 foundations only. Existing controllers/publishers are connected in phases 3–5.
+builder.Services.AddScoped<PlanRequestService>();
+builder.Services.AddScoped<PlanGenerationService>();
+builder.Services.AddScoped<ClientPlanAcceptance>();
+builder.Services.AddScoped<PlanWorkflowAccess>();
+builder.Services.AddScoped<PlanWorkflowGate>();
+builder.Services.AddScoped<PlanWorkflowService>();
+builder.Services.AddScoped<CurrentPlanReader>();
+builder.Services.AddScoped<PlanWorkflowLegacyImport>();
+builder.Services.AddScoped<PlanWorkflowSchema>();
 builder.Services.AddSingleton<ClientKnowledge>();
 builder.Services.AddScoped<TimedWorkoutService>();
 builder.Services.AddSingleton<IPlanPdfRenderer, PlanPdfRenderer>();
@@ -110,6 +120,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 || path.StartsWith("/Nutrition/", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/Nutritionist/", StringComparison.OrdinalIgnoreCase)
                 || path.StartsWith("/Client/", StringComparison.OrdinalIgnoreCase);
+            protectedPage = protectedPage || path.Equals("/ClientPlans", StringComparison.OrdinalIgnoreCase)
+                || path.StartsWith("/ClientPlans/", StringComparison.OrdinalIgnoreCase);
             if (!protectedPage || (Path.HasExtension(path) && !path.EndsWith(".html", StringComparison.OrdinalIgnoreCase))) return;
             var idText = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value;
             var role = context.Principal?.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value;

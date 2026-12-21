@@ -62,7 +62,7 @@ public sealed class CoachService(LiftDbContext db) : ICoachService
         var pendingIds = pending.Select(x => x.Id).ToArray();
         var pendingItems = await db.WorkoutPlanItems.AsNoTracking().Where(x => pendingIds.Contains(x.PlanVersionId))
             .OrderBy(x => x.SortOrder).ToListAsync();
-        return new CoachClientDetailVm { Client = client, FitnessLevel = profile.FitnessLevel,
+        var detail = new CoachClientDetailVm { Client = client, FitnessLevel = profile.FitnessLevel,
             ActivityLevel = profile.ActivityLevel, TrainingLocation = profile.TrainingLocation,
             SessionMinutes = profile.SessionMinutes, HealthNotes = profile.HealthNotes,
             HealthLimitationsStatus = profile.HealthLimitationsStatus, InjuryDetails = profile.InjuryDetails,
@@ -75,6 +75,14 @@ public sealed class CoachService(LiftDbContext db) : ICoachService
                 p.Notes, p.CreatedAt, pendingItems.Where(i => i.PlanVersionId == p.Id)
                     .Select(i => new CoachExerciseVm(i.DayOfWeek, i.ExerciseName, i.Sets,
                         i.Reps, i.DurationMinutes, i.Instructions)).ToList(), p.Status)).ToList() };
+        var versions = await PlanReviewService.VersionsAsync(db, clientId);
+        foreach (var pendingPlan in detail.PendingAiPlans.ToArray())
+        {
+            pendingPlan.ReviewVersion = versions.GetValueOrDefault(pendingPlan.Id);
+            if (pendingPlan.ReviewVersion is null && await PlanWorkflowSchema.IsManagedPlanAsync(db, pendingPlan.Id))
+                detail.PendingAiPlans.Remove(pendingPlan);
+        }
+        return detail;
     }
 
     private static string FormatItem(WorkoutPlanItem item) => string.Join(" | ",
@@ -83,6 +91,7 @@ public sealed class CoachService(LiftDbContext db) : ICoachService
 
     public async Task<bool> SavePlanAsync(Guid coachId, WorkoutPlanForm form)
     {
+        if (form.Publish && await db.Database.SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID('dbo.PlanRequests','U') IS NULL THEN 0 ELSE 1 END AS [Value]").SingleAsync() == 0) return false;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         if (!await Assigned(coachId, form.ClientId)) return false;
         var version = (await db.PlanVersions.Where(x => x.ClientId == form.ClientId && x.PlanType == "workout")
@@ -92,9 +101,9 @@ public sealed class CoachService(LiftDbContext db) : ICoachService
             Source = "specialist", VersionNumber = version, CreatedBy = coachId,
             ProfileRevision = (await db.ClientProfiles.Where(x => x.UserId == form.ClientId)
                 .Select(x => x.ProfileRevision).SingleAsync()),
-            ReviewedBy = form.Publish ? coachId : null, Status = form.Publish ? "approved" : "draft",
+            ReviewedBy = null, Status = form.Publish ? "pending_review" : "draft",
             Title = form.Title.Trim(), Notes = form.Notes?.Trim(), CreatedAt = now,
-            ApprovedAt = form.Publish ? now : null, PublishedAt = form.Publish ? now : null };
+            ApprovedAt = null, PublishedAt = null };
         db.PlanVersions.Add(plan);
         short order = 0;
         foreach (var line in form.ExercisesText.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
@@ -106,14 +115,17 @@ public sealed class CoachService(LiftDbContext db) : ICoachService
                 DurationMinutes = p[4].Length == 0 ? null : short.Parse(p[4]),
                 Instructions = p[5].Length == 0 ? null : p[5] });
         }
-        if (form.Publish) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(),
-            UserId = form.ClientId, Type = "workout_plan", Title = "Your workout plan is ready",
-            Body = "Your coach published an updated workout plan.", TargetUrl = "/Client/Workout", CreatedAt = now });
+        await db.SaveChangesAsync();
+        if (form.Publish && !await new PlanReviewService(db).AttachManualAsync(plan)) return false;
         await db.SaveChangesAsync(); await tx.CommitAsync(); return true;
     }
 
     public async Task<bool> ReviewAiPlanAsync(Guid coachId, CoachAiReviewForm form)
     {
+        // The new workflow's review/acceptance gates are connected in Phase 4; never publish through the legacy action.
+        if (await PlanWorkflowSchema.IsManagedPlanAsync(db, form.PlanId))
+            return await new PlanReviewService(db).DecideAsync(coachId, "workout", form.PlanId, form.Decision, form.Reason ?? "", form.Version ?? "");
+        if (form.Decision is not ("approve" or "reject")) return false;
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
         var plan = await db.PlanVersions.SingleOrDefaultAsync(x => x.Id == form.PlanId &&
             x.PlanType == "workout" && (x.Status == "pending_review" || x.Status == "needs_review"));

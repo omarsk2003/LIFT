@@ -57,7 +57,7 @@ public sealed class ClientAiPdfExport(LiftDbContext db, IPlanPdfRenderer rendere
         }
         if (content is null)
         {
-            var plans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == clientId && x.Status == "approved" && x.PublishedAt != null &&
+            var plans = await (await CurrentPlanReader.QueryAsync(db, clientId, ct)).Where(x => x.ClientId == clientId && x.Status == "approved" && x.PublishedAt != null &&
                 (requestedType == null || x.PlanType == requestedType)).GroupBy(x => x.PlanType)
                 .Select(g => g.OrderByDescending(x => x.VersionNumber).First()).ToListAsync(ct);
             if (plans.Count > 0)

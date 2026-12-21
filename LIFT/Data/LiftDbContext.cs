@@ -5,6 +5,32 @@ namespace LIFT.Data;
 
 public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbContext(options)
 {
+    public override int SaveChanges(bool acceptAllChangesOnSuccess)
+    {
+        ProtectWorkflowHistory();
+        return base.SaveChanges(acceptAllChangesOnSuccess);
+    }
+
+    public override Task<int> SaveChangesAsync(bool acceptAllChangesOnSuccess, CancellationToken cancellationToken = default)
+    {
+        ProtectWorkflowHistory();
+        return base.SaveChangesAsync(acceptAllChangesOnSuccess, cancellationToken);
+    }
+
+    private void ProtectWorkflowHistory()
+    {
+        if (ChangeTracker.Entries().Any(e => e.State is EntityState.Modified or EntityState.Deleted &&
+                e.Entity is PlanProfileConfirmation or PlanReviewDecision or PlanWorkflowEvent))
+            throw new InvalidOperationException("Workflow confirmations, review decisions and events are immutable; create a new record.");
+    }
+
+    public DbSet<PlanProfileConfirmation> PlanProfileConfirmations => Set<PlanProfileConfirmation>();
+    public DbSet<PlanRequest> PlanRequests => Set<PlanRequest>();
+    public DbSet<PlanRequestComponent> PlanRequestComponents => Set<PlanRequestComponent>();
+    public DbSet<PlanReviewDecision> PlanReviewDecisions => Set<PlanReviewDecision>();
+    public DbSet<PlanActivation> PlanActivations => Set<PlanActivation>();
+    public DbSet<PlanChangeRequest> PlanChangeRequests => Set<PlanChangeRequest>();
+    public DbSet<PlanWorkflowEvent> PlanWorkflowEvents => Set<PlanWorkflowEvent>();
     public DbSet<LiftUser> Users => Set<LiftUser>();
     public DbSet<GoogleLogin> GoogleLogins => Set<GoogleLogin>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
@@ -47,6 +73,7 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        PlanWorkflowModel.Configure(modelBuilder);
         modelBuilder.Entity<GoogleLogin>(entity =>
         {
             entity.ToTable("GoogleLogins", "dbo");

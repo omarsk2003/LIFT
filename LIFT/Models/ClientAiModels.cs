@@ -19,6 +19,7 @@ public sealed class ClientAiVm
     public List<AiPlanGeneration> Generations { get; set; } = [];
     public ClientAiWorkflowState Workflow { get; set; } = new();
     public List<ClientFoodEntry> FoodToday { get; set; } = [];
+    public List<PlanRequest> PlanRequests { get; set; } = [];
 }
 
 public sealed class ClientAiChatForm : IValidatableObject

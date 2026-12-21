@@ -18,7 +18,7 @@ public sealed record CoachExerciseVm(byte Day, string Name, short? Sets, string?
     short? DurationMinutes, string? Instructions);
 
 public sealed record CoachPendingPlanVm(Guid Id, int VersionNumber, string? Title,
-    string? Notes, DateTimeOffset CreatedAt, List<CoachExerciseVm> Exercises, string Status);
+    string? Notes, DateTimeOffset CreatedAt, List<CoachExerciseVm> Exercises, string Status) { public string? ReviewVersion { get; set; } }
 
 public sealed class WorkoutPlanForm : IValidatableObject
 {
@@ -66,8 +66,10 @@ public sealed class CoachClientDetailVm
 
 public sealed class CoachAiReviewForm
 {
+    public string? Version { get; set; }
+    [StringLength(1000)] public string? Reason { get; set; }
     [Required] public Guid PlanId { get; set; }
-    [Required, RegularExpression("approve|reject")] public string Decision { get; set; } = "";
+    [Required, RegularExpression("approve|reject|request_information|request_changes|resume_review")] public string Decision { get; set; } = "";
 }
 
 public sealed class CoachGuidancePageVm

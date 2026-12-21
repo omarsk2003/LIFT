@@ -46,7 +46,7 @@ public static class ClientAiWorkspaceContext
             select new { Sender = sender.FullName, IsMine = m.SenderId == clientId,
                 Body = m.Body.Length > 250 ? m.Body.Substring(0, 250) : m.Body,
                 m.SentAt, Unread = m.SenderId != clientId && (participant.LastReadAt == null || m.SentAt > participant.LastReadAt) }).Take(6).ToListAsync(ct);
-        var plans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == clientId && x.Status == "approved" && x.PublishedAt != null)
+        var plans = await (await CurrentPlanReader.QueryAsync(db, clientId, ct)).Where(x => x.ClientId == clientId && x.Status == "approved" && x.PublishedAt != null)
             .OrderByDescending(x => x.PublishedAt).Take(4)
             .Select(x => new { x.PlanType, x.Title, x.PublishedAt, x.VersionNumber }).ToListAsync(ct);
         return JsonSerializer.Serialize(new { CurrentTimeUtc = now, UpcomingMeetingCount = meetingCount,

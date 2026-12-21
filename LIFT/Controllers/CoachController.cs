@@ -43,7 +43,7 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
             return View("Client", detail);
         }
         if (!await service.SavePlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Publish ? "Workout plan published." : "Workout draft saved.";
+        TempData["Success"] = form.Publish ? "New version saved for review; the current client plan is unchanged." : "Workout draft saved.";
         return RedirectToAction(nameof(Client), new { id = form.ClientId });
     }
 
@@ -51,8 +51,8 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
     public async Task<IActionResult> ReviewAiPlan(CoachAiReviewForm form)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        if (!await service.ReviewAiPlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Decision == "approve" ? "AI workout approved and published." : "AI workout rejected.";
+        if (!await service.ReviewAiPlanAsync(CurrentId, form)) { TempData["Error"] = "The review could not be saved. Reload the client page, check the version and enter a reason when required."; return RedirectToAction(nameof(MyClients)); }
+        TempData["Success"] = form.Decision == "approve" ? "Review saved. The plan requires client acceptance before activation." : "Review decision saved.";
         return RedirectToAction(nameof(MyClients));
     }
 

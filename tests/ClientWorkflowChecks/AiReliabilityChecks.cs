@@ -115,7 +115,7 @@ internal static class AiReliabilityChecks
         using (var request = JsonDocument.Parse(handler.Request!))
             check(request.RootElement.GetProperty("messages")[1].GetProperty("content").GetString()!.Contains("Find nearby gyms"), "location request reaches combined classifier");
         await using var db = new LiftDbContext(new DbContextOptionsBuilder<LiftDbContext>().UseSqlServer("Server=unused;Database=unused;Integrated Security=true;TrustServerCertificate=true").Options);
-        var workflow = new ClientAiWorkflow(db, ollama, null!, TimeProvider.System, NullLogger<ClientAiWorkflow>.Instance);
+        var workflow = new ClientAiWorkflow(db, ollama, null!, TimeProvider.System, NullLogger<ClientAiWorkflow>.Instance, null!);
         var response = await workflow.HandleAsync(Guid.NewGuid(), new(), new(), "What is protein?", CancellationToken.None,
             decision: classified, currentState: new() { UpdatedAt = DateTimeOffset.UtcNow });
         check(response is null && handler.Calls == before + 1, "general workflow reuses routing decision without another model or database call");
@@ -126,7 +126,7 @@ internal static class AiReliabilityChecks
         await using var queryDb = new LiftDbContext(new DbContextOptionsBuilder<LiftDbContext>()
             .UseSqlServer("Server=unused;Database=unused;Integrated Security=true;TrustServerCertificate=true")
             .AddInterceptors(new NoConnection(), commands).Options);
-        var queryWorkflow = new ClientAiWorkflow(queryDb, ollama, new ClientAiWorkflowSchema(new TestEnvironment()), TimeProvider.System, NullLogger<ClientAiWorkflow>.Instance);
+        var queryWorkflow = new ClientAiWorkflow(queryDb, ollama, new ClientAiWorkflowSchema(new TestEnvironment()), TimeProvider.System, NullLogger<ClientAiWorkflow>.Instance, null!);
         foreach (var focus in new[] { "workout", "nutrition", "progress" })
         {
             commands.Sql.Clear();
@@ -180,6 +180,11 @@ internal static class AiReliabilityChecks
         public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command, CommandEventData eventData,
             InterceptionResult<DbDataReader> result, CancellationToken cancellationToken = default)
         {
+            if (command.CommandText.Contains("OBJECT_ID('dbo.PlanActivations'"))
+            {
+                var table = new DataTable(); table.Columns.Add("Value", typeof(int)); table.Rows.Add(0);
+                return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(table.CreateDataReader()));
+            }
             Sql.Add(command.CommandText);
             return ValueTask.FromResult(InterceptionResult<DbDataReader>.SuppressWithResult(new DataTable().CreateDataReader()));
         }
@@ -199,6 +204,7 @@ internal static class AiReliabilityChecks
 
     private sealed class StreamService : IClientAiService
     {
+        public Task<ClientAiResult> CancelPlanRequestAsync(Guid id, ClientPlanCancelForm form, CancellationToken ct) => throw new NotSupportedException();
         public async Task<ClientAiResult> ChatAsync(Guid clientId, ClientAiChatForm form, CancellationToken ct, Func<string, Task>? onDelta = null)
         {
             await onDelta!("مرحبا\n\nevent: complete\n");

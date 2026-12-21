@@ -89,14 +89,14 @@ public sealed class ClientService(LiftDbContext db) : IClientService
             p.FoodAllergies != foodAllergies || p.AvoidedFoods != Clean(form.AvoidedFoods) ||
             p.CookingStyle != Clean(form.CookingStyle) || p.Sport != Clean(form.Sport) ||
             !oldDays.Select(x => x.DayOfWeek).Order().SequenceEqual(days.Order());
-        var trainingChanged = p.Goal != Clean(form.Goal) || p.FitnessLevel != Clean(form.FitnessLevel) ||
+        var trainingChanged = p.BirthDate != form.BirthDate || p.HeightCm != form.HeightCm || p.StartingWeightKg != form.StartingWeightKg || p.Goal != Clean(form.Goal) || p.FitnessLevel != Clean(form.FitnessLevel) ||
             p.ActivityLevel != Clean(form.ActivityLevel) || p.TrainingLocation != Clean(form.TrainingLocation) ||
             p.SessionMinutes != form.SessionMinutes || p.PreferredTrainingTime != Clean(form.PreferredTrainingTime) ||
             p.HealthLimitationsStatus != form.HealthLimitationsStatus || p.InjuryDetails != injuryDetails ||
             p.RestrictedMovements != restrictedMovements ||
             p.HealthInstructions != healthInstructions || p.HealthNotes != Clean(form.HealthNotes) ||
             !oldDays.Select(x => x.DayOfWeek).Order().SequenceEqual(days.Order());
-        var nutritionChanged = p.Goal != Clean(form.Goal) || p.StartingWeightKg != form.StartingWeightKg ||
+        var nutritionChanged = p.BirthDate != form.BirthDate || p.HeightCm != form.HeightCm || p.ActivityLevel != Clean(form.ActivityLevel) || p.Goal != Clean(form.Goal) || p.StartingWeightKg != form.StartingWeightKg ||
             p.FoodHabits != Clean(form.FoodHabits) || p.DietaryPreferences != Clean(form.DietaryPreferences) ||
             p.FoodAllergyStatus != form.FoodAllergyStatus || p.FoodAllergies != foodAllergies ||
             p.AvoidedFoods != Clean(form.AvoidedFoods) || p.CookingStyle != Clean(form.CookingStyle);
@@ -127,7 +127,7 @@ public sealed class ClientService(LiftDbContext db) : IClientService
             var published = await db.PlanVersions.Where(x => x.ClientId == id && x.Status == "approved" &&
                 x.PublishedAt != null && ((trainingChanged && x.PlanType == "workout") ||
                     (nutritionChanged && x.PlanType == "nutrition"))).ToListAsync();
-            foreach (var plan in published) { plan.Status = "needs_review"; plan.PublishedAt = null; }
+            foreach (var plan in published) { if (!await PlanWorkflowSchema.IsManagedPlanAsync(db, plan.Id)) plan.Status = "needs_review"; }
             foreach (var role in published.Select(x => x.PlanType == "workout" ? "coach" : "nutritionist").Distinct())
             {
                 var specialistId = await db.SpecialistAssignments.Where(x => x.ClientId == id &&
@@ -137,6 +137,24 @@ public sealed class ClientService(LiftDbContext db) : IClientService
                     Body = "Review the affected plan before it is shown to the client again.",
                     TargetUrl = role == "coach" ? $"/Coach/Client/{id}" : $"/Nutritionist/Client/{id}",
                     CreatedAt = DateTimeOffset.UtcNow });
+            }
+        }
+        if (trainingChanged || nutritionChanged)
+        {
+            if (await db.Database.SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID('dbo.PlanRequests','U') IS NULL THEN 0 ELSE 1 END AS [Value]").SingleAsync() == 1)
+            {
+                var affected = await db.PlanRequests.Where(x => x.ClientId == id && !x.IsLegacy &&
+                    (x.Status == "active" || x.Status == "ready_for_acceptance" || x.Status == "pending_review" || x.Status == "generating") &&
+                    ((trainingChanged && x.RequiresWorkout) || (nutritionChanged && x.RequiresNutrition))).ToListAsync();
+                foreach (var request in affected)
+                {
+                    var before = request.Status; request.Status = "needs_review"; request.UpdatedAt = DateTimeOffset.UtcNow;
+                    db.PlanWorkflowEvents.Add(new() { Id = Guid.NewGuid(), RequestId = request.Id, ActorId = id, FromStatus = before,
+                        ToStatus = request.Status, OperationKey = "profile:" + p.ProfileRevision, OccurredAt = request.UpdatedAt });
+                    db.Notifications.Add(new() { Id = Guid.NewGuid(), UserId = id, Type = "profile_changed", Title = "Plan review required",
+                        Body = "Relevant profile data changed. The affected recommendations need review; confirm updated data for a replacement.",
+                        TargetUrl = "/Client/AiAssistant#plan-request-" + request.Id, CreatedAt = request.UpdatedAt });
+                }
             }
         }
         await db.SaveChangesAsync(); await tx.CommitAsync();
@@ -152,7 +170,7 @@ public sealed class ClientService(LiftDbContext db) : IClientService
             .Select(x => x.Label!).ToListAsync();
         result.WaterMlToday = waterLabels.Sum(x => int.TryParse(x.AsSpan(7), out var ml) ? ml : 0);
         if (active.Code is null or "free") return result;
-        var reviewPlans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id &&
+        var reviewPlans = await (await CurrentPlanReader.QueryAsync(db, id, default)).Where(x => x.ClientId == id &&
             x.Status == "needs_review").Select(x => new { x.PlanType, x.VersionNumber }).ToListAsync();
         var guidance = await (from note in db.SpecialistGuidanceNotes.AsNoTracking()
             join specialist in db.Users.AsNoTracking() on note.SpecialistId equals specialist.Id
@@ -167,7 +185,7 @@ public sealed class ClientService(LiftDbContext db) : IClientService
             new NutritionGuidanceVm(x.Id, x.ClientId, "", x.Topic, x.Title, x.Body, x.CreatedAt)).ToList();
         result.NutritionGuidance = guidance.Where(x => x.Role == "nutritionist").Select(x =>
             new NutritionGuidanceVm(x.Id, x.ClientId, "", x.Topic, x.Title, x.Body, x.CreatedAt)).ToList();
-        var plans = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id &&
+        var plans = await (await CurrentPlanReader.QueryAsync(db, id, default)).Where(x => x.ClientId == id &&
             x.Status == "approved" && x.PublishedAt != null)
             .OrderByDescending(x => x.VersionNumber).ToListAsync();
         var workout = plans.FirstOrDefault(x => x.PlanType == "workout");
@@ -212,7 +230,7 @@ public sealed class ClientService(LiftDbContext db) : IClientService
         var plan = await ActivePlan(id);
         if (plan.Code is null or "free") return false;
         var planType = kind == "workout" ? "workout" : "nutrition";
-        var latestId = await db.PlanVersions.AsNoTracking().Where(x => x.ClientId == id && x.PlanType == planType &&
+        var latestId = await (await CurrentPlanReader.QueryAsync(db, id, default)).Where(x => x.ClientId == id && x.PlanType == planType &&
             x.Status == "approved" && x.PublishedAt != null).OrderByDescending(x => x.VersionNumber)
             .Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
         if (latestId is null) return false;

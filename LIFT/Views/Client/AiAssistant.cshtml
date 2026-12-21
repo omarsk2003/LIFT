@@ -13,6 +13,29 @@
     <section class="ai-chat" aria-label="AI conversation">
       <div class="ai-chat-heading"><div><p class="ai-kicker">CONVERSATION</p><h2>How can I help?</h2></div>@if (Model.ChatMessagesRemaining.HasValue) { <span class="ai-quota">@Model.ChatMessagesRemaining / @Model.FreeReplyLimit free replies left</span> }</div>
       <div class="ai-thread" id="ai-thread" aria-live="polite">
+        @foreach (var request in Model.PlanRequests) {
+          <section class="ai-workflow-preview" id="plan-request-@request.Id" aria-label="Plan request status">
+            <strong>طلب خطة / Plan request · @request.Period</strong>
+            @if (request.Status == "ready_for_acceptance") { <p><a asp-controller="ClientPlans" asp-action="Preview" asp-route-id="@request.Id" class="ai-button">معاينة الخطة وقبولها / Review and accept plan</a></p> }
+            @if (request.Status == "active") {
+              <form asp-controller="ClientPlans" asp-action="RequestChange" method="post">
+                <input type="hidden" name="id" value="@request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(request.Version)" />
+                <select name="scope"><option value="all">All included domains</option>@if(request.RequiresWorkout){<option value="workout">Workout</option>}@if(request.RequiresNutrition){<option value="nutrition">Nutrition</option>}</select>
+                <textarea name="reason" required maxlength="1000" aria-label="Reason for change"></textarea><button type="submit">طلب تعديل / Request change</button>
+              </form>
+            }
+            <p>@request.Status.Replace('_', ' ') · @(request.RequiresWorkout ? "تمارين / Workout" : "") @(request.RequiresNutrition ? "تغذية / Nutrition" : "")</p>
+            @if (request.Status == "pending_review") { <p>المسودات محفوظة للمختصين؛ لم يتم تفعيل خطة جديدة. / Drafts await specialist review. No new plan has been activated.</p> }
+            @if (request.Status == "generation_failed") { <p>فشل التوليد أو التحقق؛ اطلب خطة جديدة لإعادة المحاولة. / Generation or validation failed; start a new request to retry.</p> }
+            @if (request.Status is "generating" or "pending_review" or "ready_for_acceptance" or "awaiting_information" or "changes_required") {
+              <form asp-action="AiCancelPlanRequest" method="post">
+                <input type="hidden" name="RequestId" value="@request.Id" />
+                <input type="hidden" name="Version" value="@Convert.ToBase64String(request.Version)" />
+                <button type="submit" class="ai-secondary-button">إلغاء الطلب / Cancel request</button>
+              </form>
+            }
+          </section>
+        }
         @if (Model.Messages.Count == 0) { <div class="ai-empty"><span>✳</span><h3>What would you like help with?</h3><p>Ask a question or attach an image, PDF, or text file.</p></div> }
         @foreach (var message in Model.Messages) {
           var photoPlate = message.Role == "assistant" ? LIFT.Services.ClientPhotoMeal.Read(message.DemonstrationTag, message.Body) : null;
@@ -87,7 +110,7 @@
         }
       </div>
       @if (Model.Workflow.DraftId is Guid draftId && Model.Workflow.Preview is string preview) {
-        <section class="ai-workflow-preview" aria-labelledby="ai-preview-title"><h3 id="ai-preview-title">Review before saving / راجع قبل الحفظ</h3>
+        <section class="ai-workflow-preview" aria-labelledby="ai-preview-title"><h3 id="ai-preview-title">@(Model.Workflow.Intent == "plan" ? "Confirm data before generation / أكد البيانات قبل التوليد" : "Review before saving / راجع قبل الحفظ")</h3>
           <p class="ai-preview-text" dir="auto">@preview</p>
           <form asp-action="AiConfirm" method="post">@Html.AntiForgeryToken()
             <input type="hidden" name="DraftId" value="@draftId" /><input type="hidden" name="ConversationId" value="@Model.ConversationId" />
@@ -96,8 +119,12 @@
                 <div class="ai-macro-inputs"><label>Protein (g)<input type="number" name="Protein" min="0" max="300" step="0.1" /></label><label>Carbs (g)<input type="number" name="Carbs" min="0" max="500" step="0.1" /></label><label>Fat (g)<input type="number" name="Fat" min="0" max="200" step="0.1" /></label></div>
               </details>
             }
-            <p>Food entries save to today's record. Plan drafts go to your specialist for review; your approved plan stays active.</p>
-            <div class="ai-composer-actions"><button class="ai-button" type="submit">Confirm / تأكيد</button><button class="ai-secondary-button" type="submit" name="Cancel" value="true">Cancel / إلغاء</button></div>
+            @if (Model.Workflow.Intent == "plan") {
+              <p><a asp-action="Profile">راجع أو عدّل بيانات ملفك / Review or edit profile</a></p>
+              <label><input type="checkbox" name="ConfirmProfile" value="true" required /> أؤكد صحة البيانات المعروضة وأطلب توليد مسودات للمراجعة. / I confirm these data and request draft generation.</label>
+              <p>هذا تأكيد للبيانات وليس قبولاً لخطة نهائية. / This confirms your data, not a final plan.</p>
+            } else { <p>Food entries save to today's record. Your approved plan stays active.</p> }
+            <div class="ai-composer-actions"><button class="ai-button" type="submit">@(Model.Workflow.Intent == "plan" ? "تأكيد البيانات وطلب الخطة / Confirm data and request plan" : "Confirm / تأكيد")</button><button class="ai-secondary-button" type="submit" name="Cancel" value="true" formnovalidate>Cancel / إلغاء</button></div>
           </form>
         </section>
       }

@@ -16,8 +16,15 @@
 @foreach (var plan in Model.PendingAiPlans) { <article id="ai-plan-@plan.Id" tabindex="-1" style="scroll-margin-top:100px"><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>
 @foreach (var item in plan.Exercises) { <p>Day @item.Day: @item.Name · @item.Sets sets · @item.Reps reps · @item.DurationMinutes min · @item.Instructions</p> }
 <form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" />
+<input type="hidden" name="Version" value="@plan.ReviewVersion" />
+<label>Reason / question (required except approval)<textarea name="Reason" maxlength="1000"></textarea></label>
+@if (plan.ReviewVersion is not null) {
+<button type="submit" name="Decision" value="request_information">Request information</button>
+<button type="submit" name="Decision" value="request_changes">Request changes</button>
+<button type="submit" name="Decision" value="resume_review">Resume after client reply in Messages</button>
+}
 @if (plan.Status == "needs_review") { <p>Client information changed. Create and publish an updated plan using the editor below.</p> }
-else { <button type="submit" name="Decision" value="approve">Approve and publish</button> }
+else { <button type="submit" name="Decision" value="approve">@(plan.ReviewVersion is null ? "Approve legacy plan" : "Approve for client acceptance")</button> }
 <button type="submit" name="Decision" value="reject">Reject</button></form></article> }
 </section> }
 <section class="panel"><h2>Workout plan</h2><p>Each line: day (1–7) | exercise | sets | reps | minutes | instructions. Example: 1 | Squat | 3 | 8–10 | | Keep your back straight</p>
@@ -27,5 +34,5 @@ else { <button type="submit" name="Decision" value="approve">Approve and publish
 <label>Title <input name="Title" value="@Model.Form.Title" maxlength="200" required /></label>
 <label>Notes <textarea name="Notes" maxlength="2000">@Model.Form.Notes</textarea></label>
 <label>Exercises <textarea name="ExercisesText" maxlength="12000" rows="10" required>@Model.Form.ExercisesText</textarea></label>
-<button type="submit" name="Publish" value="false">Save draft</button><button type="submit" name="Publish" value="true">Publish plan</button>
+<button type="submit" name="Publish" value="false">Save draft</button><button type="submit" name="Publish" value="true">Save for review</button>
 </form></section>
