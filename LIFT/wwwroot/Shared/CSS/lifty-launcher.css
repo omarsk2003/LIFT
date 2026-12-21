@@ -1,0 +1,48 @@
+/* Lifty launcher: scoped to .lifty-launcher. Reuses the shell's --admin-* tokens, with fallbacks. */
+.lifty-launcher{position:fixed;right:max(24px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));z-index:45;
+  display:flex;flex-direction:row-reverse;align-items:center;gap:10px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.lifty-art{width:64px;height:64px;display:block;overflow:visible;transition:transform .2s ease;
+  filter:drop-shadow(0 3px 5px rgba(20,33,14,.28))}
+/* Keeps the silhouette visible on dark pages. Match this selector to how theme.js marks the theme. */
+[data-theme="dark"] .lifty-art{filter:drop-shadow(0 0 1.5px rgba(200,228,106,.75)) drop-shadow(0 3px 6px rgba(0,0,0,.5))}
+
+.lifty-label{background:var(--admin-accent,#2F6845);color:var(--admin-on-accent,#fff);border:1px solid var(--admin-border,transparent);
+  box-shadow:var(--admin-shadow,0 4px 14px rgba(0,0,0,.2));padding:8px 14px;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;line-height:1.2;white-space:nowrap;
+  opacity:0;transform:translateX(6px);pointer-events:none;transition:opacity .18s ease,transform .18s ease}
+.lifty-launcher:focus-visible{outline:none}
+.lifty-launcher:focus-visible .lifty-art{outline:3px solid var(--admin-accent,#2F6845);outline-offset:4px;border-radius:24px}
+.lifty-launcher:focus-visible .lifty-label{opacity:1;transform:none}
+@media (hover:hover){.lifty-launcher:hover .lifty-label{opacity:1;transform:none}}
+.lifty-launcher:hover .lifty-art,.lifty-launcher:focus-visible .lifty-art{transform:translateY(-3px)}
+
+/* idle: gentle bob + occasional blink */
+.lf-bob{transform-box:view-box;transform-origin:50px 126px;animation:lf-bob 4.2s ease-in-out infinite}
+.lf-eye{transform-box:fill-box;transform-origin:center;animation:lf-blink 6s infinite}
+.lf-tuft{transform-box:view-box;transform-origin:50px 12px}
+.lf-arm-r{transform-box:view-box;transform-origin:78px 74px}
+.lf-eye{filter:drop-shadow(0 0 2px rgba(200,228,106,.9))}
+.lf-pulse{stroke-dasharray:100;animation:lf-pulse 3s ease-in-out infinite}
+/* hover / keyboard focus: wave + leaf sway */
+.lifty-launcher:hover .lf-arm-r,.lifty-launcher:focus-visible .lf-arm-r{animation:lf-wave .9s ease-in-out 2}
+.lifty-launcher:hover .lf-tuft,.lifty-launcher:focus-visible .lf-tuft{animation:lf-sway 1.1s ease-in-out 1}
+@keyframes lf-bob{50%{transform:translateY(-2px) scaleY(1.02)}}
+@keyframes lf-blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+@keyframes lf-wave{50%{transform:rotate(-55deg)}}
+@keyframes lf-pulse{0%{stroke-dashoffset:100}45%,100%{stroke-dashoffset:0}}
+@keyframes lf-sway{30%{transform:rotate(7deg)}65%{transform:rotate(-5deg)}}
+
+@media (max-width:640px){
+  .lifty-launcher{right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom))}
+  .lifty-art{width:56px;height:56px}
+}
+@media (prefers-reduced-motion:reduce){
+  .lifty-launcher *,.lifty-launcher{animation:none!important;transition:none!important}
+}
+
+/* Keep the hidden label outside the clickable footprint. */
+.lifty-label{position:absolute;right:calc(100% + 10px)}
+.lifty-launcher{border:0;padding:0;background:transparent;cursor:pointer;font:inherit}
+.lifty-help[hidden]{display:none}
+.lifty-help{position:fixed;right:16px;bottom:100px;z-index:46;box-sizing:border-box;width:min(380px,calc(100vw - 32px));max-height:calc(100dvh - 125px);overflow:auto;padding:18px;border:1px solid var(--admin-border);border-radius:20px;background:var(--admin-surface,var(--surface));color:var(--admin-ink,var(--text-primary));box-shadow:var(--admin-shadow);font-size:14px}
+.lifty-help header{display:flex;align-items:center;justify-content:space-between;gap:12px}.lifty-help button{cursor:pointer;min-height:36px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-tint,var(--surface));color:var(--admin-ink,var(--text-primary));padding:7px 10px;font:inherit}.lifty-help a{display:inline-block;margin-top:12px;color:var(--admin-accent)}
+.lifty-thread{max-height:260px;overflow:auto;overflow-wrap:anywhere}.lifty-thread p{padding:10px;border-radius:12px;background:var(--admin-raised,var(--surface));white-space:pre-wrap}.lifty-thread .lifty-user{background:var(--admin-tint,var(--brand-soft))}.lifty-suggestions,.lifty-locations{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.lifty-help label{display:block;margin:12px 0 6px}.lifty-help input{box-sizing:border-box;width:100%;padding:10px;border-radius:10px;border:1px solid var(--admin-border);background:var(--admin-raised,var(--surface));color:inherit;font:inherit}.lifty-help [type=submit]{margin-top:8px}.lifty-help :focus-visible{outline:3px solid var(--admin-accent);outline-offset:2px}.lifty-highlight{outline:4px solid var(--admin-accent,var(--brand))!important;outline-offset:5px!important;box-shadow:0 0 0 9px var(--admin-tint,var(--brand-soft))!important}

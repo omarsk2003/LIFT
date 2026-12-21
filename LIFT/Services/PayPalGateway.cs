@@ -32,6 +32,8 @@ public sealed class PayPalGateway(HttpClient http, IConfiguration config) : IPay
     {
         using var request = new HttpRequestMessage(method, path);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", await TokenAsync(ct));
+        // Capture verification requires purchase_units/payments, omitted by minimal responses.
+        request.Headers.TryAddWithoutValidation("Prefer", "return=representation");
         if (requestId is not null) request.Headers.TryAddWithoutValidation("PayPal-Request-Id", requestId);
         if (body is not null) request.Content = JsonContent.Create(body);
         using var response = await http.SendAsync(request, ct);

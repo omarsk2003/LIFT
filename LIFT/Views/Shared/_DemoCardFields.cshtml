@@ -1,0 +1,16 @@
+@* Intentionally unnamed fields: demo details must never be posted or saved. *@
+<fieldset class="demo-card-fields" data-demo-card>
+    <legend class="sr-only">Test card and billing details</legend>
+    <label class="payment-input payment-card-number" for="demo-card-number"><span>Card number</span><input id="demo-card-number" data-card-number inputmode="numeric" autocomplete="off" maxlength="19" placeholder="4242 4242 4242 4242" required aria-describedby="demo-card-help" /><span class="payment-card-brands" aria-hidden="true">VISA · Mastercard</span></label>
+    <p id="demo-card-help" class="payment-field-help">Test card: 4242 4242 4242 4242 · Code: 123 · Future expiry. Do not enter a real card.</p>
+    <div class="payment-input-row">
+        <label class="payment-input" for="demo-card-expiry"><span>Expiration (MM/YY)</span><input id="demo-card-expiry" data-card-expiry inputmode="numeric" autocomplete="off" maxlength="5" placeholder="MM/YY" required /></label>
+        <label class="payment-input" for="demo-card-code"><span>Security code</span><input id="demo-card-code" data-card-code type="password" inputmode="numeric" autocomplete="off" maxlength="3" placeholder="123" required /></label>
+    </div>
+    <h3>Billing address</h3>
+    <label class="payment-input" for="demo-billing-name"><span>Full name (sample)</span><input id="demo-billing-name" autocomplete="off" maxlength="100" placeholder="Alex Example" required /></label>
+    <label class="payment-input" for="demo-billing-country"><span>Country or region</span><select id="demo-billing-country"><option>Jordan</option><option>United Arab Emirates</option><option>Saudi Arabia</option><option>Other</option></select></label>
+    <label class="payment-input" for="demo-billing-address"><span>Address line 1 (sample)</span><input id="demo-billing-address" autocomplete="off" maxlength="150" placeholder="123 Example Street" required /></label>
+    <div class="payment-input-row"><label class="payment-input" for="demo-billing-city"><span>City</span><input id="demo-billing-city" autocomplete="off" maxlength="80" placeholder="Amman" required /></label><label class="payment-input" for="demo-billing-postal"><span>Postal code (optional)</span><input id="demo-billing-postal" autocomplete="off" maxlength="20" placeholder="11118" /></label></div>
+    <p class="payment-field-help">These test details stay on this page. They are never stored or sent to a payment provider.</p>
+</fieldset>

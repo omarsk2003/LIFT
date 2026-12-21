@@ -41,6 +41,7 @@ public sealed class NutritionGuidancePageVm
 {
     public List<NutritionistClientVm> Clients { get; set; } = [];
     public List<NutritionGuidanceVm> Notes { get; set; } = [];
+    public List<NutritionVideoGuide> Videos { get; set; } = [];
 }
 
 public sealed record NutritionThreadVm(Guid Id, Guid? ClientId, string OtherName, string Kind,

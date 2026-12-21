@@ -10,13 +10,15 @@ public sealed class CoachDashboardVm
     public string Name { get; set; } = "";
     public List<CoachClientVm> Clients { get; set; } = [];
     public int PublishedPlans { get; set; }
+    public int UpcomingMeetings { get; set; }
+    public int UnreadMessages { get; set; }
 }
 
 public sealed record CoachExerciseVm(byte Day, string Name, short? Sets, string? Reps,
     short? DurationMinutes, string? Instructions);
 
 public sealed record CoachPendingPlanVm(Guid Id, int VersionNumber, string? Title,
-    string? Notes, DateTimeOffset CreatedAt, List<CoachExerciseVm> Exercises);
+    string? Notes, DateTimeOffset CreatedAt, List<CoachExerciseVm> Exercises, string Status) { public string? ReviewVersion { get; set; } }
 
 public sealed class WorkoutPlanForm : IValidatableObject
 {
@@ -53,6 +55,10 @@ public sealed class CoachClientDetailVm
     public string? TrainingLocation { get; set; }
     public short? SessionMinutes { get; set; }
     public string? HealthNotes { get; set; }
+    public string? HealthLimitationsStatus { get; set; }
+    public string? InjuryDetails { get; set; }
+    public string? RestrictedMovements { get; set; }
+    public string? HealthInstructions { get; set; }
     public WorkoutPlanForm Form { get; set; } = new();
     public int? PublishedVersion { get; set; }
     public List<CoachPendingPlanVm> PendingAiPlans { get; set; } = [];
@@ -60,14 +66,17 @@ public sealed class CoachClientDetailVm
 
 public sealed class CoachAiReviewForm
 {
+    public string? Version { get; set; }
+    [StringLength(1000)] public string? Reason { get; set; }
     [Required] public Guid PlanId { get; set; }
-    [Required, RegularExpression("approve|reject")] public string Decision { get; set; } = "";
+    [Required, RegularExpression("approve|reject|request_information|request_changes|resume_review")] public string Decision { get; set; } = "";
 }
 
 public sealed class CoachGuidancePageVm
 {
     public List<CoachClientVm> Clients { get; set; } = [];
     public List<NutritionGuidanceVm> Notes { get; set; } = [];
+    public List<CoachVideoGuide> Videos { get; set; } = [];
 }
 
 public sealed class CoachMeetingPageVm

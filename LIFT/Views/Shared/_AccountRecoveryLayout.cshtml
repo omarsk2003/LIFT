@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="referrer" content="no-referrer">
+    <title>@ViewData["Title"] | LIFT</title>
+    <link rel="stylesheet" href="/Shared/CSS/google-sign-in.css">
+    <link rel="stylesheet" href="/Shared/CSS/theme.css">
+    <script src="/Shared/JS/theme.js"></script>
+    <style>body{margin:0;padding:16px;background:var(--bg);color:var(--text-primary)}.google-completion{background:var(--surface);color:var(--text-primary);border:1px solid var(--border)}.google-completion a{color:var(--brand)}</style>
+</head>
+<body>
+    <main class="google-completion">
+        <a href="/Account/Login">← Back to sign in</a>
+        <h1>@ViewData["Title"]</h1>
+        @RenderBody()
+    </main>
+</body>
+</html>

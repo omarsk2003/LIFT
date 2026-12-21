@@ -7,3 +7,10 @@
 *.cache
 *.log
 LIFT/appsettings.Development.json
+# Local workflow validation builds, logs and synthetic staging artifacts.
+artifacts/phase2-*/
+artifacts/phase3-*/
+artifacts/phase4-*/
+artifacts/phase5-*/
+artifacts/phase6*/
+artifacts/phase6*.log

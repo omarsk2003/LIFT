@@ -1,7 +1,6 @@
 @model NutritionistProfileVm
 @{ ViewData["Title"] = "Profile"; }
-<h1>My profile</h1>
-<p>@Model.Email · @Model.ActiveClients / @Model.Capacity active clients</p>
+<header class="coach-hero"><p class="eyebrow">COACH ACCOUNT</p><h1>My profile</h1><p>@Model.Email · @Model.ActiveClients / @Model.Capacity active clients</p></header>
 <form asp-action="UpdateProfile" method="post" class="panel">
     @Html.AntiForgeryToken()
     <label>Name <input name="Name" value="@Model.Name" required maxlength="120" /></label>

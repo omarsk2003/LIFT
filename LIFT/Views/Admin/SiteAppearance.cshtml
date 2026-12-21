@@ -16,7 +16,7 @@
     <script src="~/Shared/JS/theme.js"></script>
     <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
     <script src="~/Shared/JS/admin-shell.js" defer></script>
-</head>
+<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell"><partial name="_AdminTopbar" />
 <lift-admin-sidebar></lift-admin-sidebar><main class="admin-page">
@@ -24,8 +24,9 @@
 <section class="active-section"><h2>Public pages</h2><p>You can review the current pages while the backend editor is being moved.</p>
 <p><a asp-controller="Public" asp-action="Landing">Landing</a> · <a asp-controller="Public" asp-action="About">About</a> · <a asp-controller="Public" asp-action="Contact">Contact</a></p></section>
 </main></div>
-</body>
+<partial name="_AdminLiftyLauncher" /></body>
 </html>
+
 
 
 

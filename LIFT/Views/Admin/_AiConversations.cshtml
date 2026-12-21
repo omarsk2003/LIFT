@@ -1,0 +1,5 @@
+@model LIFT.Models.AdminAiVm
+@foreach (var chat in Model.Conversations)
+{
+    <a asp-action="AiAssistant" asp-route-conversationId="@chat.Id" class="ai-conversation-link @(chat.Id == Model.ConversationId ? "active" : "")" aria-current="@(chat.Id == Model.ConversationId ? "page" : null)"><span aria-hidden="true">◯</span><span><strong dir="auto">@chat.Title</strong><small>@chat.UpdatedAt.ToString("dd MMM yyyy · HH:mm 'UTC'")</small></span></a>
+}

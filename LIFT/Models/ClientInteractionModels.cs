@@ -36,6 +36,7 @@ public sealed class ClientSubscriptionVm
 {
     public bool CheckoutConfigured { get; set; }
     public string CurrentPlan { get; set; } = "Free";
+    public string Goal { get; set; } = "";
     public List<ClientPlanVm> Plans { get; set; } = [];
     public List<ClientAssignedSpecialistVm> Assigned { get; set; } = [];
     public List<ClientAvailableSpecialistVm> Available { get; set; } = [];

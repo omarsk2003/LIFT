@@ -28,3 +28,9 @@ public sealed class AdminPromoToggleForm
 {
     [Required] public Guid Id { get; set; }
 }
+
+public sealed class AdminPlanStatusForm
+{
+    [Range(1, int.MaxValue)] public int PlanId { get; set; }
+    public bool IsActive { get; set; }
+}

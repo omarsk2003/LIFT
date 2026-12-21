@@ -3,16 +3,29 @@ using LIFT.Models;
 using LIFT.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Data.SqlClient;
 
 namespace LIFT.Controllers;
 
 [Authorize(Roles = "nutritionist")]
-public sealed class NutritionistController(INutritionistService service, INutritionistWorkspaceService workspace) : Controller
+public sealed class NutritionistController(INutritionistService service, INutritionistWorkspaceService workspace, INutritionVideoService videos) : Controller
 {
     private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     public async Task<IActionResult> Index() => View(await service.GetDashboardAsync(CurrentId));
-    public async Task<IActionResult> MyClients() => View(await service.GetDashboardAsync(CurrentId));
+    public async Task<IActionResult> MyClients(string? search, string? planStatus)
+    {
+        var model = await service.GetDashboardAsync(CurrentId);
+        ViewData["Search"] = search;
+        ViewData["PlanStatus"] = planStatus;
+        if (!string.IsNullOrWhiteSpace(search)) model.Clients = model.Clients.Where(x =>
+            x.Name.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            x.Email.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ||
+            (x.Goal?.Contains(search.Trim(), StringComparison.OrdinalIgnoreCase) ?? false)).ToList();
+        if (planStatus is "approved" or "needs_plan") model.Clients = model.Clients.Where(x =>
+            planStatus == "approved" ? x.PlanStatus == "approved" : x.PlanStatus != "approved").ToList();
+        return View(model);
+    }
 
     [HttpGet]
     public async Task<IActionResult> Client(Guid id)
@@ -32,7 +45,7 @@ public sealed class NutritionistController(INutritionistService service, INutrit
             return View("Client", detail);
         }
         if (!await service.SavePlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Publish ? "Plan published for the client." : "Draft saved.";
+        TempData["Success"] = form.Publish ? "New version saved for review; the current client plan is unchanged." : "Draft saved.";
         return RedirectToAction(nameof(Client), new { id = form.ClientId });
     }
 
@@ -40,8 +53,8 @@ public sealed class NutritionistController(INutritionistService service, INutrit
     public async Task<IActionResult> ReviewAiPlan(NutritionAiReviewForm form)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
-        if (!await service.ReviewAiPlanAsync(CurrentId, form)) return NotFound();
-        TempData["Success"] = form.Decision == "approve" ? "AI plan approved and published." : "AI plan rejected.";
+        if (!await service.ReviewAiPlanAsync(CurrentId, form)) { TempData["Error"] = "The review could not be saved. Reload the client page, check the version and enter a reason when required."; return RedirectToAction(nameof(MyClients)); }
+        TempData["Success"] = form.Decision == "approve" ? "Review saved. The plan requires client acceptance before activation." : "Review decision saved.";
         return RedirectToAction(nameof(MyClients));
     }
 
@@ -58,11 +71,40 @@ public sealed class NutritionistController(INutritionistService service, INutrit
     }
 
     [HttpGet]
-    public async Task<IActionResult> Guidance() => View(new NutritionGuidancePageVm
+    public async Task<IActionResult> Guidance()
     {
-        Clients = (await service.GetDashboardAsync(CurrentId)).Clients,
-        Notes = await workspace.GetGuidanceAsync(CurrentId)
-    });
+        var model = new NutritionGuidancePageVm {
+            Clients = (await service.GetDashboardAsync(CurrentId)).Clients,
+            Notes = await workspace.GetGuidanceAsync(CurrentId)
+        };
+        try { model.Videos = await videos.ForNutritionistAsync(CurrentId); }
+        catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714) { ViewData["VideoUnavailable"] = true; }
+        return View(model);
+    }
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(85_000_000)]
+    public async Task<IActionResult> UploadVideo(NutritionVideoUploadForm form, CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid) { TempData["Error"] = "Complete all video guide fields."; return RedirectToAction(nameof(Guidance)); }
+        string? error;
+        try { error = await videos.SaveAsync(CurrentId, form, cancellationToken); }
+        catch (SqlException exception) when (exception.Number is 208 or 229 or 2627 or 2714)
+        { error = "Video storage is not ready. Apply the nutrition video database script."; }
+        TempData[error is null ? "Success" : "Error"] = error ?? "Preparation video saved.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> DeleteVideo(Guid id, CancellationToken cancellationToken)
+    {
+        if (!await videos.DeleteAsync(CurrentId, id, cancellationToken)) return NotFound();
+        TempData["Success"] = "Preparation video removed.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpGet]
+    public async Task<IActionResult> Video(Guid id, CancellationToken cancellationToken)
+    {
+        var result = await videos.OpenForNutritionistAsync(CurrentId, id, cancellationToken);
+        return result is null ? NotFound() : File(result.Value.Stream, result.Value.ContentType, enableRangeProcessing: true);
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> AddGuidance(NutritionGuidanceForm form)

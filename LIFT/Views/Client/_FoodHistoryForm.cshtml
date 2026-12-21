@@ -1,0 +1,16 @@
+@model ClientFoodHistoryForm
+<form asp-action="SaveFoodHistory" method="post" class="history-form">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="Day" value="@Model.Day.ToString("yyyy-MM-dd")" />
+    <label>Meal and quantities
+        <textarea name="Description" required maxlength="2000" placeholder="Lunch: chicken 120 g, rice 150 g, salad" dir="auto">@Model.Description</textarea>
+    </label>
+    <div class="history-fields">
+        <label>Calories (optional)<input name="Calories" type="number" min="0" max="10000" value="@Model.Calories" /></label>
+        <label>Protein (g)<input name="Protein" type="number" min="0" max="1000" step="0.01" value="@Model.Protein" /></label>
+        <label>Carbs (g)<input name="Carbs" type="number" min="0" max="1000" step="0.01" value="@Model.Carbs" /></label>
+        <label>Fat (g)<input name="Fat" type="number" min="0" max="1000" step="0.01" value="@Model.Fat" /></label>
+    </div>
+    <button type="submit">@(Model.Id.HasValue ? "Save changes" : "Add to food history")</button>
+</form>

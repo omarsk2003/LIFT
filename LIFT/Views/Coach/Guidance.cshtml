@@ -1,7 +1,23 @@
 @model CoachGuidancePageVm
 @{ ViewData["Title"] = "Exercise coaching"; }
-<h1>Exercise coaching</h1>
-<p>Notes for currently assigned clients.</p>
+<header class="coach-hero"><p class="eyebrow">CLIENT GUIDANCE</p><h1>Exercise coaching</h1><p>Notes for currently assigned clients.</p></header>
+@if (ViewData["VideoUnavailable"] is true) { <p class="admin-notice admin-notice-error" role="alert">Video storage is not ready yet. Written guidance is still available.</p> }
+@if (ViewData["VideoUnavailable"] is not true) {
+<section class="panel"><h2>Create a video guide</h2><p>Share a demonstration with every assigned client or one selected client.</p>
+<form asp-action="UploadVideo" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
+<label>Share with<select name="ShareWithAll" id="guide-audience"><option value="true">All assigned clients</option><option value="false">Selected clients</option></select></label>
+<fieldset id="guide-clients" hidden><legend>Choose clients</legend>@foreach (var client in Model.Clients) { <label><input type="checkbox" name="ClientIds" value="@client.ClientId" /> @client.Name</label> }</fieldset>
+<label>Exercise name<input name="Exercise" maxlength="160" required /></label>
+<label>Video file<input name="Video" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.ogv" required /><small>MP4, WebM or Ogg · maximum 80 MB</small></label>
+<label>How to perform it<textarea name="Steps" maxlength="1000" required></textarea></label>
+<label>Coaching cues<textarea name="Cues" maxlength="600" required></textarea></label>
+<label>Common mistakes and safety notes<textarea name="Mistakes" maxlength="600" required></textarea></label>
+<button type="submit">Save video guide</button></form></section>
+<div class="coach-section-heading"><h2>Video library</h2><span>@Model.Videos.Count videos</span></div>
+@if (Model.Videos.Count == 0) { <p class="coach-empty">No video guides yet.</p> }
+<div class="coach-video-grid">@foreach (var guide in Model.Videos) { <article class="coach-video-card">@if (guide.YouTubeUrl is not null) { <iframe title="@guide.Exercise video" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0" src="@guide.YouTubeUrl"></iframe> } else { <video controls playsinline preload="metadata" src="@Url.Action("Video", "Coach", new { id = guide.Id })"></video> }<div><small>@(guide.ShareWithAll ? "ALL ASSIGNED CLIENTS" : "SELECTED CLIENTS")</small><h3>@guide.Exercise</h3><p>@guide.Steps</p><p><strong>Focus:</strong> @guide.Cues</p><p><strong>Avoid:</strong> @guide.Mistakes</p><form asp-action="DeleteVideo" asp-route-id="@guide.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Remove guide</button></form></div></article> }</div>
+}
+<div class="coach-section-heading"><h2>Written guidance</h2></div>
 <form asp-action="AddGuidance" method="post" class="panel">
     @Html.AntiForgeryToken()
     <label>Client <select name="ClientId" required><option value="">Choose client</option>

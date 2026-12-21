@@ -1,0 +1,15 @@
+@model ClientPlanPreview
+@{ Layout = "_ClientLayout"; ViewData["Title"] = "Review your approved plan"; }
+<h1>راجع خطتك المعتمدة / Review your approved plan</h1>
+<p>بانتظار قبولك؛ خطتك الحالية الصالحة تبقى فعّالة حتى القبول. / Your current valid plan remains active until acceptance.</p>
+@foreach (var plan in Model.Plans) {
+<section><h2>@plan.Title · v@(plan.VersionNumber) · @plan.PlanType</h2><p>Source: @plan.Source</p><p>@plan.Notes</p>
+@if (plan.Calories.HasValue) { <p>@plan.Calories kcal · P @plan.ProteinGrams g · C @plan.CarbsGrams g · F @plan.FatGrams g</p> }
+@foreach (var review in Model.Reviews.Where(x => x.PlanVersionId == plan.Id)) { <p>اعتماد المختص / Specialist approval: @Model.ReviewerNames.GetValueOrDefault(review.SpecialistId) · @review.DecidedAt.ToString("u")</p> }
+@foreach (var item in Model.Exercises.Where(x => x.PlanVersionId == plan.Id)) { <p>Day @item.DayOfWeek: @item.ExerciseName · @item.Sets · @item.Reps · @item.DurationMinutes min · @item.Instructions</p> }
+@foreach (var meal in Model.Meals.Where(x => x.PlanVersionId == plan.Id)) { <p><strong>@meal.MealName</strong> @meal.Description</p> }
+</section> }
+<form asp-action="Accept" method="post"><input type="hidden" name="id" value="@Model.Request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Request.Version)" /><button type="submit">قبول وتفعيل / Accept and activate</button></form>
+<form asp-action="RequestChange" method="post"><input type="hidden" name="id" value="@Model.Request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Request.Version)" />
+<label>المجال / Domain<select name="scope"><option value="all">All included domains</option>@if(Model.Request.RequiresWorkout){<option value="workout">Workout</option>}@if(Model.Request.RequiresNutrition){<option value="nutrition">Nutrition</option>}</select></label>
+<label>السبب / Reason<textarea name="reason" required maxlength="1000"></textarea></label><button type="submit">طلب تعديل / Request change</button></form>

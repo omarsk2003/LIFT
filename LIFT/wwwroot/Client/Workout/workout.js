@@ -115,7 +115,7 @@ if (window.LiftClientAccess?.isPremium() !== false) {
           link.href = "https://www.youtube.com/watch?v=" + id;
           link.target = "_blank";
           link.rel = "noopener noreferrer";
-          link.textContent = "Watch on YouTube ↗";
+          link.textContent = "Watch on YouTube";
           video.append(frame, source, link);
         } else {
           const pending = document.createElement("p");

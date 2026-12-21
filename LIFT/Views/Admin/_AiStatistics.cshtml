@@ -1,0 +1,53 @@
+@model LIFT.Models.AdminAiVm
+@using LIFT.Models
+@using System.Globalization
+@{
+    var stats = Model.Statistics!;
+    var focus = Model.StatisticsFocus;
+    var totalPeople = stats.ActiveClients + stats.ActiveCoaches + stats.ActiveNutritionists;
+    var clientShare = totalPeople == 0 ? 0 : stats.ActiveClients * 100m / totalPeople;
+    var coachEnd = totalPeople == 0 ? 0 : (stats.ActiveClients + stats.ActiveCoaches) * 100m / totalPeople;
+}
+<section class="admin-ai-card ai-statistics" aria-labelledby="ai-statistics-title-@Model.TurnId">
+    <h2 id="ai-statistics-title-@Model.TurnId">Platform insights</h2><p>Charts use current database records. Monthly dates are UTC.</p>
+    @if (focus is "all" or "accounts")
+    {
+        <div class="ai-stat-chart-grid">
+            <figure class="ai-stat-chart ai-community-chart"><figcaption><h3>Active accounts</h3><p>Clients, coaches and nutritionists</p></figcaption>
+                <div class="ai-account-donut" style="--client-share:@(clientShare.ToString("0.###", CultureInfo.InvariantCulture))%;--coach-end:@(coachEnd.ToString("0.###", CultureInfo.InvariantCulture))%" role="img" aria-label="@stats.ActiveClients clients, @stats.ActiveCoaches coaches, @stats.ActiveNutritionists nutritionists"><span><strong>@totalPeople</strong><small>Active accounts</small></span></div>
+                <ul class="ai-chart-legend"><li><i></i>Clients<strong>@stats.ActiveClients</strong></li><li><i></i>Coaches<strong>@stats.ActiveCoaches</strong></li><li><i></i>Nutritionists<strong>@stats.ActiveNutritionists</strong></li></ul>
+            </figure>
+            <partial name="_AiBarChart" model='new AdminAiChartVm("Platform activity", "Current active subscriptions and pending review requests", new[] { "Subscriptions", "Applications", "Changes" }, new decimal[] { stats.ActiveSubscriptions, stats.PendingSpecialists, stats.PendingChanges })' />
+        </div>
+    }
+    @if (focus is "all" or "growth")
+    {
+        var labels = stats.MonthlyGrowth.Select(x => new DateTime(x.Year, x.Month, 1).ToString("MMM yy", CultureInfo.InvariantCulture)).ToArray();
+        <partial name="_AiBarChart" model='new AdminAiChartVm("Client registrations", "New clients by month · last 12 months", labels, stats.MonthlyGrowth.Select(x => (decimal)x.NewUsers).ToArray())' />
+        <partial name="_AiBarChart" model='new AdminAiChartVm("Client growth", "Cumulative registered clients at the end of each month", labels, stats.MonthlyGrowth.Select(x => (decimal)x.TotalUsers).ToArray())' />
+    }
+    @if (focus is "all" or "subscriptions")
+    {
+        var labels = stats.PlanDistribution.Select(x => x.Code switch { "free" => "Free", "ai" => "AI", "premium" => "Premium", "ai_coach" => "AI + Coach", "ai_nutritionist" => "AI + Nutrition", _ => x.Name }).ToArray();
+        <partial name="_AiBarChart" model='new AdminAiChartVm("Subscriptions by plan", "Active subscriptions across all currencies", labels, stats.PlanDistribution.Select(x => (decimal)x.Active).ToArray())' />
+        <partial name="_AiBarChart" model='new AdminAiChartVm("Pending subscriptions", "Pending subscriptions by plan", labels, stats.PlanDistribution.Select(x => (decimal)x.Pending).ToArray())' />
+    }
+    @if (focus is "all" or "revenue")
+    {
+        var years = stats.MonthlyRevenue.Select(x => x.Year).Distinct().OrderDescending().ToArray();
+        var currentYear = years.FirstOrDefault();
+        <div class="ai-revenue-controls"><h3>Revenue</h3><label for="ai-revenue-year-@Model.TurnId">Year<select data-ai-year-select id="ai-revenue-year-@Model.TurnId">@foreach (var year in years) { <option value="@year">@year</option> }</select></label><label for="ai-revenue-currency-@Model.TurnId">Display currency<select data-ai-currency-select id="ai-revenue-currency-@Model.TurnId"><option value="USD">USD · US dollar</option><option value="JOD">JOD · Jordanian dinar</option></select></label></div>
+        <p class="ai-form-help">Subscription values treated as paid, including pending paid plans. Same revenue in either currency · 1 USD = 0.709 JOD · fixed reporting rate.</p>
+        @foreach (var year in years)
+        {
+            @foreach (var currency in new[] { "USD", "JOD" })
+            {
+                var months = stats.MonthlyRevenue.Where(x => x.Year == year && x.Currency == currency).OrderBy(x => x.Month).ToArray();
+                <div data-ai-revenue-year="@year" data-ai-revenue-currency="@currency" hidden="@(year != currentYear || currency != "USD")">
+                    <p class="ai-revenue-total"><strong>@months.Sum(x => x.Total).ToString("0.00")</strong> @currency <span>@year total</span></p>
+                    <partial name="_AiBarChart" model='new AdminAiChartVm("Monthly revenue", year + " · same subscription entries converted to " + currency, months.Select(x => new DateTime(x.Year, x.Month, 1).ToString("MMM", CultureInfo.InvariantCulture)).ToArray(), months.Select(x => x.Total).ToArray(), currency)' />
+                </div>
+            }
+        }
+    }
+</section>

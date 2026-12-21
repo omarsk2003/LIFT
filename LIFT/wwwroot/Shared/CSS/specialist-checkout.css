@@ -1,0 +1,63 @@
+.specialist-page .specialist-checkout{--checkout-ink:var(--admin-ink,#183b35);--checkout-muted:var(--admin-muted,#617570);--checkout-surface:var(--admin-surface,#fff);--checkout-border:var(--admin-border,#d8e6e1);--checkout-tint:var(--admin-tint,#e7f4ee);--checkout-accent:var(--admin-accent,#087d65);display:grid!important;grid-template-columns:minmax(0,1fr);gap:32px;align-items:start}
+.specialist-checkout *{box-sizing:border-box}
+.checkout-team{min-width:0}
+.specialist-goal-context{padding:14px 16px;border:1px solid var(--checkout-border);border-radius:12px;background:var(--checkout-tint);color:var(--checkout-muted);font-size:13px;line-height:1.7}
+.specialist-goal-context strong,.specialist-goal-context a{color:var(--checkout-accent)}
+.specialist-recommendation{padding:14px 16px;margin-top:14px;border:1px solid var(--checkout-border);border-radius:12px;background:var(--checkout-tint)}
+.specialist-recommendation>strong{display:block;color:var(--checkout-accent);font-size:12px}
+.specialist-page .specialist-recommendation p{margin:7px 0 0;color:var(--checkout-ink);font-size:12px;line-height:1.7}
+.specialist-page .checkout-step{display:flex;gap:14px;align-items:center;padding:4px 0 20px;border-bottom:1px solid var(--checkout-border)}
+.checkout-step>span{display:grid;place-items:center;width:42px;height:42px;flex:none;background:var(--checkout-accent);color:var(--admin-on-accent,#fff);border-radius:14px;font-size:13px;font-weight:800}
+.specialist-page .checkout-step h2{font-size:22px;margin:0;letter-spacing:-.04em;color:var(--checkout-ink)}
+.specialist-page .checkout-step p{margin:5px 0 0;font-size:13px;color:var(--checkout-muted)}
+.specialist-group-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:26px 0 14px}
+.specialist-page .specialist-group-title{margin:0;color:var(--checkout-ink);font-size:16px;font-weight:750;text-transform:capitalize}
+.specialist-group-heading>span{color:var(--checkout-muted);font-size:12px}
+.specialist-directory{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.specialist-page .specialist-checkout .specialist-profile{display:flex;flex-direction:column;min-width:0;margin:0;padding:22px;border:1px solid var(--checkout-border);border-radius:20px;background:var(--checkout-surface);box-shadow:0 6px 20px #102f2405;transition:border-color .18s,box-shadow .18s}
+.specialist-page .specialist-profile:has(input:checked){border-color:var(--checkout-accent);box-shadow:0 0 0 1px var(--checkout-accent),0 8px 24px #087d650a}
+.specialist-profile-top{display:flex;gap:12px;align-items:center}
+.specialist-profile-avatar{display:grid;place-items:center;flex:none;width:48px;height:48px;border-radius:16px;background:var(--checkout-tint);color:var(--checkout-accent);font-size:20px;font-weight:800}
+.specialist-profile-role{color:var(--checkout-accent);font-size:10px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.specialist-page .specialist-profile h3{margin:4px 0;color:var(--checkout-ink);font-size:17px;line-height:1.3;letter-spacing:-.025em}
+.specialist-page .specialist-profile-top p{margin:0;color:var(--checkout-muted);font-size:12px;line-height:1.6}
+.specialist-profile-meta{display:flex;flex-wrap:wrap;gap:8px;margin:18px 0}
+.specialist-profile-meta>span{display:inline-flex;align-items:center;gap:5px;padding:5px 8px;border-radius:7px;background:var(--admin-raised,#f1f6f3);color:var(--checkout-muted);font-size:10px;font-weight:600}
+.specialist-availability i{width:5px;height:5px;border-radius:50%;background:var(--checkout-accent)}
+.specialist-profile details{margin:0 0 14px;border-top:1px solid var(--checkout-border);padding:13px 0 0}
+.specialist-profile summary{display:flex;align-items:center;justify-content:space-between;gap:12px;color:var(--checkout-accent);font-size:12px;font-weight:700;cursor:pointer;list-style:none}
+.specialist-profile summary::-webkit-details-marker{display:none}
+.specialist-profile details p{color:var(--checkout-muted);font-size:12px;line-height:1.7;margin:12px 0 0}
+.specialist-page .specialist-checkout .specialist-select{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;margin:auto 0 0;padding:12px;border:1px solid var(--checkout-border);border-radius:11px;background:var(--admin-raised,#f5f9f7);color:var(--checkout-ink);font-size:11px;font-weight:700;cursor:pointer;min-height:46px}
+.specialist-page .specialist-select:has(input:checked){background:var(--checkout-tint);border-color:var(--checkout-accent);color:var(--checkout-accent)}
+.specialist-select .select-active{display:none}.specialist-select:has(input:checked) .select-active{display:inline}.specialist-select:has(input:checked) .select-idle{display:none}
+.specialist-page .specialist-checkout input[type=radio]{display:inline-block!important;appearance:auto!important;flex:0 0 17px!important;width:17px!important;height:17px!important;min-height:17px!important;max-width:17px!important;padding:0!important;margin:0!important;accent-color:var(--checkout-accent);box-shadow:none!important;border:0;border-radius:50%}
+.specialist-profile>strong,.specialist-profile .membership-active{font-size:11px;color:var(--checkout-accent);margin:12px 0 0}
+.specialist-page .specialist-checkout .payment-checkout{max-width:none;width:100%;margin:0;padding:28px;background:var(--checkout-surface);color:var(--checkout-ink);border:1px solid var(--checkout-border);border-radius:24px;box-shadow:0 12px 36px #12372c08}
+.specialist-page .specialist-checkout .payment-heading h2{color:var(--checkout-ink)!important;font-size:22px;letter-spacing:-.04em}
+.specialist-checkout .payment-heading .eyebrow{color:var(--checkout-accent);font-size:10px;letter-spacing:.12em}
+.specialist-checkout .payment-test-badge{color:var(--checkout-accent);border-color:var(--checkout-border);background:var(--checkout-tint);font-size:9px}
+.checkout-total{display:flex;justify-content:space-between;gap:16px;align-items:center;padding:22px 0;border-bottom:1px solid var(--checkout-border);margin:4px 0 18px;font-size:13px}
+.checkout-total strong{font-size:26px;letter-spacing:-.04em;text-align:right}.checkout-total small{display:block;color:var(--checkout-muted);font-size:11px;font-weight:500;letter-spacing:0;margin-top:4px}
+.checkout-promo{font-size:12px;margin-bottom:22px}.checkout-promo summary{display:flex;justify-content:space-between;cursor:pointer;color:var(--checkout-accent);font-weight:700}.checkout-promo input{margin-top:8px}
+.specialist-page .specialist-checkout .payment-methods{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.specialist-page .specialist-checkout .payment-methods legend{color:var(--checkout-muted)!important;font-size:12px;margin-bottom:12px}
+.specialist-page .specialist-checkout .payment-methods label{display:flex!important;flex-direction:row;align-items:center;gap:10px;padding:16px!important;border:1px solid var(--checkout-border);border-radius:13px;background:var(--admin-raised,#f6f9f7);margin:0!important}
+.specialist-page .specialist-checkout .payment-methods label:has(input:checked){background:var(--checkout-tint);border-color:var(--checkout-accent);box-shadow:0 0 0 1px var(--checkout-accent)}
+.specialist-page .specialist-checkout .payment-methods b{color:var(--checkout-ink)!important;font-size:13px}.specialist-page .specialist-checkout .payment-methods small{color:var(--checkout-muted);font-size:10px}
+.specialist-page .specialist-checkout .payment-input{background:var(--admin-raised,#f6f9f7);border:1px solid var(--checkout-border);border-radius:12px;padding:12px 14px!important}
+.specialist-page .specialist-checkout .payment-input>span:first-child{color:var(--checkout-muted);font-size:10px;margin-bottom:5px}
+.specialist-page .specialist-checkout .payment-input input,.specialist-page .specialist-checkout .payment-input select{color:var(--checkout-ink)!important;font-size:13px;min-height:26px;margin:0;line-height:1.6}
+.specialist-checkout .payment-input input::placeholder{color:var(--checkout-muted)}.specialist-checkout .payment-input select option{background:var(--checkout-surface);color:var(--checkout-ink)}
+.specialist-checkout .payment-card-brands{position:static;display:block;margin-top:7px;color:var(--checkout-muted);font-size:9px}
+.specialist-page .specialist-checkout .payment-card-number{padding-right:14px!important}
+.specialist-page .specialist-checkout .demo-card-fields h3{color:var(--checkout-ink)!important;font-size:15px;margin-top:24px}
+.specialist-checkout .payment-field-help,.specialist-checkout .payment-footnote{color:var(--checkout-muted);font-size:11px}
+.specialist-checkout [data-method-note]{padding:12px;background:var(--checkout-tint);border-radius:10px;color:var(--checkout-muted);font-size:12px;line-height:1.7}
+.specialist-page .specialist-checkout .payment-continue{background:var(--checkout-accent)!important;color:var(--admin-on-accent,#fff)!important;border-radius:12px;min-height:50px;font-size:13px;margin:16px 0 0}
+.specialist-checkout .payment-result{background:var(--checkout-tint);color:var(--checkout-ink);border-color:var(--checkout-border)}
+.specialist-checkout :is(label,summary,button):focus-within{outline:2px solid var(--checkout-accent);outline-offset:3px}
+@media(min-width:1350px){.specialist-page .specialist-checkout{grid-template-columns:minmax(0,1fr) 430px;gap:28px}.specialist-directory{grid-template-columns:1fr}}
+@media(min-width:1650px){.specialist-directory{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:650px){.specialist-directory{grid-template-columns:1fr}.specialist-page .specialist-checkout .payment-checkout{padding:20px}.specialist-checkout .payment-input-row{grid-template-columns:1fr}.specialist-page .specialist-checkout .payment-methods label{padding:12px!important}.payment-heading{gap:8px}.checkout-total strong{font-size:23px}}
+@media(prefers-reduced-motion:reduce){.specialist-profile{transition:none!important}}

@@ -48,7 +48,7 @@ function renderMeetings(group) {
       link.href = meeting.room ? `../../Shared/MeetingRoom/meeting.html?room=${encodeURIComponent(meeting.room)}` : meeting.link;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "Join meeting ↗";
+      link.textContent = "Join meeting";
       actions.append(link);
     }
     card.append(person, content, actions);

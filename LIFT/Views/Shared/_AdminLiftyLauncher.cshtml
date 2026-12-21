@@ -1,0 +1,24 @@
+@* Lifty launcher: replaces the sparkle link (class client-ai-floating) inside the Client check in _SpecialistLayout.cshtml.
+   Keep your existing href and any subscription/access conditions; only the markup inside the link changes. *@
+<button type="button" aria-label="Open page helper" aria-controls="lifty-help" aria-expanded="false" class="lifty-launcher">
+  <partial name="_LiftyArt" />
+  <span class="lifty-label">Ask Lifty</span>
+</button>
+
+<section id="lifty-help" class="lifty-help" aria-label="Lifty page helper" hidden>
+  <header><strong>Lifty · Admin helper</strong><button type="button" data-lifty-close aria-label="Close helper">×</button></header>
+  <p data-lifty-page></p>
+  <div class="lifty-thread" role="log" aria-live="polite"></div>
+  <div class="lifty-suggestions"></div>
+  <form data-lifty-form action="@Url.Action("PageHelp", "Admin")">
+    @Html.AntiForgeryToken()
+    <label for="lifty-question">What would you like help with?</label>
+    <input id="lifty-question" maxlength="500" required autocomplete="off" />
+    <button type="submit">Ask</button>
+  </form>
+  <a href="@Url.Action("AiAssistant", "Admin")">Open full AI assistant</a>
+</section>
+<script src="~/Shared/JS/admin-lifty-destinations.js" asp-append-version="true" defer></script>
+<script src="~/Shared/JS/lifty-helper.js" asp-append-version="true" defer></script>
+
+

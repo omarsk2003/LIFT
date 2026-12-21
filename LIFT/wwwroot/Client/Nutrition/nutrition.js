@@ -127,7 +127,7 @@ async function renderMealVideos() {
       link.href = "https://www.youtube.com/watch?v=" + exampleId;
       link.target = "_blank";
       link.rel = "noopener noreferrer";
-      link.textContent = "Watch on YouTube ↗";
+      link.textContent = "Watch on YouTube";
       area.append(frame, note, link);
     } else {
       const pending = document.createElement("p");

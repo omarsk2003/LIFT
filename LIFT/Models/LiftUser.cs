@@ -30,8 +30,16 @@ public sealed class ClientProfile
     public decimal? SleepHours { get; set; }
     public string? ScheduleNotes { get; set; }
     public string? HealthNotes { get; set; }
+    public string? HealthLimitationsStatus { get; set; }
+    public string? InjuryDetails { get; set; }
+    public string? RestrictedMovements { get; set; }
+    public string? HealthInstructions { get; set; }
     public string? FoodHabits { get; set; }
     public string? DietaryPreferences { get; set; }
+    public string? FoodAllergyStatus { get; set; }
+    public string? FoodAllergies { get; set; }
+    public string? AvoidedFoods { get; set; }
+    public int ProfileRevision { get; set; }
     public string? CookingStyle { get; set; }
     public string? Sport { get; set; }
     public DateTimeOffset? ProfileCompletedAt { get; set; }

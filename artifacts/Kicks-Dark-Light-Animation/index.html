@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KICKS | تبديل المظهر</title>
+<script src="theme.js"></script>
+<link rel="stylesheet" href="theme-tokens.css">
+<link rel="stylesheet" href="switch.css">
+<style>
+*{box-sizing:border-box}
+body{margin:auto;width:min(90%,880px);background:var(--color-page);color:var(--color-text);font:18px/1.85 Tahoma,Arial,sans-serif}
+header,section{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{padding:24px 0;border-bottom:1px solid var(--color-border)}
+b{background:#b5ff36;color:#101c2c;padding:0 14px;font:italic 900 24px/1.6 Arial;letter-spacing:-1px}
+main{padding:clamp(34px,10vh,110px) 0}
+h1{font-size:clamp(34px,6vw,64px);line-height:1.3;margin:0}
+p{color:var(--color-muted);margin:16px 0 32px}
+article{padding:18px 0;border-top:1px solid var(--color-border)}
+code{display:inline-block;direction:ltr;color:var(--color-link);font-size:16px;min-width:185px}
+@media(max-width:680px){code{display:block}body{font-size:16px}}
+</style>
+</head>
+<body>
+<header><section>جرّب التبديل <div data-theme-control></div></section><b>KICKS</b></header>
+<main>
+<h1>من النهار لليل وبالعكس</h1>
+<p>اضغط على زر الشمس والقمر فوق، وراقب كيف المظهر الجديد بينتشر من وسط الزر لحدّ ما يغطّي الشاشة.</p>
+<article><code>getBoundingClientRect()</code> بنحدّد مكان الزر وبنحسب نقطة المنتصف.</article>
+<article><code>Math.hypot()</code> بنحسب المسافة من هالنقطة لأبعد زاوية بالشاشة.</article>
+<article><code>startViewTransition()</code> المتصفّح بياخد لقطة قبل تغيير المظهر ولقطة بعده.</article>
+<article><code>clip-path: circle()</code> بنكشف اللقطة الجديدة بدائرة بتكبر خلال ٠٫٧ ثانية.</article>
+<p id="note" hidden>التبديل هون فوري لأن تقليل الحركة مفعّل أو المتصفّح ما بدعم التأثير.</p>
+</main>
+<script>
+document.querySelector('#note').hidden = !!document.startViewTransition && !!document.documentElement.animate && !matchMedia('(prefers-reduced-motion: reduce)').matches;
+</script>
+</body></html>

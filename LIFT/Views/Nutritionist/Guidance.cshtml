@@ -1,7 +1,16 @@
 @model NutritionGuidancePageVm
 @{ ViewData["Title"] = "Nutrition guidance"; }
-<h1>Nutrition guidance</h1>
-<p>Notes for currently assigned clients.</p>
+<header class="coach-hero"><p class="eyebrow">CLIENT GUIDANCE</p><h1>Nutrition guidance</h1><p>Notes for currently assigned clients.</p></header>
+@if (ViewData["VideoUnavailable"] is true) { <p class="admin-notice admin-notice-error" role="alert">Preparation video storage is not ready yet. Written guidance is still available.</p> }
+@if (ViewData["VideoUnavailable"] is not true) {
+<section class="panel"><h2>Meal preparation video</h2><p>Upload a preparation guide for an assigned client. A new video for the same meal replaces the old one.</p><form asp-action="UploadVideo" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
+<label>Client<select name="ClientId" required><option value="">Choose client</option>@foreach (var client in Model.Clients) { <option value="@client.ClientId">@client.Name</option> }</select></label>
+<label>Meal name<input name="MealName" maxlength="160" required /></label><label>Video file<input name="Video" type="file" accept="video/mp4,video/webm,video/ogg,.mp4,.webm,.ogg,.ogv" required /><small>MP4, WebM or Ogg · maximum 80 MB</small></label><label>Preparation steps<textarea name="Instructions" maxlength="1000" required></textarea></label><button type="submit">Save preparation video</button></form></section>
+<div class="coach-section-heading"><h2>Meal video library</h2><span>@Model.Videos.Count videos</span></div>
+@if (Model.Videos.Count == 0) { <p class="coach-empty">No preparation videos yet.</p> }
+<div class="coach-video-grid">@foreach (var video in Model.Videos) { <article class="coach-video-card">@if (video.YouTubeUrl is not null) { <iframe title="@video.MealName video" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0" src="@video.YouTubeUrl"></iframe> } else { <video controls playsinline preload="metadata" src="@Url.Action("Video", "Nutritionist", new { id = video.Id })"></video> }<div><small>@(Model.Clients.FirstOrDefault(x => x.ClientId == video.ClientId)?.Name ?? "CLIENT")</small><h3>@video.MealName</h3><p>@video.Instructions</p><form asp-action="DeleteVideo" asp-route-id="@video.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Remove video</button></form></div></article> }</div>
+}
+<div class="coach-section-heading"><h2>Written guidance</h2></div>
 <form asp-action="AddGuidance" method="post" class="panel">
     @Html.AntiForgeryToken()
     <label>Client <select name="ClientId" required><option value="">Choose client</option>

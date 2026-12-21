@@ -1,0 +1,122 @@
+/* KICKS semantic color contract. Layout, typography and motion belong to components.
+   Existing theme/kx/premium/desk aliases resolve to this single palette. */
+:root {
+  color-scheme: light;
+  --theme-native-scheme:light;
+  --color-page:#FAFBFC;
+  --color-section:#F6F8FB;
+  --color-card:#EDF1F5;
+  --color-nested:#E0E6ED;
+  --color-elevated:#FFFFFF;
+  --color-navigation:#F6F8FB;
+  --color-input:#FFFFFF;
+  --color-text:#101C2C;
+  --color-secondary:#3D4C60;
+  --color-muted:#526174;
+  --color-placeholder:#526174;
+  --color-border:#DCE3EB;
+  --color-control-border:#65768A;
+  --color-hover:#D5DEE8;
+  --color-selected:#E4F0D5;
+  --color-selected-text:#254A13;
+  --color-link:#315818;
+  --color-link-hover:#1E3F0D;
+  --color-focus:#235DBA;
+  --color-disabled:#DCE3EB;
+  --color-disabled-text:#526174;
+  --color-accent:#B5FF36;
+  --color-accent-hover:#CEFF82;
+  --color-on-accent:#101C2C;
+  --color-brand-night:#07111F;
+  --color-brand-deep:#142438;
+  --color-on-brand:#F4F7FB;
+  --color-brand-muted:#B0BECE;
+  --color-action:#142438;
+  --color-action-hover:#29445F;
+  --color-on-action:#F4F7FB;
+  --color-success:#22603C;
+  --color-success-bg:#E1F0E5;
+  --color-warning:#74500C;
+  --color-warning-bg:#FFF0CF;
+  --color-danger:#A1263C;
+  --color-danger-bg:#FAE5EA;
+  --color-danger-fill:#A1263C;
+  --color-info:#245A87;
+  --color-info-bg:#E1EDF8;
+  --color-shadow:0 12px 32px #07111F0D;
+  --color-overlay:#07111FB8;
+  --color-skeleton:#D5DEE8;
+  --color-chart-1:#315818;
+  --color-chart-2:#245A87;
+  --color-chart-3:#74500C;
+  --color-chart-grid:#DCE3EB;
+  --color-match-tint:#E4EDDA;
+  --color-match-muted:#435C3C;
+  --color-world-stone:#C8D3DE;
+  --color-world-paving:#E0E6ED;
+  --color-world-trim:#78889B;
+  --color-world-roof:#EDF1F5;
+  --color-world-navy:#142438;
+  --color-world-metal:#586F83;
+  --color-world-glass:#7491A2;
+  --color-world-plant:#3D6757;
+  --color-world-soil:#52625C;
+}
+html[data-theme=dark] {
+  color-scheme:dark;
+  --theme-native-scheme:dark;
+  --color-page:#0F1926;
+  --color-section:#152233;
+  --color-card:#1C2C3F;
+  --color-nested:#293C51;
+  --color-elevated:#2C4055;
+  --color-navigation:#152233;
+  --color-input:#152233;
+  --color-text:#F4F7FB;
+  --color-secondary:#D2DDE9;
+  --color-muted:#B0BECE;
+  --color-placeholder:#A8B8CB;
+  --color-border:#34475C;
+  --color-control-border:#8196AD;
+  --color-hover:#344A61;
+  --color-selected:#304529;
+  --color-selected-text:#C8F49B;
+  --color-link:#C8F49B;
+  --color-link-hover:#E0FFC1;
+  --color-focus:#B5FF36;
+  --color-disabled:#293C51;
+  --color-disabled-text:#B0BECE;
+  --color-action:#293C51;
+  --color-action-hover:#344A61;
+  --color-success:#A5E5B7;
+  --color-success-bg:#203F37;
+  --color-warning:#F5D28A;
+  --color-warning-bg:#44391F;
+  --color-danger:#FFB5C1;
+  --color-danger-bg:#472A3A;
+  --color-danger-fill:#AA2941;
+  --color-info:#B3D9FF;
+  --color-info-bg:#223E58;
+  --color-shadow:0 16px 40px #00000033;
+  --color-chart-1:#B5FF36;
+  --color-chart-2:#91C9FF;
+  --color-chart-3:#F5D28A;
+  --color-chart-grid:#34475C;
+  --color-match-tint:#253D36;
+  --color-match-muted:#C1D2C7;
+  --color-world-stone:#293C51;
+  --color-world-paving:#152233;
+  --color-world-trim:#4B657F;
+  --color-world-roof:#91A4B9;
+  --color-world-navy:#1C2C3F;
+  --color-world-metal:#6F8DA8;
+  --color-world-glass:#537C9B;
+  --color-world-plant:#244D3F;
+  --color-world-soil:#213D35;
+}
+
+/* Supplied Rattiva reveal: capture the real new UI, without the UA crossfade. */
+html[data-theme-transition]::view-transition{pointer-events:none;}
+html[data-theme-transition]::view-transition-old(root),html[data-theme-transition]::view-transition-new(root){animation:none;mix-blend-mode:normal;}
+html[data-theme-transition]::view-transition-old(root){z-index:0;}
+html[data-theme-transition]::view-transition-new(root){z-index:1;}

@@ -1,0 +1,25 @@
+@model LIFT.Models.AdminAiVm
+<article class="ai-chat-turn" data-ai-turn="@Model.TurnId" data-ai-error="@(Model.Error is not null ? "true" : "false")">
+@if (!string.IsNullOrWhiteSpace(Model.Question)) { <div class="ai-chat-message ai-chat-user"><span>You</span><p dir="auto">@Model.Question</p></div> }
+<div class="ai-chat-message ai-chat-assistant"><span>LIFT assistant</span>
+@if (Model.Error is not null) { <p class="ai-chat-error" role="alert" dir="auto">@Model.Error</p> }
+@if (!string.IsNullOrWhiteSpace(Model.Answer)) { <p class="admin-ai-answer" dir="auto">@Model.Answer</p> }
+@if (Model.Users is not null) { <partial name="_AiUsersTable" model="Model.Users" /> }
+@if (Model.Lookup is not null) { <partial name="_AiPersonReport" model="Model.Lookup" /> }
+@if (Model.Statistics is not null) { <partial name="_AiStatistics" model="Model" /> }
+@if (Model.Draft is { } draft) { <section class="admin-ai-card"><h2>Review before creating</h2><dl><dt>Action</dt><dd>@draft.Action.Replace('_', ' ')</dd>
+@if (draft.FullName is not null) { <dt>Name</dt><dd>@draft.FullName</dd> }
+@if (draft.Email is not null) { <dt>Email</dt><dd>@draft.Email</dd> }
+@if (draft.Specialty is not null) { <dt>Specialty</dt><dd>@draft.Specialty</dd> }
+@if (draft.Code is not null) { <dt>Promo code</dt><dd>@draft.Code</dd><dt>Discount</dt><dd>@draft.DiscountPercent%</dd> }
+@if (draft.Parameters is { ValueKind: System.Text.Json.JsonValueKind.Object } parameters) { foreach (var field in parameters.EnumerateObject().Where(x => !x.Name.Contains("Password", StringComparison.OrdinalIgnoreCase))) { <dt>@field.Name</dt><dd>@field.Value.ToString()</dd> } }
+</dl>@if (draft.Action is "create_coach" or "create_nutritionist") { <p>The specialist account will await admin review.</p> }
+<form asp-action="ConfirmAi" method="post" enctype="multipart/form-data" data-ai-chat-submit>@Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@ViewData["ConversationId"]" /><input type="hidden" name="Token" value="@Model.DraftToken" />
+@if (draft.Action is "create_client" or "create_coach" or "create_nutritionist" or "create_admin" or "change_own_password") { <label for="admin-ai-@Model.TurnId-password">Password (entered privately, never sent to AI)</label><input id="admin-ai-@Model.TurnId-password" name="Password" type="password" minlength="@(draft.Action is "create_admin" or "change_own_password" ? 12 : 8)" autocomplete="new-password" required /> }
+@if (draft.Action == "change_own_password") { <label for="admin-ai-@Model.TurnId-current-password">Current password</label><input id="admin-ai-@Model.TurnId-current-password" name="CurrentPassword" type="password" autocomplete="current-password" required /> }
+@if (draft.Action == "update_profile_photo") { <label for="admin-ai-@Model.TurnId-photo">Profile photo (JPG, PNG, or WebP, up to 2 MB)</label><input id="admin-ai-@Model.TurnId-photo" name="Photo" type="file" accept="image/jpeg,image/png,image/webp" required /> }
+@if (draft.Action is "create_coach" or "create_nutritionist") { <label for="admin-ai-@Model.TurnId-certificate">Specialist certificate (PDF, up to 10 MB)</label><input id="admin-ai-@Model.TurnId-certificate" name="Certificate" type="file" accept="application/pdf,.pdf" required /> }
+<button type="submit">Confirm operation</button></form></section> }
+
+</div></article>
+

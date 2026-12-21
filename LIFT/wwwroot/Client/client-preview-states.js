@@ -13,7 +13,7 @@
   const activity = () => access.getActivity();
   const count = group => Object.values(activity()[group] || {}).filter(Boolean).length;
   const action = (label, href, primary = false) => {
-    const anchor = make("a", primary ? "primary" : "", label + " ↗");
+    const anchor = make("a", primary ? "primary" : "", label + "");
     anchor.href = href;
     return anchor;
   };

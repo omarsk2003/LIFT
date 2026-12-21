@@ -1,0 +1,24 @@
+@model LIFT.Models.AdminAiUsersVm
+<section class="ai-users-result" aria-label="Requested users">
+    <div class="ai-users-heading"><h3>Users</h3><span>@Model.Total total · @Model.Active active</span></div>
+    @if (Model.Rows.Count == 0) { <p>No users match the requested roles.</p> }
+    else
+    {
+        <div class="ai-users-scroll" tabindex="0" aria-label="Users table, scroll horizontally on smaller screens">
+            <table class="ai-users-table"><caption>Names, emails, roles and account statuses · page @Model.Page of @Model.Pages</caption>
+                <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Role</th><th scope="col">Status</th><th scope="col">Joined (UTC)</th></tr></thead>
+                <tbody>@foreach (var user in Model.Rows)
+                {
+                    <tr><th scope="row">@user.Name</th><td>@user.Email</td><td>@(user.Role switch { "client" => "Client", "coach" => "Coach", "nutritionist" => "Nutritionist", "admin" => "Admin", _ => user.Role })</td><td><span class="ai-user-status">@user.Status</span></td><td>@user.JoinedAt.UtcDateTime.ToString("yyyy-MM-dd")</td></tr>
+                }</tbody>
+            </table>
+        </div>
+        @if (Model.Pages > 1)
+        {
+            <nav class="ai-users-pages" aria-label="User table pages"><span>Page @Model.Page of @Model.Pages</span>
+                @if (Model.Page > 1) { <a data-ai-directory-link asp-action="AiUsersPage" asp-route-roles="@string.Join(",", Model.Roles)" asp-route-page="@(Model.Page - 1)">Previous</a> }
+                @if (Model.Page < Model.Pages) { <a data-ai-directory-link asp-action="AiUsersPage" asp-route-roles="@string.Join(",", Model.Roles)" asp-route-page="@(Model.Page + 1)">Next</a> }
+            </nav>
+        }
+    }
+</section>

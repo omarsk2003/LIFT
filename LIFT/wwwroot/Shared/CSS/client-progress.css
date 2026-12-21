@@ -1,0 +1,15 @@
+.progress-add-row{display:flex;align-items:center;flex-wrap:wrap;gap:16px;margin:24px 0}
+.progress-add-row>span{color:var(--admin-muted,#526b65)}
+.specialist-page .progress-dialog{box-sizing:border-box;width:min(620px,calc(100vw - 32px));max-height:calc(100dvh - 48px);padding:24px;border:1px solid var(--admin-border,#d3e3de);border-radius:24px;background:var(--admin-surface,#fff);color:var(--admin-ink,#18342d);overflow:auto;box-shadow:0 24px 80px #082f2940}
+.progress-dialog::backdrop{background:#082f2980;backdrop-filter:blur(4px)}
+.progress-dialog-heading{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:16px}
+.progress-dialog-heading h2{margin:0}
+.progress-dialog-heading button{margin:0}
+.progress-dialog form{display:grid;gap:12px}
+.progress-dialog label{display:block}
+.progress-dialog input,.progress-dialog select,.progress-dialog textarea{box-sizing:border-box;width:100%}
+.progress-dialog p{font-size:.9rem;margin:0 0 8px;color:var(--admin-muted,#526b65)}
+.progress-dialog-actions{display:flex;justify-content:flex-end;gap:12px;margin-top:12px}
+.progress-dialog [hidden],.progress-dialog .validation-summary-valid{display:none}
+.progress-dialog .validation-summary-errors{color:#b42318}
+@media(max-width:600px){.specialist-page .progress-dialog{padding:18px}.progress-dialog-actions{flex-wrap:wrap}.progress-dialog-actions button{flex:1}}

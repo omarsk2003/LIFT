@@ -1,0 +1,12 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert');
+const controls={};for(const [id,value] of [['revenue-year','2026'],['revenue-month','all'],['revenue-currency','USD']])controls[id]={value,selectedOptions:[{textContent:'December'}],addEventListener(_,fn){this.change=fn},focus(){}};
+const panels=[];for(const year of ['2025','2026'])for(const period of ['all','11','12'])for(const currency of ['USD','JOD'])panels.push({dataset:{revenueYear:year,revenuePeriod:period,revenueCurrency:currency},hidden:true});
+const status={textContent:''},button={addEventListener(_,fn){this.click=fn}};const windowEvents={};
+const doc={getElementById(id){return controls[id]||(id==='revenue-filter-status'?status:null)},addEventListener(event,fn){if(event==="DOMContentLoaded")fn()},querySelector(){return null},querySelectorAll(s){if(s==='[data-revenue-period]')return panels;if(s==='#revenue-year, #revenue-month, #revenue-currency')return Object.values(controls);if(s==='[data-revenue-full-year]')return [button];return []}};
+vm.runInNewContext(fs.readFileSync('LIFT/wwwroot/Shared/JS/admin-shell.js','utf8'),{document:doc,window:{addEventListener:(key,fn)=>windowEvents[key]=fn}});
+let count=0;function check(year,period,currency){controls['revenue-year'].value=year;controls['revenue-month'].value=period;controls['revenue-currency'].value=currency;controls['revenue-currency'].change();let visible=panels.filter(p=>!p.hidden);assert.equal(visible.length,1);assert.equal(visible[0].dataset.revenueCurrency,currency.trim().toUpperCase());count++;}
+check('2026','all','JOD');check('2026','all','USD');check('2026','12','USD');check('2026','12','JOD');check('2025','11','USD');check('2025','all','JOD');check('2026','all',' usd ');
+controls['revenue-month'].value='12';controls['revenue-month'].change();button.click();assert.equal(controls['revenue-month'].value,'all');assert.equal(panels.filter(p=>!p.hidden).length,1);count++;
+controls['revenue-year'].value='1900';controls['revenue-year'].change();assert.match(status.textContent,/Data is unavailable/);count++;
+controls['revenue-year'].value='2026';windowEvents.pageshow();assert.equal(panels.filter(p=>!p.hidden).length,1);count++;
+console.log('PASS: '+count+' revenue filter checks (currency, month, year, empty selection, full-year action, page restoration)');

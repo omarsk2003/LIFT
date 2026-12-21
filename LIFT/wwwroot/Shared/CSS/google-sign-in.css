@@ -1,0 +1,14 @@
+.google-sign-in { width: 100%; margin: 20px 0; }
+.account-main > .google-sign-in { max-width: 430px; }
+.account-main:has(> .google-sign-in) { flex-direction: column; }
+.google-button { display: flex; width: 100%; min-height: 48px; align-items: center; justify-content: center; gap: 12px; padding: 12px 20px; border: 1px solid #747775; border-radius: 6px; background: #fff; color: #1f1f1f; font: 500 14px/1.4 Arial, sans-serif; cursor: pointer; }
+.google-button svg { width: 20px; height: 20px; flex-shrink: 0; }
+.google-button:hover { background: #f2f5fc; }
+.google-button:focus-visible { outline: 3px solid #4285f4; outline-offset: 3px; }
+.google-button:disabled { opacity: .65; cursor: not-allowed; }
+.google-note { margin: 8px 0; color: inherit; font-size: 12px; line-height: 1.5; }
+.google-completion { max-width: 460px; margin: 6vh auto; padding: 28px; color: #192c24; background: #fff; border-radius: 16px; font: 16px/1.6 Arial, sans-serif; }
+.google-completion label { display: block; margin: 18px 0; }
+.google-completion input:not([type=checkbox]) { display: block; width: 100%; box-sizing: border-box; padding: 12px; border: 1px solid #747775; border-radius: 6px; font: inherit; }
+.google-completion .validation-summary-errors { color: #a21616; }
+.google-completion a { color: #245640; }

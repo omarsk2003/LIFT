@@ -1,6 +1,61 @@
 @model ClientPlansVm
 @{ ViewData["Title"] = "Workout"; }
-<h1>Workout plan</h1><p>@Model.PlanName</p>
-@if (Model.WorkoutVersion is null) { <p>No published workout plan is available for your current subscription.</p> }
-else { <p>@Model.WorkoutTitle · Version @Model.WorkoutVersion</p>
-@foreach (var item in Model.WorkoutItems) { <article><h2>Day @item.Day · @item.Name</h2><p>@item.Sets sets · @item.Reps reps · @item.DurationMinutes min</p><p>@item.Instructions</p></article> } }
+<header class="coach-hero"><p class="eyebrow">TRAINING</p><h1>Workout plan</h1><p>@Model.PlanName · Your coach's published plan and guidance.</p></header>
+@if (Model.CanGenerateTimedWorkout)
+{
+    <section aria-labelledby="timed-workout-heading" id="timed-workout">
+        <h2 id="timed-workout-heading">Workout for the time you have</h2>
+        <form asp-action="GenerateTimedWorkout" asp-fragment="timed-workout" method="post">
+            <label for="timed-minutes">How many minutes do you have?</label>
+            <input id="timed-minutes" name="minutes" type="number" min="@LIFT.Services.TimedWorkoutService.MinimumMinutes"
+                   max="@LIFT.Services.TimedWorkoutService.MaximumMinutes" value="@(Model.TimedWorkoutMinutes > 0 ? Model.TimedWorkoutMinutes : (int?)null)" required />
+            <label for="timed-equipment">Equipment available today</label>
+            <select id="timed-equipment" name="equipment">
+                <option value="bodyweight" selected="@(Model.TimedWorkoutEquipment == "bodyweight")">No equipment</option>
+                <option value="dumbbells" selected="@(Model.TimedWorkoutEquipment == "dumbbells")">Dumbbells</option>
+                <option value="band" selected="@(Model.TimedWorkoutEquipment == "band")">Resistance band</option>
+            </select>
+            <button type="submit">Generate workout</button>
+        </form>
+        @if (!ViewData.ModelState.IsValid)
+        {
+            <div asp-validation-summary="All" role="alert"></div>
+        }
+        @if (Model.TimedWorkout is { } session)
+        {
+            <article>
+                <h3>Today's AI workout · about @session.TotalMinutes min</h3>
+                <p>@session.WarmupMinutes min of easy movement to warm up. Each exercise block includes short pauses as needed.</p>
+                <ol>
+                    @foreach (var step in session.Steps)
+                    {
+                        <li>@step.Name · @step.Minutes min</li>
+                    }
+                </ol>
+                @if (session.Steps.Length > 1)
+                {
+                    <p>Rest @session.RestMinutes min between exercises.</p>
+                }
+                <details open="@(!ViewData.ModelState.IsValid)">
+                    <summary>Start workout</summary>
+                    <form asp-action="SaveTimedWorkout" asp-fragment="timed-workout" method="post">
+                        <input type="hidden" name="token" value="@Model.TimedWorkoutToken" />
+                        <fieldset>
+                            <legend>Mark the exercises you finished</legend>
+                            @for (var i = 0; i < session.Steps.Length; i++)
+                            {
+                                <label><input type="checkbox" name="completed" value="@i" /> @session.Steps[i].Name</label>
+                            }
+                        </fieldset>
+                        <button type="submit">Save progress</button>
+                    </form>
+                </details>
+            </article>
+        }
+    </section>
+}
+@if (Model.WorkoutNeedsReview) { <p>Your profile changed. Your coach is reviewing an updated workout plan.</p> }
+@if (Model.WorkoutVersion is null && !Model.WorkoutNeedsReview) { <p>No published workout plan is available for your current subscription.</p> }
+@if (Model.WorkoutVersion is not null) { <p>@Model.WorkoutTitle · Version @Model.WorkoutVersion</p>
+@foreach (var item in Model.WorkoutItems) { <article><h2>Day @item.Day · @item.Name</h2><p>@item.Sets sets · @item.Reps reps · @item.DurationMinutes min</p><p>@item.Instructions</p>@{ var videoId = PlanVideoCatalog.Find(item.Name); } @if (videoId is not null) { <iframe title="@(item.Name) demonstration" loading="lazy" src="https://www.youtube-nocookie.com/embed/@videoId" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:14px;margin:18px 0"></iframe><a class="client-action-link" href="https://www.youtube.com/watch?v=@videoId" target="_blank" rel="noopener">Watch on YouTube</a> }<form asp-action="TogglePlanItem" method="post">@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@item.Id" /><input type="hidden" name="kind" value="workout" /><button type="submit" class="@(item.DoneToday ? "secondary-action" : "")">@(item.DoneToday ? "Mark incomplete" : "Mark complete today")</button></form></article> } }
+@if (Model.CoachGuidance.Count > 0) { <section><h2>Guidance from your coach</h2>@foreach (var note in Model.CoachGuidance) { <article><small>@note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small><h3>@note.Title</h3><p>@note.Body</p></article> }</section> }

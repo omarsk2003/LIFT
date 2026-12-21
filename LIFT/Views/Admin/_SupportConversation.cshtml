@@ -1,0 +1,29 @@
+@model LIFT.Models.AdminSupportVm
+            <section class="conversation-panel" id="support-conversation" data-conversation-id="@Model.Selected?.Id" aria-label="Selected conversation">
+                @if (Model.Selected is null) { <p>Select a conversation.</p> }
+                else
+                {
+                    <header><p class="eyebrow">@Model.Selected.Kind.ToUpperInvariant()</p><h2>@Model.Selected.Subject</h2><p>@Model.Selected.OtherName · @Model.Selected.Status</p></header>
+                    <div class="conversation-content">
+                        @foreach (var message in Model.Messages)
+                        {
+                            <article class="message-bubble"><strong>@message.SenderName</strong><p>@message.Body</p><time>@message.SentAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</time></article>
+                        }
+                    </div>
+                    @if (Model.Selected.Status == "open")
+                    {
+                        <form class="admin-reply-form" asp-controller="Admin" asp-action="Reply" method="post">
+                            @Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id" />
+                            <label for="reply-body">Reply</label><textarea id="reply-body" name="Body" maxlength="4000" required></textarea>
+                            <button type="submit">Send reply</button>
+                        </form>
+                        @if (Model.Selected.Kind == "support")
+                        {
+                        <form class="admin-close-form" asp-controller="Admin" asp-action="CloseSupport" method="post">
+                                @Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id" />
+                                <button type="submit">Close support conversation</button>
+                            </form>
+                        }
+                    }
+                }
+            </section>
