@@ -64,3 +64,28 @@
   form.querySelectorAll('[data-conditional]').forEach(x => x.addEventListener('change', conditional));
   conditional(); show();
 })();
+
+// Workout days: day chips plus an "All days" switch. The switch has no name, so it is never submitted.
+(() => {
+  const days = [...document.querySelectorAll('#profile-wizard [name="TrainingDays"]')];
+  const fieldset = days[0]?.closest('fieldset');
+  if (!fieldset) return;
+  fieldset.classList.add('day-picker');
+  const all = document.createElement('input');
+  all.type = 'checkbox';
+  const label = document.createElement('label');
+  label.className = 'day-picker-all';
+  label.append(all, 'All days');
+  fieldset.querySelector('legend').after(label);
+  const sync = () => {
+    const count = days.filter(day => day.checked).length;
+    all.checked = count === days.length;
+    all.indeterminate = count > 0 && count < days.length;
+  };
+  all.addEventListener('change', () => {
+    days.forEach(day => { day.checked = all.checked; });
+    days[0].dispatchEvent(new Event('change', { bubbles: true }));
+  });
+  days.forEach(day => day.addEventListener('change', sync));
+  sync();
+})();

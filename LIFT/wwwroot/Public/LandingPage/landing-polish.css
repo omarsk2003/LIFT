@@ -57,3 +57,39 @@ lift-navbar .public-login { display:inline-flex;align-items:center;min-height:44
 :root[data-theme="light"] .hero-link{background:var(--brand);color:var(--brand-contrast)}
 :root[data-theme="light"] .hero-link:hover{background:var(--brand-hover)}
 :root[data-theme="dark"] lift-navbar .masthead .logo{color:var(--text-primary)}
+
+/* ---------- Plan cards: a photo for each path, one clear action ---------- */
+.plan-section .followup-heading{margin-bottom:clamp(1.75rem,3vw,3rem)}
+.plan-section .plan-grid{gap:18px}
+.plan-section .plan-grid article{position:relative;overflow:hidden;min-height:0;padding:0 22px 22px;background:var(--section-surface);transition:transform .3s,border-color .3s,box-shadow .3s}
+.plan-section .plan-grid article::before{content:"";display:block;flex:none;aspect-ratio:4/3;margin:0 -22px;background:var(--plan-photo) center 22%/cover no-repeat}
+.plan-section .plan-grid article:nth-child(1){--plan-photo:url(assets/lift-direction-start.jpg)}
+.plan-section .plan-grid article:nth-child(2){--plan-photo:url(assets/lift-coach.jpg)}
+.plan-section .plan-grid article:nth-child(3){--plan-photo:url(assets/lift-nutritionist.jpg)}
+.plan-section .plan-grid article:nth-child(4){--plan-photo:url(assets/lift-progress.jpg);border:2px solid var(--section-accent)}
+.plan-section .plan-grid article>span{position:absolute;top:14px;left:14px;padding:7px 12px;border-radius:999px;background:#0d1712d9;color:#d5f36b;backdrop-filter:blur(8px)}
+.plan-section .plan-grid h3{margin:20px 0 8px;font-size:clamp(1.35rem,1.7vw,1.7rem);line-height:1.2}
+.plan-section .plan-grid p{font-size:.92rem}
+.plan-section .plan-grid ul{list-style:none;margin:16px 0 22px;padding:0;font-size:.85rem}
+.plan-section .plan-grid li{display:flex;gap:10px;margin-bottom:6px;line-height:1.5}
+.plan-section .plan-grid li::before{content:"✓";color:var(--section-accent);font-weight:800}
+.plan-section .plan-grid a{justify-content:space-between;padding:12px 18px;border:1px solid var(--section-accent);border-radius:999px;font-weight:700}
+.plan-section .plan-grid a:hover,.plan-section .plan-grid article:nth-child(4) a{background:var(--section-accent);color:var(--section-bg)}
+.plan-section .plan-grid a:hover span,.plan-section .plan-grid article:nth-child(4) a span{color:inherit}
+
+/* ---------- Stories: portrait on top, quote as the headline ---------- */
+.feedback-section .feedback-grid{gap:18px;align-items:start}
+.feedback-section .feedback-grid details{background:var(--section-surface);transition:transform .3s,border-color .3s,box-shadow .3s}
+.feedback-section .feedback-grid summary{min-height:0;padding:0 22px 22px}
+.feedback-section .feedback-grid summary img{width:calc(100% + 44px);max-width:none;height:auto;aspect-ratio:4/5;margin:0 -22px 18px;border-radius:0;object-position:center top;filter:none}
+.feedback-section .feedback-grid .feedback-meta{display:block;margin:0 0 10px;color:var(--section-accent);font-size:.68rem;font-weight:800;letter-spacing:.12em}
+.feedback-section .feedback-grid summary strong{display:block;margin-bottom:18px;font-size:1.15rem}
+.feedback-section .feedback-grid .feedback-open{align-self:flex-start;margin-top:auto;padding:9px 16px;border:1px solid var(--section-line);border-radius:999px;font-size:.82rem;font-weight:700}
+.feedback-section .feedback-grid details[open] .feedback-open{border-color:var(--section-accent)}
+
+@media(hover:hover) and (prefers-reduced-motion:no-preference){
+  .plan-section .plan-grid article:hover,.feedback-section .feedback-grid details:hover{transform:translateY(-6px);box-shadow:0 22px 48px #0000002e}
+}
+@media(min-width:560px) and (max-width:1100px){
+  .plan-section .plan-grid,.feedback-section .feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

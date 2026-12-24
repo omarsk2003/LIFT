@@ -1,0 +1,19 @@
+@model string
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+@switch (Model)
+{
+    case "clients": <g><circle cx="9" cy="8" r="3" /><path d="M3 20v-2a6 6 0 0 1 12 0v2M17 5a3 3 0 0 1 0 6M17 14a5 5 0 0 1 4 5v1" /></g> break;
+    case "plan": <g><rect x="5" y="4" width="14" height="17" rx="2" /><path d="M9 2.8h6V6H9zM9 12l2 2 4-4" /></g> break;
+    case "attention": <g><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.1" /></g> break;
+    case "calendar": <g><rect x="3" y="5" width="18" height="16" rx="2" /><path d="M3 10h18M8 3v4M16 3v4" /></g> break;
+    case "messages": <g><rect x="3" y="5" width="18" height="14" rx="2" /><path d="m4 7 8 6 8-6" /></g> break;
+    case "workout": <g><path d="M7 7v10M17 7v10M4 9.5v5M20 9.5v5M7 12h10" /></g> break;
+    case "nutrition": <g><path d="M12 8c-2-2.4-7-1.600-7 4 0 4.500 3 9 5.200 9 .8 0 1.100-.5 1.800-.5s1 .5 1.800.5C16 21 19 16.500 19 12c0-5.600-5-6.400-7-4ZM12 8c0-2.500 1-4.200 3-5" /></g> break;
+    case "progress": <g><path d="M3 17l6-6 4 4 8-9M15 6h6v6" /></g> break;
+    case "activity": <g><path d="M3 12h4l3-8 4 16 3-8h4" /></g> break;
+    case "weight": <g><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 7h8v5H8zM12 8v3" /></g> break;
+    case "notifications": <g><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></g> break;
+    case "subscriptions": <g><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3 10h18M7 15h4" /></g> break;
+    default: <g><path d="m12 3 2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200L12 3Z" /></g> break;
+}
+</svg>

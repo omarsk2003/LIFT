@@ -1,0 +1,19 @@
+@model ClientWorkoutHistoryForm
+<form asp-action="SaveWorkoutHistory" method="post" class="history-form">
+    <input type="hidden" name="Id" value="@Model.Id" />
+    <input type="hidden" name="Day" value="@Model.Day.ToString("yyyy-MM-dd")" />
+    <label>Exercise performed<input name="ExerciseName" required maxlength="200" value="@Model.ExerciseName" dir="auto" /></label>
+    <div class="history-fields">
+        <label>Sets<input name="Sets" type="number" min="1" max="100" required value="@Model.Sets" /></label>
+        <label>Reps per set<input name="Reps" type="number" min="1" max="500" required value="@Model.Reps" /></label>
+        <label>Weight type<select name="WeightNote">
+            <option value="bodyweight" selected="@(Model.WeightNote == "bodyweight")">Bodyweight</option>
+            <option value="unspecified" selected="@(Model.WeightNote == "unspecified")">Weight in kg</option>
+            <option value="each" selected="@(Model.WeightNote == "each")">Kg per dumbbell</option>
+            <option value="total" selected="@(Model.WeightNote == "total")">Total kg</option>
+        </select></label>
+        <label>Weight (kg)<input name="WeightKg" type="number" min="0" max="1500" step="0.01" value="@Model.WeightKg" /></label>
+    </div>
+    <small>Leave weight empty for bodyweight. Otherwise enter the weight used. Record different weights or reps as separate entries.</small>
+    <button type="submit">@(Model.Id.HasValue ? "Save workout changes" : "Add to workout history")</button>
+</form>

@@ -17,9 +17,9 @@
     <link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" />
     <link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" />
     <script src="~/Shared/JS/theme.js"></script>
-    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
+    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
     <script src="~/Shared/JS/admin-shell.js" defer></script>
-<script src="~/Shared/JS/admin-messages.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /></head>
+<script src="~/Shared/JS/admin-messages.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell">
     <partial name="_AdminTopbar" />
@@ -47,7 +47,7 @@
         </div>
         <section class="active-section" aria-labelledby="contact-title">
             <h2 id="contact-title">Visitor contact messages</h2>
-            @if (Model.Contacts.Count == 0) { <p>No visitor messages yet.</p> }
+            @if (Model.Contacts.Count == 0) { <p class="admin-empty">No visitor messages yet.</p> }
             <div class="active-list">
                 @foreach (var contact in Model.Contacts)
                 {

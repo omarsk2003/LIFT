@@ -55,3 +55,16 @@ assert(cliqFields.hidden && cliqFields.disabled && cliqIdentifier.value === '');
 const markup = fs.readFileSync('LIFT/Views/Shared/_DemoCardFields.cshtml', 'utf8');
 assert(!/<(?:input|select)\b[^>]*\bname\s*=/i.test(markup), 'Demo controls must not serialize into a payment request');
 console.log('Passed card demo checks: formatting, test-only input, expiry, no network/storage, cleared values, and provider switching.');
+
+// The real PayPal checkout has no local card fields: initialization must still enable submission.
+selected = choices[1];
+const originalQuery = form.querySelector;
+form.querySelector = selector => selector === '[data-demo-card]' ? null : originalQuery(selector);
+vm.runInNewContext(fs.readFileSync('LIFT/wwwroot/Shared/JS/payment-checkout.js', 'utf8'), context);
+assert.equal(button.disabled, false);
+assert(button.textContent.includes('PayPal'));
+assert(!submit(), 'PayPal without demo fields must submit to the server');
+const checkoutMarkup = fs.readFileSync('LIFT/Views/Client/Specialists.cshtml', 'utf8');
+assert(checkoutMarkup.includes('value="paypal"') && !checkoutMarkup.includes('value="card_demo"'));
+assert(!checkoutMarkup.includes('_DemoCardFields'));
+console.log('Passed PayPal checkout checks without local card inputs.');

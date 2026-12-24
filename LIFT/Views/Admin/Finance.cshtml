@@ -1,0 +1,29 @@
+@model AdminFinanceVm
+@{ Layout = null; }
+<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Financial reports | LIFT</title>
+<link rel="stylesheet" href="~/Shared/CSS/theme.css" /><link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" /><script src="~/Shared/JS/theme.js"></script><script src="~/Shared/JS/admin-shell.js" defer></script><link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" /><link rel="stylesheet" href="~/Shared/CSS/billing.css" asp-append-version="true" /><script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
+<link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head><body><div class="admin-shell"><partial name="_AdminTopbar" /><lift-admin-sidebar data-role="admin"></lift-admin-sidebar><main class="admin-page">
+<header class="page-heading"><div><h1>Financial reports <span lang="ar" dir="rtl">التقارير المالية</span></h1><p>Confirmed payments, specialist allocations and the site's share of each subscription.</p></div></header>
+<p class="billing-test">Current checkout uses Sandbox test funds. Site share is the remainder after recorded specialist commissions, before gateway fees, taxes and operating costs. Historical payments without allocations stay unallocated.</p>
+<section class="panel billing-panel"><h2>All-time totals / الإجمالي الكامل</h2>
+<div class="billing-table-wrap"><table><thead><tr><th>Currency</th><th>Confirmed payments</th><th>Total collected</th><th>Specialist shares</th><th>Site share</th><th>Unallocated</th></tr></thead><tbody>
+@foreach (var total in Model.AllTimeTotals) { <tr><td>@total.Currency</td><td>@total.Payments</td><td>@total.Collected.ToString("0.00#")</td><td>@total.SpecialistShares.ToString("0.00#")</td><td>@total.SiteShare.ToString("0.00#")</td><td>@total.Unallocated.ToString("0.00#")</td></tr> }
+</tbody></table></div></section>
+<form asp-action="Finance" method="get" class="billing-actions"><label>Month (UTC)<input type="month" name="month" value="@Model.Month" /></label><button type="submit">Apply filter</button><a asp-action="Finance">All months</a></form>
+<form asp-action="DownloadFinance" method="get" class="billing-actions"><label>Report month / شهر التقرير<input type="month" name="month" value="@(Model.Month ?? LIFT.Services.FinancePeriod.Key(DateTimeOffset.UtcNow))" required /></label><button type="submit">Download monthly PDF / تنزيل التقرير الشهري</button></form>
+@if (Model.Month is not null) {
+<section class="panel billing-panel"><h2>Totals for @Model.Month</h2><div class="billing-table-wrap"><table><thead><tr><th>Currency</th><th>Payments</th><th>Collected</th><th>Specialists</th><th>Site share</th><th>Unallocated</th></tr></thead><tbody>
+@foreach (var total in Model.Totals) { <tr><td>@total.Currency</td><td>@total.Payments</td><td>@total.Collected.ToString("0.00#")</td><td>@total.SpecialistShares.ToString("0.00#")</td><td>@total.SiteShare.ToString("0.00#")</td><td>@total.Unallocated.ToString("0.00#")</td></tr> }
+</tbody></table></div></section>
+}
+<section class="panel billing-panel"><h2>Each subscription payment / تفاصيل كل دفعة اشتراك</h2>
+@if (Model.Entries.Count == 0) { <p>No confirmed payments for this selection.</p> }
+else {
+<div class="billing-table-wrap"><table><thead><tr><th>Paid (UTC)</th><th>Client / plan</th><th>Reference</th><th>Paid</th><th>Specialist shares</th><th>Site share</th></tr></thead><tbody>
+@foreach (var entry in Model.Entries) {
+<tr><td>@entry.PaidAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td><td><strong>@entry.ClientName</strong><br />@entry.PlanName</td><td><small>@(entry.InvoiceNumber ?? entry.PaymentId.ToString())<br />Subscription: @entry.SubscriptionId<br />@entry.Provider</small></td><td>@entry.Amount.ToString("0.00#") @entry.Currency</td><td>@entry.SpecialistShares.ToString("0.00#") @entry.Currency<small class="billing-email-status">@entry.AllocationDetails</small></td><td>@(entry.SiteShare?.ToString("0.00#") ?? "Unallocated") @entry.Currency</td></tr>
+}
+</tbody></table></div>
+}
+<nav class="billing-pages" aria-label="Financial report pages">@if (Model.Page > 1) { <a asp-action="Finance" asp-route-page="@(Model.Page - 1)" asp-route-month="@Model.Month">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasMore) { <a asp-action="Finance" asp-route-page="@(Model.Page + 1)" asp-route-month="@Model.Month">Next</a> }</nav>
+</section></main></div></body></html>

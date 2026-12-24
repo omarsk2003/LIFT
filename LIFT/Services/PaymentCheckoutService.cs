@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 namespace LIFT.Services;
 
 public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gateway, CliqCheckoutService cliq,
-    ILogger<PaymentCheckoutService> logger) : IPaymentCheckoutService
+    ILogger<PaymentCheckoutService> logger, BillingService billing) : IPaymentCheckoutService
 {
     public bool IsConfigured => gateway.IsConfigured || cliq.IsConfigured;
 
@@ -91,6 +91,7 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
 
     public async Task<CheckoutCaptureResult> CompleteAsync(Guid clientId, string orderId, CancellationToken ct)
     {
+        await billing.EnsureAsync(ct);
         if (!gateway.IsConfigured || string.IsNullOrWhiteSpace(orderId)) return new(false, "PayPal is not configured.");
         var payment = await (from p in db.Payments
             join s in db.Subscriptions on p.SubscriptionId equals s.Id
@@ -169,9 +170,39 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
             paymentEvent.ProcessedAt = DateTimeOffset.UtcNow;
             paymentEvent.ErrorCode = available ? null : "specialist_unavailable";
         }
+        await billing.RecordPaymentAsync(payment, subscription, captured.CaptureId, ct);
         await db.SaveChangesAsync(ct); await tx.CommitAsync(ct);
         return available ? new(true, "Payment confirmed and subscription activated.") :
             new(false, "Payment confirmed. Your chosen specialist is unavailable; support will complete your subscription.");
+    }
+
+    public async Task<bool> CancelSubscriptionAsync(Guid clientId, Guid subscriptionId, CancellationToken ct)
+    {
+        await billing.EnsureAsync(ct);
+        await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
+        var subscription = await db.Subscriptions.SingleOrDefaultAsync(x =>
+            x.Id == subscriptionId && x.ClientId == clientId && x.Status == "active", ct);
+        if (subscription is null) return false;
+        if (!await db.SubscriptionPlans.AnyAsync(x => x.Id == subscription.PlanId && x.Code != "free", ct)) return false;
+        var freeId = await db.SubscriptionPlans.Where(x => x.Code == "free").Select(x => x.Id).SingleAsync(ct);
+        var now = DateTimeOffset.UtcNow;
+        var assignments = await db.SpecialistAssignments.Where(x =>
+            x.SubscriptionId == subscription.Id && x.Status == "active").ToListAsync(ct);
+        foreach (var item in assignments) { item.Status = "ended"; item.EndedAt = now; }
+        subscription.Status = "cancelled";
+        subscription.EndsAt = now;
+        await db.SaveChangesAsync(ct);
+        db.Subscriptions.Add(new Subscription { Id = Guid.NewGuid(), ClientId = clientId,
+            PlanId = freeId, PriceAtStart = 0, Currency = "USD", Status = "active", StartsAt = now });
+        db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = clientId,
+            Type = "subscription", Title = "Subscription cancelled",
+            Body = "Your subscription has ended. You are now on the Free plan.",
+            TargetUrl = "/Client/Subscription", CreatedAt = now });
+        var planName = await db.SubscriptionPlans.Where(x => x.Id == subscription.PlanId).Select(x => x.Name).SingleAsync(ct);
+        await billing.QueueCancellationAsync(clientId, planName, ct);
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return true;
     }
 
     public async Task CancelAsync(Guid clientId, string orderId, CancellationToken ct)

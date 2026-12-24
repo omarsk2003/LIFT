@@ -12,8 +12,7 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
 {
     private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true,
         Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
-    public DateOnly Today => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(),
-        TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman")).DateTime);
+    public DateOnly Today => ClientLocalDate.From(clock.GetUtcNow());
 
     public async Task<ClientAiWorkflowState> GetAsync(Guid id, CancellationToken ct)
     {
@@ -36,11 +35,10 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
         var today = Today;
         var entries = await db.ClientFoodEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day == today)
             .OrderBy(x => x.CreatedAt).ToListAsync(ct);
-        var start = new DateTimeOffset(today.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(3));
-        var end = start.AddDays(1);
         var completed = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id && x.ActivityType == "meal" &&
-            x.CompletedAt >= start && x.CompletedAt < end).ToListAsync(ct);
-        entries.AddRange(completed.Select(x => new ClientFoodEntry { Id = x.Id, ClientId = id, Day = today,
+            x.ActivityDate == today).ToListAsync(ct);
+        var ids = entries.Select(x => x.Id).ToHashSet();
+        entries.AddRange(completed.Where(x => !ids.Contains(x.Id)).Select(x => new ClientFoodEntry { Id = x.Id, ClientId = id, Day = today,
             Description = "Marked complete in nutrition plan: " + x.Label, CreatedAt = x.CompletedAt }));
         return entries.OrderBy(x => x.CreatedAt).ToList();
     }
@@ -52,28 +50,85 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
         var next = first.AddMonths(1);
         var entries = await db.ClientFoodEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day >= first && x.Day < next)
             .OrderBy(x => x.CreatedAt).ToListAsync(ct);
-        var start = new DateTimeOffset(first.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(3));
-        var end = new DateTimeOffset(next.ToDateTime(TimeOnly.MinValue), TimeSpan.FromHours(3));
-        var completed = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id && x.ActivityType == "meal" &&
-            x.CompletedAt >= start && x.CompletedAt < end).ToListAsync(ct);
-        var combined = entries.Select(x => new ClientFoodHistoryEntry(x, false)).Concat(completed.Select(x =>
+        var completed = await db.ActivityLogs.AsNoTracking().Where(x => x.ClientId == id &&
+            x.ActivityDate >= first && x.ActivityDate < next).ToListAsync(ct);
+        var entryIds = entries.Select(x => x.Id).ToHashSet();
+        var planIds = completed.Where(x => x.ActivityType == "meal").Select(x => x.Id).ToHashSet();
+        var combined = entries.Select(x => new ClientFoodHistoryEntry(x, planIds.Contains(x.Id))).Concat(completed.Where(x => x.ActivityType == "meal" && !entryIds.Contains(x.Id)).Select(x =>
             new ClientFoodHistoryEntry(new ClientFoodEntry
             {
-                Id = x.Id, ClientId = id, Day = DateOnly.FromDateTime(x.CompletedAt.ToOffset(TimeSpan.FromHours(3)).DateTime),
+                Id = x.Id, ClientId = id, Day = x.ActivityDate,
                 Description = "Marked complete in nutrition plan: " + x.Label, CreatedAt = x.CompletedAt
             }, true))).OrderBy(x => x.Food.CreatedAt).ToArray();
-        return new(day, Today, combined);
+        var workouts = await db.ClientWorkoutEntries.AsNoTracking()
+            .Where(x => x.ClientId == id && x.Day >= first && x.Day < next).OrderBy(x => x.CreatedAt).ToListAsync(ct);
+        var completedWorkouts = completed.Where(x => x.ActivityType == "workout")
+            .OrderBy(x => x.CompletedAt)
+            .Select(x => new ClientWorkoutCompletion(x.ActivityDate,
+                x.Label ?? "Completed workout", x.CompletedAt)).ToArray();
+        return new(day, Today, combined) { Workouts = workouts, WorkoutCompletions = completedWorkouts,
+            Activities = completed.Where(x => x.ActivityType == "other").OrderBy(x => x.CompletedAt).ToArray() };
+    }
+
+    public async Task<List<ClientWorkoutEntry>> WorkoutTodayAsync(Guid id, CancellationToken ct)
+    {
+        await schema.EnsureAsync(db, ct);
+        var day = Today;
+        return await db.ClientWorkoutEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day == day)
+            .OrderBy(x => x.CreatedAt).ToListAsync(ct);
+    }
+
+    public async Task<Guid> RecordWorkoutLogAsync(Guid id, AiConversation? conversation, string prompt,
+        int modelId, ClientWorkoutLog.Extraction report, bool duplicate, CancellationToken ct)
+    {
+        await schema.EnsureAsync(db, ct);
+        var now = clock.GetUtcNow();
+        var day = Today;
+        if (conversation is null)
+        {
+            conversation = new AiConversation { Id = Guid.NewGuid(), ClientId = id,
+                Title = prompt[..Math.Min(prompt.Length, 80)], CreatedAt = now };
+            db.AiConversations.Add(conversation);
+        }
+        var tag = report.Status == "ready" || duplicate ? ClientWorkoutLog.LoggedTag : ClientWorkoutLog.QuestionTag;
+        var reply = report.Question;
+        if (duplicate)
+            reply = "هاي التمارين انحفظت بالسجل قبل شوي، وما رح أسجلها مرة ثانية.";
+        else if (report.Status == "ready")
+        {
+            var entries = report.Exercises.Select(row => ClientWorkoutLog.ToEntry(row, id, day, now)).ToArray();
+            db.ClientWorkoutEntries.AddRange(entries);
+            reply = $"تمام، سجلت أداء التمارين بتاريخ {day:yyyy-MM-dd} في تقويمك.\n\n" +
+                string.Join("\n", entries.Select(x => "- " + ClientWorkoutLog.Describe(x))) +
+                "\n\nبتقدر تراجعها من تقويم الأكل والتمارين.";
+        }
+        db.AiMessages.AddRange(new AiMessage { Id = Guid.NewGuid(), ConversationId = conversation.Id,
+            Role = "user", Body = prompt, CreatedAt = now }, new AiMessage { Id = Guid.NewGuid(),
+            ConversationId = conversation.Id, Role = "assistant", Body = reply, AiModelId = modelId,
+            ModelName = tag, CreatedAt = now.AddMilliseconds(1) });
+        await db.SaveChangesAsync(ct);
+        return conversation.Id;
     }
 
     public async Task<bool> SaveFoodHistoryAsync(Guid id, ClientFoodHistoryForm form, CancellationToken ct)
     {
+        if (!ValidHistoryForm(form, form.Day) || string.IsNullOrWhiteSpace(form.Description)) return false;
         await schema.EnsureAsync(db, ct);
         if (!await db.ClientProfiles.AnyAsync(x => x.UserId == id, ct)) return false;
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         ClientFoodEntry? entry;
         if (form.Id is { } entryId)
         {
             entry = await db.ClientFoodEntries.SingleOrDefaultAsync(x => x.Id == entryId && x.ClientId == id, ct);
-            if (entry is null) return false;
+            var activity = await db.ActivityLogs.SingleOrDefaultAsync(x => x.Id == entryId && x.ClientId == id && x.ActivityType == "meal", ct);
+            if (entry is null)
+            {
+                if (activity is null) return false;
+                // Use the completion ID so the meal remains one record and the plan completion remains checked.
+                entry = new() { Id = entryId, ClientId = id, CreatedAt = activity.CompletedAt };
+                db.ClientFoodEntries.Add(entry);
+            }
+            if (activity is not null) activity.ActivityDate = form.Day;
         }
         else
         {
@@ -87,17 +142,56 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
         entry.Carbs = form.Carbs;
         entry.Fat = form.Fat;
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return true;
     }
 
     public async Task<bool> RemoveFoodHistoryAsync(Guid id, Guid entryId, CancellationToken ct)
     {
         await schema.EnsureAsync(db, ct);
+        await using var transaction = await db.Database.BeginTransactionAsync(ct);
         var entry = await db.ClientFoodEntries.SingleOrDefaultAsync(x => x.ClientId == id && x.Id == entryId, ct);
-        if (entry is null) return false;
-        db.ClientFoodEntries.Remove(entry);
+        var activity = await db.ActivityLogs.SingleOrDefaultAsync(x => x.ClientId == id && x.Id == entryId && x.ActivityType == "meal", ct);
+        if (entry is null && activity is null) return false;
+        if (entry is not null) db.ClientFoodEntries.Remove(entry);
+        if (activity is not null) db.ActivityLogs.Remove(activity);
         await db.SaveChangesAsync(ct);
+        await transaction.CommitAsync(ct);
         return true;
+    }
+
+    private bool ValidHistoryForm(object form, DateOnly day) => day.Year >= 1900 && day <= Today &&
+        System.ComponentModel.DataAnnotations.Validator.TryValidateObject(form, new(form), [], true);
+
+    public async Task<bool> SaveWorkoutHistoryAsync(Guid id, ClientWorkoutHistoryForm form, CancellationToken ct)
+    {
+        if (!ValidHistoryForm(form, form.Day) || string.IsNullOrWhiteSpace(form.ExerciseName) ||
+            (form.WeightNote == "bodyweight" ? form.WeightKg.HasValue : !form.WeightKg.HasValue)) return false;
+        await schema.EnsureAsync(db, ct);
+        if (!await db.ClientProfiles.AnyAsync(x => x.UserId == id, ct)) return false;
+        ClientWorkoutEntry? entry;
+        if (form.Id is { } entryId)
+        {
+            entry = await db.ClientWorkoutEntries.SingleOrDefaultAsync(x => x.Id == entryId && x.ClientId == id, ct);
+            if (entry is null) return false;
+        }
+        else
+        {
+            entry = new() { Id = Guid.NewGuid(), ClientId = id, CreatedAt = clock.GetUtcNow() };
+            db.ClientWorkoutEntries.Add(entry);
+        }
+        entry.Day = form.Day; entry.ExerciseName = form.ExerciseName.Trim();
+        entry.Sets = form.Sets; entry.Reps = form.Reps;
+        entry.WeightKg = form.WeightKg; entry.WeightNote = form.WeightNote;
+        await db.SaveChangesAsync(ct); return true;
+    }
+
+    public async Task<bool> RemoveWorkoutHistoryAsync(Guid id, Guid entryId, CancellationToken ct)
+    {
+        await schema.EnsureAsync(db, ct);
+        var entry = await db.ClientWorkoutEntries.SingleOrDefaultAsync(x => x.ClientId == id && x.Id == entryId, ct);
+        if (entry is null) return false;
+        db.ClientWorkoutEntries.Remove(entry); await db.SaveChangesAsync(ct); return true;
     }
 
     public async Task<bool> RecordSuggestedMealAsync(Guid clientId, Guid conversationId, Guid messageId,
@@ -281,12 +375,15 @@ public sealed class ClientAiWorkflow(LiftDbContext db, IOllamaClient ai, ClientA
             .OrderBy(x => x.DayOfWeek).ThenBy(x => x.Id).Take(43)
             .Select(x => new { x.DayOfWeek, x.ExerciseName, x.Sets, x.Reps, x.DurationMinutes }).ToListAsync(ct);
         var food = focus == "workout" ? [] : await FoodAsync(id, ct);
+        var performance = focus == "nutrition" ? [] : await WorkoutTodayAsync(id, ct);
         return JsonSerializer.Serialize(new { TodayAmman = today, Focus = focus,
             ApprovedPlans = latest.Select(x => new { x.Id, x.PlanType, x.Title, x.VersionNumber, x.Calories,
                 x.ProteinGrams, x.CarbsGrams, x.FatGrams, Notes = x.Notes is null ? null : ClientAiConversationContext.Clip(x.Notes, 500) }),
             ApprovedMeals = meals.Take(42), MealsTruncated = meals.Count > 42,
             ApprovedExercises = exercises.Take(42), ExercisesTruncated = exercises.Count > 42,
             FoodToday = food.TakeLast(30), FoodEntriesTruncated = food.Count > 30,
+            WorkoutPerformanceToday = performance.TakeLast(30).Select(x => new
+                { x.ExerciseName, x.WeightKg, x.Sets, x.Reps, x.WeightNote, x.Day }),
             Caveat = "Missing entries are not proof of nothing eaten; do not infer remaining allowances from partial records." }, Json);
     }
 

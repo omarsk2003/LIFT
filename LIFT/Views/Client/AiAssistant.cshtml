@@ -139,9 +139,12 @@
     </section>
     <aside class="ai-side">
       <section class="ai-side-card"><p class="ai-kicker">TODAY · AMMAN TIME</p><h2>Food record / سجل الأكل</h2><p>This record follows you across conversations. An incomplete record cannot give an exact remaining allowance.</p>
-        <a class="client-action-link" asp-action="FoodHistory">Food history calendar</a>
+        <a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a>
         @if (Model.FoodToday.Count == 0) { <p>No food entries saved today.</p> }
         @foreach (var entry in Model.FoodToday) { <p dir="auto">@entry.Description<br /><small>@(entry.Calories.HasValue ? $"{entry.Calories} kcal · P {entry.Protein}g · C {entry.Carbs}g · F {entry.Fat}g (recorded values or ingredient estimates)" : "Nutrition not quantified / بدون قيم غذائية")</small></p> }
+        <h3>Workout performance / أداء التمارين</h3>
+        @if (Model.WorkoutToday.Count == 0) { <p>No exercise performance saved today.</p> }
+        @foreach (var entry in Model.WorkoutToday) { <p dir="auto">@LIFT.Services.ClientWorkoutLog.Describe(entry)</p> }
       </section>
       <dialog class="ai-action-dialog" id="ai-history-dialog" aria-label="Conversation history"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><h2>Your conversations</h2><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a>
       <nav aria-label="Previous AI conversations" style="display:grid;gap:10px;margin-top:16px;max-height:340px;overflow:auto">

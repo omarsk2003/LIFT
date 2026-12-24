@@ -34,6 +34,12 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     {
         var model = await service.GetPlansAsync(CurrentId);
         model.CanGenerateTimedWorkout = await timed.CanUseAsync(CurrentId, ct);
+        if (model.CanGenerateTimedWorkout && await timed.GetSavedAsync(CurrentId, ct) is { } saved)
+        {
+            model.TimedWorkout = saved.Session; model.TimedWorkoutToken = timed.Protect(saved.Session);
+            model.TimedWorkoutCompleted = saved.Completed; model.TimedWorkoutEquipment = saved.Equipment;
+            model.TimedWorkoutMinutes = saved.Session.AvailableMinutes;
+        }
         try { model.CoachVideos = await coachVideos.ForClientAsync(CurrentId); }
         catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714) { /* Workout plan remains available. */ }
         return model;
@@ -52,39 +58,54 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (equipment is not ("bodyweight" or "dumbbells" or "band"))
             ModelState.AddModelError("equipment", "Choose the equipment available today.");
         if (!ModelState.IsValid) return View("Workout", page);
+        if (page.TimedWorkout is not null)
+        {
+            ModelState.AddModelError("session", "Resume or finish your saved session before generating another workout.");
+            return View("Workout", page);
+        }
 
         var profile = (await service.GetProfileAsync(CurrentId)).Form;
-        page.TimedWorkout = await timed.GenerateAsync(CurrentId, minutes, equipment, profile, page.WorkoutItems, ct);
+        page.TimedWorkout = await timed.GenerateAsync(CurrentId, minutes, equipment, profile, page.WorkoutItems, ct, page.WorkoutPeriod);
         if (page.TimedWorkout is null)
             ModelState.AddModelError("session", "Lifty couldn't find a session that fits. Try again or choose more time.");
         else
+        {
             page.TimedWorkoutToken = timed.Protect(page.TimedWorkout);
+            if (await timed.GetSavedAsync(CurrentId, ct) is { } saved)
+            {
+                page.TimedWorkoutCompleted = saved.Completed;
+                page.TimedWorkoutEquipment = saved.Equipment;
+            }
+        }
         return View("Workout", page);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveTimedWorkout(string token, int[] completed,
+    public async Task<IActionResult> SaveTimedWorkout(string token, int[] completed, bool finish,
         [FromServices] TimedWorkoutService timed, CancellationToken ct)
     {
         if (!await timed.CanUseAsync(CurrentId, ct)) return Forbid();
         var session = string.IsNullOrEmpty(token) ? null : timed.Read(CurrentId, token);
         if (session is null)
         {
-            TempData["Error"] = "This session expired. Generate a new workout for today.";
+            TempData["Error"] = "This workout is unavailable. Open your current saved session.";
             return RedirectToAction(nameof(Workout));
         }
         var steps = completed.Distinct().Order().ToArray();
-        if (!ModelState.IsValid || steps.Length == 0 || steps.Any(i => i < 0 || i >= session.Steps.Length))
+        if (!ModelState.IsValid || steps.Any(i => i < 0 || i >= session.Steps.Length))
         {
             var page = await WorkoutPage(timed, ct);
             page.TimedWorkout = session;
             page.TimedWorkoutToken = token;
             page.TimedWorkoutMinutes = session.AvailableMinutes;
-            ModelState.AddModelError("session", "Select at least one exercise you finished.");
+            ModelState.AddModelError("session", "Choose valid exercises from this session.");
             return View("Workout", page);
         }
-        await timed.SaveAsync(session, steps, ct);
-        TempData["Success"] = "Your workout was saved to Progress.";
+        var result = await timed.SaveAsync(session, steps, ct, finish);
+        TempData[result.Success ? "Success" : "Error"] = result.Success
+            ? result.Closed ? "Workout finished. Your recorded progress is in the calendar."
+                : "Progress saved. Resume this workout here whenever you return."
+            : result.Error;
         return RedirectToAction(nameof(Workout));
     }
     [HttpGet] public async Task<IActionResult> CoachVideo(Guid id, CancellationToken cancellationToken)
@@ -108,7 +129,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     public async Task<IActionResult> FoodHistory(DateOnly? day, [FromServices] ClientAiWorkflow workflow, CancellationToken ct)
     {
         var selected = day ?? workflow.Today;
-        if (selected.Year is < 1900 or > 9998) return BadRequest();
+        if (!ModelState.IsValid || selected.Year is < 1900 or > 9998 || selected > workflow.Today) return BadRequest();
         return View(await workflow.FoodHistoryAsync(CurrentId, selected, ct));
     }
 
@@ -127,8 +148,33 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> RemoveFoodHistory(Guid id, DateOnly day, [FromServices] ClientAiWorkflow workflow, CancellationToken ct)
     {
+        if (!ModelState.IsValid || day.Year < 1900 || day > workflow.Today) return BadRequest();
         if (!await workflow.RemoveFoodHistoryAsync(CurrentId, id, ct)) return NotFound();
         TempData["Success"] = "Food entry removed.";
+        return RedirectToAction(nameof(FoodHistory), new { day });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveWorkoutHistory(ClientWorkoutHistoryForm form, [FromServices] ClientAiWorkflow workflow, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || form.Day.Year < 1900 || form.Day > workflow.Today ||
+            string.IsNullOrWhiteSpace(form.ExerciseName) ||
+            (form.WeightNote == "bodyweight" ? form.WeightKg.HasValue : !form.WeightKg.HasValue))
+        {
+            TempData["Error"] = "Enter an exercise, sets, reps and either bodyweight or a weight in kg, for today or an earlier date.";
+            return RedirectToAction(nameof(FoodHistory), new { day = form.Day.Year >= 1900 && form.Day <= workflow.Today ? form.Day : workflow.Today });
+        }
+        if (!await workflow.SaveWorkoutHistoryAsync(CurrentId, form, ct)) return NotFound();
+        TempData["Success"] = "Workout entry saved.";
+        return RedirectToAction(nameof(FoodHistory), new { day = form.Day });
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemoveWorkoutHistory(Guid id, DateOnly day, [FromServices] ClientAiWorkflow workflow, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || day.Year < 1900 || day > workflow.Today) return BadRequest();
+        if (!await workflow.RemoveWorkoutHistoryAsync(CurrentId, id, ct)) return NotFound();
+        TempData["Success"] = "Workout entry removed.";
         return RedirectToAction(nameof(FoodHistory), new { day });
     }
     [HttpGet] public async Task<IActionResult> Progress() { var model = await service.GetProgressAsync(CurrentId); model.WaterMlToday = (await service.GetPlansAsync(CurrentId)).WaterMlToday; return View(model); }
@@ -235,6 +281,27 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     [HttpGet] public async Task<IActionResult> Subscription()
         => View(await interactions.GetSubscriptionAsync(CurrentId));
 
+    [HttpGet]
+    public async Task<IActionResult> Billing([FromServices] BillingService billing, int page = 1,
+        int subscriptionPage = 1, CancellationToken cancellationToken = default)
+        => View("BillingHistory", await billing.GetHistoryAsync(CurrentId, page, cancellationToken, subscriptionPage));
+
+    [HttpGet]
+    public async Task<IActionResult> Invoice(Guid id, [FromServices] BillingService billing, CancellationToken cancellationToken)
+    {
+        var invoice = await billing.GetInvoiceAsync(CurrentId, id, cancellationToken);
+        return invoice is null ? NotFound() : View("Invoice", invoice);
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> DownloadInvoice(Guid id, [FromServices] BillingService billing,
+        [FromServices] IInvoicePdfService pdf, CancellationToken cancellationToken)
+    {
+        var invoice = await billing.GetInvoiceAsync(CurrentId, id, cancellationToken);
+        return invoice is null ? NotFound() : File(await pdf.GetOrCreateAsync(invoice, cancellationToken),
+            "application/pdf", invoice.Number + ".pdf");
+    }
+
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> StartCheckout(StartCheckoutForm form, CancellationToken cancellationToken)
     {
@@ -255,9 +322,20 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     }
 
     [HttpGet]
-    public IActionResult PaymentCancelled()
+    public async Task<IActionResult> PaymentCancelled([FromQuery] string? token, CancellationToken cancellationToken)
     {
+        if (!string.IsNullOrWhiteSpace(token)) await checkout.CancelAsync(CurrentId, token, cancellationToken);
         TempData["Error"] = "PayPal checkout was cancelled. Your current plan is unchanged.";
+        return RedirectToAction(nameof(Subscription));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelSubscription(Guid subscriptionId, CancellationToken cancellationToken)
+    {
+        var cancelled = await checkout.CancelSubscriptionAsync(CurrentId, subscriptionId, cancellationToken);
+        TempData[cancelled ? "Success" : "Error"] = cancelled
+            ? "Subscription cancelled. You are now on the Free plan."
+            : "This subscription is no longer active. Refresh your membership page.";
         return RedirectToAction(nameof(Subscription));
     }
 

@@ -1,0 +1,34 @@
+@model SpecialistEarningsVm
+@{ Layout = "_SpecialistLayout"; ViewData["Title"] = "My earnings"; }
+<link rel="stylesheet" href="~/Shared/CSS/billing.css" asp-append-version="true" />
+<header class="coach-hero"><p class="eyebrow">FINANCES</p><h1>My earnings</h1><p>Your share is 35% of the confirmed subscription payment after discounts. Premium allocates 35% to each specialist.</p></header>
+<p class="billing-test">Sandbox earnings are simulated. These records do not represent a bank transfer or payout. Earnings are recorded for new confirmed payments; historical payments are not allocated retroactively.</p>
+<form asp-action="Earnings" method="get" class="billing-actions">
+<label>Month (UTC)<input type="month" name="month" value="@Model.Month" /></label>
+<label>Client<select name="clientId"><option value="">All clients</option>@foreach (var client in Model.Clients) { <option value="@client.Id" selected="@(Model.ClientId == client.Id)">@client.Name</option> }</select></label>
+<button type="submit">Apply filters</button><a asp-action="Earnings">Clear filters</a>
+</form>
+<form asp-action="DownloadEarnings" method="get" class="billing-actions">
+<label>Statement month / شهر الكشف<input type="month" name="month" value="@(Model.Month ?? LIFT.Services.FinancePeriod.Key(DateTimeOffset.UtcNow))" required /></label>
+@if (Model.ClientId.HasValue) { <input type="hidden" name="clientId" value="@Model.ClientId" /> }
+<button type="submit">Download monthly PDF / تنزيل الكشف الشهري</button>
+</form>
+<div class="billing-totals">@foreach (var total in Model.Totals) { <article class="panel"><p>Total recorded earnings</p><strong>@total.Value.ToString("0.00#") @total.Key</strong></article> }</div>
+<section class="panel billing-panel"><h2>Monthly earnings / الأرباح الشهرية</h2>
+<div class="billing-table-wrap"><table><thead><tr><th>Month (UTC)</th><th>Payments</th><th>Your earnings</th></tr></thead><tbody>
+@foreach (var group in Model.Monthly) { <tr><td>@group.Label</td><td>@group.Payments</td><td>@group.Amount.ToString("0.00#") @group.Currency</td></tr> }
+</tbody></table></div></section>
+<section class="panel billing-panel"><h2>Earnings by client / الأرباح لكل عميل</h2>
+<div class="billing-table-wrap"><table><thead><tr><th>Client</th><th>Payments</th><th>Your earnings</th></tr></thead><tbody>
+@foreach (var group in Model.ByClient) { <tr><td>@group.Label</td><td>@group.Payments</td><td>@group.Amount.ToString("0.00#") @group.Currency</td></tr> }
+</tbody></table></div></section>
+<section class="panel billing-panel">
+<h2>Payment details / تفاصيل الدفعات</h2>
+@if (Model.Entries.Count == 0) { <p>No earnings recorded yet.</p> }
+else {
+<div class="billing-table-wrap"><table><thead><tr><th>Date (UTC)</th><th>Client</th><th>Invoice</th><th>Plan</th><th>Payment</th><th>Share</th><th>Your earnings</th></tr></thead><tbody>
+@foreach (var entry in Model.Entries) { <tr><td>@entry.EarnedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td><td>@entry.ClientName</td><td>@entry.InvoiceNumber</td><td>@entry.PlanName</td><td>@entry.PaymentAmount.ToString("0.00#") @entry.Currency</td><td>@entry.SharePercent.ToString("0.##")%</td><td><strong>@entry.Amount.ToString("0.00#") @entry.Currency</strong>@if (entry.IsSandbox) { <small class="billing-email-status">Sandbox</small> }</td></tr> }
+</tbody></table></div>
+}
+<nav class="billing-pages" aria-label="Earnings pages">@if (Model.Page > 1) { <a asp-action="Earnings" asp-route-page="@(Model.Page - 1)" asp-route-month="@Model.Month" asp-route-clientId="@Model.ClientId">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasMore) { <a asp-action="Earnings" asp-route-page="@(Model.Page + 1)" asp-route-month="@Model.Month" asp-route-clientId="@Model.ClientId">Next</a> }</nav>
+</section>

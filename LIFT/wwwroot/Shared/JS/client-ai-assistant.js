@@ -111,3 +111,41 @@
     }
   });
 })();
+
+// Presentation only: a drawer for the side cards, and starter prompts that fill (never send) the message box.
+(() => {
+  const side = document.querySelector('.ai-page .ai-side');
+  const toolbar = document.querySelector('.ai-page .ai-toolbar');
+  if (side && toolbar) {
+    const make = (className, text) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = className;
+      button.textContent = text;
+      return button;
+    };
+    const open = make('ai-secondary-button', 'Today & profile');
+    const close = make('ai-side-close', '×');
+    close.setAttribute('aria-label', 'Close');
+    open.setAttribute('aria-expanded', 'false');
+    const set = shown => { side.classList.toggle('is-open', shown); open.setAttribute('aria-expanded', String(shown)); };
+    open.addEventListener('click', () => { set(!side.classList.contains('is-open')); if (side.classList.contains('is-open')) close.focus(); });
+    close.addEventListener('click', () => { set(false); open.focus(); });
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && side.classList.contains('is-open') && !side.querySelector('dialog[open]')) set(false); });
+    toolbar.append(open);
+    side.prepend(close);
+  }
+  const empty = document.querySelector('.ai-page .ai-empty');
+  const input = document.getElementById('ai-message');
+  if (!empty || !input) return;
+  const list = document.createElement('div');
+  list.className = 'ai-suggestions';
+  for (const prompt of ['How is my progress?', 'What is in my workout plan?', 'What should I eat today?', 'When is my next meeting?']) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = prompt;
+    button.addEventListener('click', () => { input.value = prompt; input.dispatchEvent(new Event('input', { bubbles: true })); input.focus(); });
+    list.append(button);
+  }
+  empty.append(list);
+})();

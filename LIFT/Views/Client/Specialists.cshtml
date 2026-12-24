@@ -1,5 +1,6 @@
 @model ClientSubscriptionVm
 @inject LIFT.Services.CliqCheckoutService Cliq
+@inject LIFT.Services.IPayPalGateway PayPal
 @inject Microsoft.Extensions.Configuration.IConfiguration Configuration
 @{
  ViewData["Title"] = "Choose specialists";
@@ -36,12 +37,12 @@
 <div class="checkout-total"><span>Monthly plan<small>Before discounts</small></span><strong>@plan.MonthlyPrice.ToString("0.00") <small>USD / month</small></strong></div>
 <details class="checkout-promo"><summary>Have a promo code? <span aria-hidden="true">+</span></summary><label for="checkout-promo">Promo code<input id="checkout-promo" name="PromoCode" maxlength="50" placeholder="Enter your code" /></label></details>
 <fieldset class="payment-methods"><legend>Payment method · طريقة الدفع</legend>
-<label><input type="radio" name="Provider" value="card_demo" checked required /><span><b>▣ Card</b><small>Interactive demo</small></span></label>
+<label><input type="radio" name="Provider" value="paypal" checked="@(PayPal.IsConfigured)" disabled="@(!PayPal.IsConfigured)" required /><span><b>PayPal</b><small>@(PayPal.IsConfigured ? "Sandbox checkout" : "Unavailable")</small></span></label>
 <label><input type="radio" name="Provider" value="cliq" disabled="@(!Cliq.IsConfigured)" required /><span><b>CliQ · كليك</b><small>@(Cliq.IsConfigured ? "Sandbox" : "Unavailable")</small></span></label>
 </fieldset>
 <p data-method-note="cliq" hidden>CliQ is a Sandbox test request and does not activate a subscription.
 @if (Cliq.IsConfigured) { <span>Before discounts: @((decimal.Round(plan.MonthlyPrice * Configuration.GetValue<decimal>("JoPacc:SandboxUsdToJodRate"), 3, MidpointRounding.AwayFromZero)).ToString("0.000")) JOD using the configured test rate.</span> }</p>
-<partial name="_DemoCardFields" />
+<p data-method-note="paypal">Continue to PayPal Sandbox and sign in with a test buyer account. No real money is charged.</p>
 <fieldset class="demo-card-fields" data-cliq-fields hidden disabled>
     <legend>CliQ account details · معلومات حساب كليك</legend>
     <label class="payment-input" for="cliq-payer-name"><span>Full name · الاسم الكامل</span><input id="cliq-payer-name" autocomplete="off" placeholder="Alex Example" minlength="2" maxlength="100" required /></label>
@@ -52,9 +53,9 @@
     <label class="payment-input" for="cliq-identifier"><span data-cliq-identifier-label>CliQ alias · الاسم المستعار</span><input id="cliq-identifier" data-cliq-identifier autocomplete="off" placeholder="alex.test" maxlength="30" required aria-describedby="cliq-details-help" /></label>
     <p id="cliq-details-help" class="payment-field-help">Use sample details for this Sandbox preview. Account details are validated on this page only; the supplied gateway does not verify or charge this account.</p>
 </fieldset>
-<button class="payment-continue" type="submit" data-payment-submit disabled>Preview card payment</button>
+<button class="payment-continue" type="submit" data-payment-submit >Continue to PayPal</button>
 <p class="payment-result" data-payment-result role="status" tabindex="-1" hidden></p>
 <noscript><p>Enable JavaScript to use this checkout.</p></noscript>
-<p class="payment-footnote">A card preview makes no charge. Paid membership requires a verified payment.</p>
+<p class="payment-footnote">PayPal Sandbox uses test funds. Your plan activates after PayPal confirms payment.</p>
 </section>
 </form>

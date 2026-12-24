@@ -8,9 +8,9 @@
 <label>Duration (minutes) <input name="DurationMinutes" type="number" min="15" max="180" value="30" required /></label>
 <label>HTTPS meeting link (optional) <input name="MeetingUrl" type="url" maxlength="1000" /></label><p>Leave the link empty to use the built-in video room.</p>
 <button type="submit">Propose meeting</button></form>
-@if (Model.Meetings.Count == 0) { <p>No meetings yet.</p> }
+@if (Model.Meetings.Count == 0) { <p class="coach-empty">No meetings yet.</p> }
 @foreach (var meeting in Model.Meetings) { <article><h2>@meeting.Topic</h2><p>@meeting.ClientName · <time datetime="@meeting.StartsAt.ToString("o")" data-meeting-time>@meeting.StartsAt.ToString("yyyy-MM-dd HH:mm zzz")</time> · @meeting.DurationMinutes min · @meeting.Status</p>
 <partial name="_MeetingActions" model="new MeetingActionsVm(meeting.Id, meeting.Status, meeting.StartsAt, meeting.DurationMinutes)" />
-@if (meeting.Status is "pending" or "accepted" && meeting.StartsAt > DateTimeOffset.UtcNow) { <form asp-action="CancelMeeting" asp-route-id="@meeting.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Cancel meeting</button></form> }
+@if (meeting.Status is "pending" or "accepted" && meeting.StartsAt > DateTimeOffset.UtcNow) { <form asp-action="CancelMeeting" asp-route-id="@meeting.Id" method="post">@Html.AntiForgeryToken()<button class="danger-action" type="submit">Cancel meeting</button></form> }
 </article> }
 @section Scripts { <script src="~/Shared/JS/meeting-times.js" asp-append-version="true" defer></script> }

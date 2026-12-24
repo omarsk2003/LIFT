@@ -1,10 +1,14 @@
 @model ClientFoodHistoryVm
 @{
-    ViewData["Title"] = "Food history";
+    ViewData["Title"] = "Food & workout history";
     var first = new DateOnly(Model.Day.Year, Model.Day.Month, 1);
     var offset = ((int)first.DayOfWeek + 6) % 7;
     var entries = Model.DayEntries;
     var counts = Model.MonthEntries.GroupBy(x => x.Food.Day).ToDictionary(x => x.Key, x => x.Count());
+    var workoutCounts = Model.Workouts.GroupBy(x => x.Day).ToDictionary(x => x.Key, x => x.Count());
+    var completionCounts = Model.WorkoutCompletions.GroupBy(x => x.Day).ToDictionary(x => x.Key, x => x.Count());
+    var activityCounts = Model.Activities.GroupBy(x => x.ActivityDate).ToDictionary(x => x.Key, x => x.Count());
+    var workouts = Model.DayWorkouts;
     var knownCalories = entries.Sum(x => x.Food.Calories ?? 0);
     var knownProtein = entries.Sum(x => x.Food.Protein ?? 0);
     var unknown = entries.Count(x => !x.Food.Calories.HasValue);
@@ -21,7 +25,7 @@
     .food-history .history-day {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:53px;border:1px solid var(--admin-border,#52645b);border-radius:8px;color:inherit;text-decoration:none;font-size:.9rem}
     .food-history .history-day[aria-current="date"] {border:2px solid #31ad78;background:rgba(49,173,120,.15);font-weight:700}
     .food-history .history-day:hover {border-color:#31ad78}
-    .food-history .history-day small {font-size:.66rem;color:var(--admin-text,#97bca7);white-space:nowrap}
+    .food-history .history-day small {font-size:.66rem;color:var(--admin-ink,#97bca7);max-width:100%;overflow-wrap:anywhere;text-align:center;line-height:1.3}
     .food-history .history-summary {display:flex;flex-wrap:wrap;gap:18px;padding:12px 0;border-bottom:1px solid var(--admin-border,#52645b)}
     .food-history .history-summary strong {display:block;font-size:1.3rem}
     .food-history .history-entry {border-bottom:1px solid var(--admin-border,#52645b);padding:12px 0}
@@ -35,16 +39,22 @@
     @@media(max-width:780px){.food-history .history-grid{grid-template-columns:1fr}.food-history .history-panel{padding:14px}.food-history .history-calendar{gap:4px}.food-history .history-day{min-height:48px}}
 </style>
 <header class="coach-hero">
-    <p class="eyebrow">NUTRITION</p>
-    <h1>Food history</h1>
-    <p>Choose a day to see and record what you ate.</p>
+    <p class="eyebrow">DAILY HISTORY</p>
+    <h1>Food &amp; workout history</h1>
+    <p>Choose a day to see your recorded meals and exercise performance.</p>
     <a class="client-action-link" asp-action="Nutrition">Nutrition plan</a>
+    <a class="client-action-link" asp-action="Workout">Workout plan</a>
+    <p>Dates follow Amman time. Select an earlier day to add a missed entry.</p>
 </header>
 <section class="food-history">
     <div class="history-grid">
         <article class="history-panel">
             <div class="history-month">
-                <a class="client-action-link" asp-action="FoodHistory" asp-route-day="@first.AddMonths(-1).ToString("yyyy-MM-dd")" aria-label="Previous month">‹</a>
+                @if (first > new DateOnly(1900, 1, 1))
+                {
+                    <a class="client-action-link" asp-action="FoodHistory" asp-route-day="@first.AddMonths(-1).ToString("yyyy-MM-dd")" aria-label="Previous month">‹</a>
+                }
+                else { <span aria-hidden="true">‹</span> }
                 <h2>@first.ToString("MMMM yyyy")</h2>
                 @if (first.AddMonths(1) <= Model.Today)
                 {
@@ -52,7 +62,7 @@
                 }
                 else { <span aria-hidden="true">›</span> }
             </div>
-            <div class="history-calendar" aria-label="Food history calendar">
+            <div class="history-calendar" aria-label="Food and workout history calendar">
                 @foreach (var weekday in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" })
                 {
                     <span class="history-weekday">@weekday</span>
@@ -62,12 +72,18 @@
                 {
                     var cell = new DateOnly(first.Year, first.Month, i);
                     var count = counts.GetValueOrDefault(cell);
+                    var workoutCount = workoutCounts.GetValueOrDefault(cell);
+                    var completionCount = completionCounts.GetValueOrDefault(cell);
+                    var activityCount = activityCounts.GetValueOrDefault(cell);
                     if (cell <= Model.Today)
                     {
                         <a class="history-day" asp-action="FoodHistory" asp-route-day="@cell.ToString("yyyy-MM-dd")"
-                           aria-current="@(cell == Model.Day ? "date" : null)" aria-label="@cell.ToString("dd MMMM yyyy"), @count entries">
+                           aria-current="@(cell == Model.Day ? "date" : null)" aria-label="@cell.ToString("dd MMMM yyyy"), @count food entries, @workoutCount exercise entries, @completionCount workout records, @activityCount other activities">
                             <span>@i</span>
                             @if (count > 0) { <small>@count @(count == 1 ? "meal" : "meals")</small> }
+                            @if (workoutCount > 0) { <small>@workoutCount ex.</small> }
+                            @if (completionCount > 0) { <small>@completionCount logs</small> }
+                            @if (activityCount > 0) { <small>@activityCount act.</small> }
                         </a>
                     }
                     else { <span class="history-day" style="opacity:.4">@i</span> }
@@ -77,6 +93,42 @@
         </article>
         <article class="history-panel">
             <h2>@Model.Day.ToString("dddd, dd MMMM")</h2>
+            <h3>Workout performance</h3>
+            @if (workouts.Count == 0 && Model.DayWorkoutCompletions.Count == 0) { <p>No exercise performance recorded for this date.</p> }
+            @foreach (var workout in workouts)
+            {
+                <div class="history-entry">
+                    <p dir="auto"><strong>@workout.ExerciseName</strong></p>
+                    <small>@workout.Sets sets × @workout.Reps reps · @(workout.WeightKg.HasValue ? $"{workout.WeightKg:0.##} kg" : "Bodyweight")@(workout.WeightNote == "each" ? " each" : workout.WeightNote == "total" ? " total" : "")</small>
+                    <details><summary>Edit exercise</summary>
+                        @await Html.PartialAsync("_WorkoutHistoryForm", new ClientWorkoutHistoryForm { Id = workout.Id, Day = workout.Day, ExerciseName = workout.ExerciseName, Sets = workout.Sets, Reps = workout.Reps, WeightKg = workout.WeightKg, WeightNote = string.IsNullOrEmpty(workout.WeightNote) ? "unspecified" : workout.WeightNote })
+                        <form asp-action="RemoveWorkoutHistory" method="post" class="history-form">
+                            <input type="hidden" name="id" value="@workout.Id" /><input type="hidden" name="day" value="@date" />
+                            <button type="submit" class="secondary-action">Remove exercise</button>
+                        </form>
+                    </details>
+                </div>
+            }
+            @foreach (var completion in Model.DayWorkoutCompletions)
+            {
+                <div class="history-entry">
+                    <p dir="auto">@completion.Label</p>
+                    <small>@(completion.Label.StartsWith("Partial AI workout", StringComparison.Ordinal) ? "Partial workout saved" : "Workout marked complete")</small>
+                </div>
+            }
+            <p><a class="client-action-link" asp-action="AiAssistant">Log exercise with Lifty</a></p>
+            <details><summary>Add exercise for this date</summary>
+                @await Html.PartialAsync("_WorkoutHistoryForm", new ClientWorkoutHistoryForm { Day = Model.Day })
+            </details>
+            @if (Model.DayActivities.Count > 0)
+            {
+                <h3>Other recorded activity</h3>
+                @foreach (var activity in Model.DayActivities)
+                {
+                    <div class="history-entry"><p dir="auto">@(activity.Label ?? "Recorded activity")</p></div>
+                }
+            }
+            <h3>Food record</h3>
             <div class="history-summary">
                 <div><small>Food entries</small><strong>@entries.Count</strong></div>
                 <div><small>Recorded calories</small><strong>@knownCalories kcal</strong></div>
@@ -90,8 +142,6 @@
                 <div class="history-entry">
                     <p dir="auto">@food.Description</p>
                     <small>@(food.Calories.HasValue ? $"{food.Calories} kcal" : "Calories not entered") · @(food.Protein.HasValue ? $"{food.Protein:0.#} g protein" : "Protein not entered") · @(row.FromPlan ? "Plan meal" : "Food log")</small>
-                    @if (!row.FromPlan)
-                    {
                         <details><summary>Edit entry</summary>
                             @await Html.PartialAsync("_FoodHistoryForm", new ClientFoodHistoryForm { Id = food.Id, Day = food.Day, Description = food.Description, Calories = food.Calories, Protein = food.Protein, Carbs = food.Carbs, Fat = food.Fat })
                             <form asp-action="RemoveFoodHistory" method="post" class="history-form">
@@ -101,7 +151,6 @@
                                 <button type="submit" class="secondary-action">Remove entry</button>
                             </form>
                         </details>
-                    }
                 </div>
             }
             @if (Model.Day <= Model.Today)

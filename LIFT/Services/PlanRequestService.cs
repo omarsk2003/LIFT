@@ -12,7 +12,19 @@ public sealed class PlanRequestService(LiftDbContext db, PlanWorkflowAccess acce
     public async Task<PlanWorkflowResult> ConfirmAndCreateAsync(Guid clientId, string operationKey,
         Guid? replacesRequestId = null, string period = "weekly", CancellationToken ct = default, PlanGenerationInputs? generationInputs = null)
     {
-        try { return await CreateCoreAsync(clientId, operationKey, replacesRequestId, period, ct, generationInputs); }
+        try
+        {
+            for (var attempt = 0; ; attempt++)
+            {
+                try { return await CreateCoreAsync(clientId, operationKey, replacesRequestId, period, ct, generationInputs); }
+                catch (Exception error) when (attempt < 3 && PlanWorkflowConflict.IsDeadlock(error))
+                {
+                    // Only retry the rolled-back, idempotent creation transaction. No model call happens here.
+                    db.ChangeTracker.Clear();
+                    await Task.Delay(25 * (attempt + 1) + Random.Shared.Next(25), ct);
+                }
+            }
+        }
         catch (Exception error) when (PlanWorkflowConflict.IsConcurrency(error))
         {
             db.ChangeTracker.Clear();
@@ -26,7 +38,11 @@ public sealed class PlanRequestService(LiftDbContext db, PlanWorkflowAccess acce
             return new(false, "Invalid operation key.");
         if (period is not ("daily" or "weekly")) return new(false, "Invalid plan period.");
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
-        var existing = await db.PlanRequests.AsNoTracking().SingleOrDefaultAsync(x => x.ClientId == clientId && x.OperationKey == operationKey, ct);
+        // Acquire an update range lock before reading an absent operation key, avoiding shared-to-exclusive
+        // lock conversion deadlocks when independent new clients insert into the same index gap.
+        var existing = await db.PlanRequests.FromSqlInterpolated(
+                $"SELECT * FROM dbo.PlanRequests WITH (UPDLOCK,HOLDLOCK) WHERE ClientId={clientId} AND OperationKey={operationKey}")
+            .AsNoTracking().SingleOrDefaultAsync(ct);
         if (existing is not null) return existing.PreviousRequestId == replacesRequestId && existing.Period == period && !existing.IsLegacy
             ? new(true, RequestId: existing.Id) : new(false, "Operation key was already used for a different request.");
         var entitlement = await access.GetAsync(clientId, ct);

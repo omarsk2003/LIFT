@@ -16,7 +16,7 @@
 .client-ai-floating:focus-visible{outline:3px solid var(--admin-accent);outline-offset:4px}
 @media(max-width:550px){.client-ai-floating{right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:52px;height:52px}}
 @media(prefers-reduced-motion:reduce){.client-ai-floating{transition:none}}
-@media(max-width:1000px){.client-workspace .admin-topbar{flex-wrap:wrap;border-radius:28px}.client-page-search{order:3;flex-basis:100%;max-width:none;margin:8px 0 2px}.client-workspace .admin-shell{grid-template-rows:auto 1fr}.client-workspace .admin-sidebar{top:138px;height:calc(100svh - 150px)}}
+@media(max-width:1000px){.client-workspace .admin-topbar{height:auto;flex-wrap:wrap;border-radius:28px}.client-page-search{order:3;flex-basis:100%;max-width:none;margin:8px 0 2px}.client-workspace .admin-shell{grid-template-rows:auto 1fr}.client-workspace .admin-sidebar{top:138px;height:calc(100svh - 150px)}}
 :is(.client-workspace,.specialist-workspace) .specialist-page a{color:var(--admin-accent);text-decoration:none}
 :is(.client-workspace,.specialist-workspace) .specialist-page a.client-action-link,
 :is(.client-workspace,.specialist-workspace) .specialist-page a.membership-link{
@@ -70,3 +70,178 @@
 
 /* Keep profile navigation and sign-out typography consistent. */
 .client-workspace #specialist-profile-menu :is(a,button){font-family:inherit;font-size:14px;font-weight:500;line-height:1.5;letter-spacing:normal;text-transform:none}
+
+/* Page search: the field draws the only focus ring, not the input inside it. */
+.client-search-field input,
+.client-search-field input:focus,
+.client-search-field input:focus-visible{outline:none!important;border:0!important;box-shadow:none!important;background:transparent!important}
+.client-search-field:focus-within{outline:0;border-color:var(--admin-accent);box-shadow:0 0 0 3px var(--admin-tint)}
+
+/* Workout day picker */
+#profile-wizard fieldset.day-picker{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;min-width:0;margin:18px 0;padding:0;border:0}
+#profile-wizard .day-picker legend{float:left;grid-column:1/-1;margin:0;padding:0;font-size:14px;font-weight:600}
+#profile-wizard .day-picker label{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;margin:0;border:1px solid var(--admin-border);border-radius:12px;background:var(--admin-raised);color:var(--admin-muted);font-size:13px;font-weight:600;cursor:pointer;user-select:none;transition:background .15s,border-color .15s,color .15s}
+#profile-wizard .day-picker label:hover{border-color:var(--admin-accent)}
+#profile-wizard .day-picker input{position:absolute;inset:0;width:100%!important;height:100%!important;min-height:0;margin:0;opacity:0;cursor:pointer}
+#profile-wizard .day-picker label:has(input:checked){background:var(--admin-accent);border-color:var(--admin-accent);color:var(--admin-on-accent)}
+#profile-wizard .day-picker label:has(input:focus-visible){outline:2px solid var(--admin-accent);outline-offset:3px}
+#profile-wizard .day-picker .day-picker-all{grid-column:1/-1;justify-self:end;min-height:36px;padding:0 16px;border-radius:999px}
+@media(max-width:600px){#profile-wizard fieldset.day-picker{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.client-workspace .validation-summary-valid{display:none}
+
+/* ---------- Client subscription page ----------
+   :has(.membership-cards) limits these to this page; the prefix outranks the view's inline styles. */
+.admin-shell .admin-page:has(.membership-cards){max-width:1120px}
+.admin-shell .admin-page:has(.membership-cards) .coach-hero{position:relative;margin-bottom:12px}
+.admin-shell .admin-page .subscription-plan-pill{display:inline-flex;align-items:center;gap:8px;margin:10px 0 0;padding:6px 14px;border:1px solid var(--admin-accent);border-radius:999px;background:var(--admin-tint);color:var(--admin-accent);font-size:12px;font-weight:700}
+.admin-shell .admin-page .subscription-plan-pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.admin-shell .admin-page:has(.membership-cards) .coach-hero+p{margin:0}
+.admin-shell .admin-page:has(.membership-cards) .coach-hero+p a{margin:0;min-height:40px}
+
+.admin-shell .admin-page .subscription-section{margin:32px 0 0;padding-top:24px;border-top:1px solid var(--admin-border)}
+.admin-shell .admin-page .subscription-section-heading{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:6px 16px;margin-bottom:16px}
+.admin-shell .admin-page .subscription-section-heading .eyebrow{margin:0 0 2px;font-size:11px;letter-spacing:.08em}
+.admin-shell .admin-page .subscription-section-heading h2{margin:0;font-size:19px}
+.admin-shell .admin-page .subscription-section-heading>p{max-width:340px;margin:0;font-size:13px}
+
+.admin-shell .admin-page .membership-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;align-items:stretch}
+.admin-shell .admin-page .membership-cards .membership-card{display:flex;flex-direction:column;min-height:0;margin:0;padding:20px!important;border-radius:16px;transition:border-color .15s,transform .15s,box-shadow .15s}
+.admin-shell .admin-page .membership-card:hover{transform:translateY(-2px);border-color:var(--admin-accent);box-shadow:var(--shadow-md)}
+.admin-shell .admin-page .membership-cards .membership-current{border:2px solid var(--admin-accent);background:linear-gradient(180deg,var(--admin-tint),var(--admin-surface) 65%)}
+.admin-shell .admin-page .membership-card .eyebrow{align-self:flex-start;margin:0 0 12px;padding:3px 10px;border-radius:999px;border:1px solid var(--admin-border);color:var(--admin-muted);font-size:10px;letter-spacing:.08em}
+.admin-shell .admin-page .membership-current .eyebrow{border-color:var(--admin-accent);background:var(--admin-accent);color:var(--admin-on-accent)}
+.admin-shell .admin-page .membership-card h3{margin:0 0 8px;font-size:16px}
+.admin-shell .admin-page .membership-card .membership-price{display:flex;align-items:baseline;gap:6px;margin:0 0 14px;padding-bottom:14px;border-bottom:1px solid var(--admin-border);font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.admin-shell .admin-page .membership-price small{color:var(--admin-muted);font-size:12px;font-weight:600;letter-spacing:0}
+.admin-shell .admin-page .membership-card .membership-description{flex:1;margin:0 0 16px;color:var(--admin-muted);font-size:13px;line-height:1.6}
+.admin-shell .admin-page .membership-active{color:var(--admin-accent);font-size:13px;font-weight:700}
+.admin-shell .specialist-page .membership-cards a.membership-link{display:flex;justify-content:center;align-items:center;min-height:42px;margin:10px 0 0;padding:0 14px;border:1px solid var(--admin-accent);border-radius:10px;background:transparent;color:var(--admin-accent);font-size:13px;font-weight:700}
+.admin-shell .specialist-page .membership-cards a.membership-link:hover{background:var(--admin-accent);color:var(--admin-on-accent)}
+
+.admin-shell .admin-page .assigned-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.admin-shell .admin-page .assigned-card{margin:0;padding:18px;border-color:var(--admin-border);border-radius:16px;background:var(--admin-surface);box-shadow:none}
+.admin-shell .admin-page .assigned-avatar{width:48px;height:48px;border-radius:50%;background:var(--admin-tint);color:var(--admin-accent);font-size:18px}
+.admin-shell .admin-page .assigned-role,.admin-shell .admin-page .change-details summary{color:var(--admin-accent)}
+.admin-shell .admin-page .assigned-details h3{margin:2px 0}
+.admin-shell .admin-page .assigned-details p{margin:2px 0 12px;color:var(--admin-muted);font-size:13px}
+.admin-shell .admin-page .change-details summary{font-size:13px}
+.admin-shell .admin-page .subscription-empty{padding:20px;border-color:var(--admin-border);text-align:center;font-size:13px}
+
+/* Cancellation reads as a quiet danger zone, not another plan card. */
+.admin-shell .admin-page .subscription-section~section.panel{margin-top:32px;padding:18px 20px;border:1px solid var(--danger-border,#6e2c33);border-radius:16px;background:transparent}
+.admin-shell .admin-page .subscription-section~section.panel h2{margin:0 0 4px;font-size:15px}
+.admin-shell .admin-page .subscription-section~section.panel p{color:var(--admin-muted);font-size:13px}
+.admin-shell .admin-page .subscription-section~section.panel summary{width:fit-content;cursor:pointer;color:var(--danger-text,#ffb4ba);font-size:13px;font-weight:700}
+
+/* ---------- Client pages: no native disclosure triangles ----------
+   Every <details> reads as a button that opens a panel. */
+.client-workspace .admin-page details>summary{display:inline-flex;align-items:center;gap:10px;width:auto;min-height:40px;margin:0;padding:0 16px;list-style:none;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-raised);color:var(--admin-ink);font-size:13px;font-weight:700;cursor:pointer;user-select:none;transition:border-color .15s,background .15s}
+.client-workspace .admin-page details>summary::-webkit-details-marker{display:none}
+.client-workspace .admin-page details>summary::marker{content:""}
+.client-workspace .admin-page details>summary::after{content:"+";font-size:17px;font-weight:500;line-height:1;color:var(--admin-accent)}
+.client-workspace .admin-page details[open]>summary::after{content:"\2212"}
+.client-workspace .admin-page details>summary:hover{border-color:var(--admin-accent);background:var(--admin-tint)}
+.client-workspace .admin-page details[open]>summary{margin-bottom:12px;border-color:var(--admin-accent)}
+.client-workspace .admin-page .change-details>summary{margin-top:2px}
+.client-workspace .admin-page details{border-top:0}
+
+/* Cancel subscription: explanation on the left, one button on the right. */
+.client-workspace .admin-page .subscription-section~section.panel{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;column-gap:24px}
+.client-workspace .admin-page .subscription-section~section.panel>:is(h2,p){grid-column:1}
+.client-workspace .admin-page .subscription-section~section.panel>details{grid-column:2;grid-row:1/span 2}
+.client-workspace .admin-page .subscription-section~section.panel>details>summary{border-color:var(--danger-border);background:transparent;color:var(--danger-text)}
+.client-workspace .admin-page .subscription-section~section.panel>details>summary::after{content:none}
+.client-workspace .admin-page .subscription-section~section.panel>details>summary:hover{background:var(--danger-bg);border-color:var(--danger)}
+.client-workspace .admin-page .subscription-section~section.panel>details[open]{grid-column:1/-1;grid-row:auto;margin-top:14px}
+@media(max-width:700px){
+  .client-workspace .admin-page .subscription-section~section.panel{grid-template-columns:minmax(0,1fr)}
+  .client-workspace .admin-page .subscription-section~section.panel>details{grid-column:1;grid-row:auto;margin-top:6px}
+}
+
+/* Notifications: compact rows with their actions side by side. */
+.client-workspace .admin-page article[id^="notification-"]{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:4px 10px;margin:0 0 10px;padding:16px 18px}
+.client-workspace .admin-page article[id^="notification-"]>*{margin:0}
+.client-workspace .admin-page article[id^="notification-"]>:is(h2,p:not(:has(a))){grid-column:1/-1}
+.client-workspace .admin-page article[id^="notification-"]>small{grid-column:1;color:var(--admin-muted)}
+.client-workspace .admin-page article[id^="notification-"]>p:has(a){grid-column:2}
+.client-workspace .admin-page article[id^="notification-"]>form{grid-column:3}
+.client-workspace .admin-page article[id^="notification-"] :is(a,button){min-height:36px;margin:0}
+.client-workspace .admin-page article[id^="notification-"]:has(form){border-inline-start:3px solid var(--admin-accent)}
+@media(max-width:560px){
+  .client-workspace .admin-page article[id^="notification-"]{grid-template-columns:auto auto;justify-content:start}
+  .client-workspace .admin-page article[id^="notification-"]>small{grid-column:1/-1}
+  .client-workspace .admin-page article[id^="notification-"]>p:has(a){grid-column:1}
+  .client-workspace .admin-page article[id^="notification-"]>form{grid-column:2}
+}
+
+/* Timed workout: fields and button on one line. */
+@media(min-width:900px){
+  .client-workspace .admin-page #timed-workout>form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;grid-template-rows:auto auto;grid-auto-flow:column;gap:6px 14px;align-items:center}
+  .client-workspace .admin-page #timed-workout>form>*{margin:0}
+  .client-workspace .admin-page #timed-workout>form>button{grid-row:2;min-height:42px}
+}
+.client-workspace .admin-page #timed-workout ol{display:grid;gap:8px;margin:12px 0;padding:0;list-style:none;counter-reset:step}
+.client-workspace .admin-page #timed-workout ol li{counter-increment:step;display:flex;align-items:center;gap:12px;padding:10px 14px;border:1px solid var(--admin-border);border-radius:10px}
+.client-workspace .admin-page #timed-workout ol li::before{content:counter(step);display:grid;place-items:center;flex:none;width:26px;height:26px;border-radius:50%;background:var(--admin-tint);color:var(--admin-accent);font-size:12px;font-weight:800}
+
+/* Meetings: response buttons sit together. */
+.client-workspace .admin-page article>form:has(>button[name="Decision"]){display:flex;flex-wrap:wrap;gap:10px}
+
+/* Empty states */
+.client-workspace .admin-page .coach-empty{display:flex;flex-direction:column;align-items:center;gap:14px;padding:48px 24px;border:1px dashed var(--admin-border);border-radius:16px;background:var(--admin-surface);color:var(--admin-muted);text-align:center}
+.client-workspace .admin-page .coach-empty::before{content:"";width:48px;height:48px;border-radius:50%;background:radial-gradient(circle,var(--admin-accent) 0 6px,var(--admin-tint) 7px)}
+
+/* Client bars keep their original look; only the arrangement changed: one row, search in the middle. */
+@media(min-width:761px){
+  .client-workspace .admin-shell .admin-topbar{flex-wrap:nowrap;border-radius:999px}
+  .client-workspace .admin-shell .admin-topbar .client-page-search{order:0;flex:0 1 460px;margin:0 auto}
+  .client-workspace .admin-shell .admin-topbar .topbar-account{margin-left:auto;flex:none}
+  .client-workspace .admin-shell .admin-sidebar{top:100px;height:calc(100svh - 112px)}
+}
+@media(min-width:761px) and (max-width:1100px){.client-workspace .admin-shell .topbar-brand>span{display:none}}
+
+/* Phones: the side menu stays closed until the menu button opens it. */
+@media(max-width:760px){
+  .client-workspace .admin-shell{display:block}
+  .client-workspace .admin-shell .admin-menu-toggle{display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;background:transparent;color:var(--admin-ink);font-size:20px}
+  .client-workspace .admin-shell .admin-topbar{position:sticky;top:8px;height:auto;margin:8px;padding:8px 10px;flex-wrap:wrap;gap:8px;border-radius:24px}
+  .client-workspace .admin-shell .admin-topbar .client-page-search{order:3;flex:1 0 100%;max-width:none;margin:0}
+  .client-workspace .admin-shell .admin-profile-name{display:none}
+  .client-workspace .admin-shell lift-admin-sidebar:not([data-expanded="true"]) .admin-sidebar{display:none}
+  .client-workspace .admin-shell lift-admin-sidebar[data-expanded="true"] .admin-sidebar{display:flex;position:fixed;top:0;left:0;z-index:60;width:min(300px,86vw);height:100dvh;margin:0;overflow-y:auto}
+  .client-workspace .admin-shell lift-admin-sidebar[data-expanded="true"] .lift-side-label{display:block}
+  .client-workspace .admin-shell .admin-page{width:100%;margin:0;padding:16px 16px 96px}
+}
+@media(max-width:760px){
+  .client-workspace .admin-shell lift-admin-sidebar[data-expanded="true"]{position:relative;z-index:70}
+  .client-workspace .admin-shell lift-admin-sidebar .lift-side-collapse .lift-side-label{display:none}
+}
+
+/* ---------- Popups that replace expanding sections ---------- */
+.client-workspace .admin-page .lift-popup-trigger{display:inline-flex;align-items:center;justify-content:center;min-height:40px;margin:0;padding:0 16px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-raised);color:var(--admin-ink);font-size:13px;font-weight:700;cursor:pointer}
+.client-workspace .admin-page .lift-popup-trigger:hover{border-color:var(--admin-accent);background:var(--admin-tint)}
+.client-workspace .admin-page .lift-popup{width:min(480px,calc(100% - 32px));max-height:85vh;overflow:auto;margin:auto;padding:0;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-surface);color:var(--admin-ink);box-shadow:var(--shadow-lg);text-align:start}
+.client-workspace .admin-page .lift-popup::backdrop{background:#030a06b3;backdrop-filter:blur(3px)}
+.client-workspace .admin-page .lift-popup-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--admin-border)}
+.client-workspace .admin-page .lift-popup-head h2{margin:0;font-size:17px;text-transform:none;letter-spacing:0}
+.client-workspace .admin-page .lift-popup .lift-popup-close{flex:none;width:34px;height:34px;min-height:0;margin:0;padding:0;border:1px solid var(--admin-border);border-radius:50%;background:transparent;color:var(--admin-ink);font-size:20px;line-height:1;cursor:pointer}
+.client-workspace .admin-page .lift-popup-body{padding:18px 20px 20px}
+.client-workspace .admin-page .lift-popup-body form{margin:0}
+.client-workspace .admin-page .lift-popup-body label{display:block;margin:0 0 12px;font-size:13px;font-weight:600}
+.client-workspace .admin-page .lift-popup-body :is(input:not([type="checkbox"]):not([type="radio"]),select,textarea){display:block;box-sizing:border-box;width:100%;min-width:0;margin-top:6px}
+.client-workspace .admin-page .lift-popup-body textarea{min-height:120px;resize:vertical}
+.client-workspace .admin-page .lift-popup-body button[type="submit"]{width:100%;min-height:44px;margin:6px 0 0}
+.client-workspace .admin-page .lift-popup .lift-popup-done{display:block;width:calc(100% - 40px);min-height:44px;margin:0 20px 20px}
+
+/* Cancel subscription trigger stays a quiet red button beside its explanation. */
+.client-workspace .admin-page .subscription-section~section.panel>.lift-popup-host{grid-column:2;grid-row:1/span 2}
+.client-workspace .admin-page .subscription-section~section.panel>.lift-popup-host>.lift-popup-trigger{border-color:var(--danger-border);background:transparent;color:var(--danger-text)}
+.client-workspace .admin-page .subscription-section~section.panel .lift-popup button[type="submit"]{background:var(--danger);border-color:var(--danger);color:var(--brand-contrast)}
+@media(max-width:700px){.client-workspace .admin-page .subscription-section~section.panel>.lift-popup-host{grid-column:1;grid-row:auto}}
+
+/* Calendar day popup */
+.client-workspace .admin-page .food-history.has-day-popup .history-grid{grid-template-columns:minmax(0,1fr);max-width:720px;width:100%;margin-inline:auto}
+.client-workspace .admin-page .food-history .lift-day-popup{width:min(560px,calc(100% - 24px));max-height:88vh;padding:0}
+.client-workspace .admin-page .food-history .lift-day-popup[open]{display:flex;flex-direction:column;overflow:hidden}
+.client-workspace .admin-page .food-history .lift-day-popup>.lift-popup-head{flex:none}
+.client-workspace .admin-page .food-history .lift-day-popup>.history-panel{flex:1;min-height:0;overflow-y:auto;margin:0;padding:18px 20px;border:0;border-radius:0;background:transparent;box-shadow:none}

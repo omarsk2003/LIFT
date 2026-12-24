@@ -1,0 +1,435 @@
+/* LIFT workspaces (client, coach, nutritionist, admin): one shell, one type scale, one set of controls.
+   Load this file last. Colors come from theme.css through the --admin-* tokens. */
+:root {
+  --ws-bar: 64px;
+  --ws-side: 248px;
+  --ws-rail: 72px;
+  --ws-radius: 12px;
+  --ws-radius-sm: 8px;
+  --ws-gap: 16px;
+  --ws-control: 40px;
+}
+
+/* ---------- Shell ---------- */
+body:not(.client-workspace) .admin-shell.admin-shell,
+body:not(.client-workspace) .admin-shell.admin-shell.sidebar-expanded,
+body:not(.client-workspace) .admin-shell.admin-shell:not(.sidebar-expanded) {
+  display: grid;
+  grid-template-columns: var(--ws-side) minmax(0, 1fr);
+  grid-template-rows: var(--ws-bar) minmax(calc(100svh - var(--ws-bar)), auto);
+  column-gap: 0;
+  transition: none;
+}
+body:not(.client-workspace) .admin-shell.admin-shell.sidebar-collapsed { grid-template-columns: var(--ws-rail) minmax(0, 1fr); }
+
+body:not(.client-workspace) .admin-shell .admin-topbar.stms-inspired-topbar {
+  position: sticky; top: 0; z-index: 50;
+  flex-wrap: nowrap; gap: 16px;
+  height: var(--ws-bar); min-height: 0; margin: 0; padding: 0 24px 0 20px;
+  border: 0; border-bottom: 1px solid var(--admin-border); border-radius: 0;
+  background: var(--admin-surface); box-shadow: none;
+}
+body:not(.client-workspace) .admin-shell .topbar-brand { gap: 12px; }
+body:not(.client-workspace) .admin-shell .topbar-brand > a { min-width: 0; }
+body:not(.client-workspace) .admin-shell .topbar-brand img { width: 60px; }
+body:not(.client-workspace) .admin-shell .topbar-brand > span {
+  max-width: none; padding-left: 12px; color: var(--admin-muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: capitalize; white-space: nowrap;
+}
+body:not(.client-workspace) .admin-shell .topbar-account { flex: none; gap: 8px; margin-left: auto; }
+body:not(.client-workspace) .admin-shell :is(.admin-top-search, .client-page-search) { flex: 0 1 460px; margin: 0 auto; }
+body:not(.client-workspace) .admin-shell :is(.admin-top-search, .client-search-field) {
+  height: var(--ws-control); border-radius: var(--ws-radius-sm); background: var(--admin-canvas); box-shadow: none;
+}
+body:not(.client-workspace) .admin-shell :is(.admin-top-search, .client-search-field) input { min-height: 0; font-size: 14px; box-shadow: none; }
+body:not(.client-workspace) .admin-shell .admin-top-search button { height: 30px; margin-right: 5px; padding: 0 12px; border-radius: 6px; font-size: 13px; font-weight: 600; }
+body:not(.client-workspace) .admin-shell .client-search-field button { border-radius: 6px; }
+body:not(.client-workspace) .admin-shell .client-search-results { border-radius: var(--ws-radius); }
+body:not(.client-workspace) .admin-shell .client-search-results a { border-radius: var(--ws-radius-sm); font-size: 14px; }
+
+body:not(.client-workspace) .admin-shell .admin-topbar .admin-icon-button {
+  width: var(--ws-control); height: var(--ws-control); min-height: 0;
+  border-color: transparent; border-radius: var(--ws-radius-sm); background: transparent; color: var(--admin-muted);
+}
+body:not(.client-workspace) .admin-shell .admin-topbar .admin-icon-button:hover { border-color: transparent; background: var(--hover); color: var(--admin-ink); }
+body:not(.client-workspace) .admin-shell .admin-icon-button svg { width: 20px; height: 20px; }
+html body:not(.client-workspace) .admin-shell .admin-topbar [data-theme-toggle],
+html[data-theme] body body:not(.client-workspace) .admin-shell .admin-topbar [data-theme-toggle] {
+  width: auto !important; min-width: 0 !important; height: var(--ws-control) !important; min-height: 0 !important;
+  border-color: var(--admin-border) !important; border-radius: var(--ws-radius-sm) !important;
+  color: var(--admin-muted) !important; font: 600 13px/1 inherit !important; font-family: inherit !important;
+}
+body:not(.client-workspace) .admin-shell .admin-topbar .admin-profile-button {
+  min-height: 44px; padding: 4px 8px 4px 4px; border-color: transparent; border-radius: var(--ws-radius-sm); background: transparent;
+}
+body:not(.client-workspace) .admin-shell .admin-topbar .admin-profile-button:hover { background: var(--hover); }
+body:not(.client-workspace) .admin-shell .admin-avatar { width: 34px; height: 34px; font-weight: 700; }
+body:not(.client-workspace) .admin-shell .admin-profile-name small { font-size: 12px; }
+body:not(.client-workspace) .admin-shell .admin-popover-panel { border-radius: var(--ws-radius); box-shadow: var(--shadow-md); }
+body:not(.client-workspace) .admin-shell .admin-popover-panel > strong { font-size: 13px; }
+body:not(.client-workspace) .admin-shell .admin-popover-panel :is(a, form button) { border-radius: var(--ws-radius-sm); font-size: 14px; }
+body:not(.client-workspace) .admin-shell .client-notification-count { border-color: var(--admin-surface); background: var(--admin-accent); color: var(--admin-on-accent); }
+body:not(.client-workspace) .admin-shell .client-subscription-link {
+  min-height: var(--ws-control); box-sizing: border-box; padding: 0 12px;
+  border-color: var(--admin-border); border-radius: var(--ws-radius-sm); color: var(--admin-ink); font-size: 13px; font-weight: 600;
+}
+body:not(.client-workspace) .admin-shell :is(.client-notification-item time, .client-notification-heading small) { font-size: 12px; }
+body:not(.client-workspace) .admin-shell .client-notification-item-title { font-size: 14px; }
+body:not(.client-workspace) .admin-shell .client-notification-preview { font-size: 13px; }
+
+/* ---------- Sidebar ---------- */
+:root[data-theme] body:not(.client-workspace) .admin-shell .admin-sidebar {
+  position: sticky; top: var(--ws-bar);
+  width: auto; height: calc(100svh - var(--ws-bar)); min-height: 0; margin: 0; padding: 12px 12px 16px;
+  border: 0; border-right: 1px solid var(--admin-border); border-radius: 0;
+  background: var(--admin-surface); box-shadow: none; scrollbar-width: thin;
+}
+body:not(.client-workspace) .admin-shell .admin-sidebar nav { gap: 4px; }
+body:not(.client-workspace) .admin-shell .lift-side-group { gap: 2px; padding: 0; border: 0; }
+body:not(.client-workspace) .admin-shell .lift-side-heading { margin: 14px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: 0; text-transform: none; }
+body:not(.client-workspace) .admin-shell .lift-side-link {
+  width: auto; height: auto; min-height: 40px; margin: 0; gap: 12px; padding: 0 12px; justify-content: flex-start;
+  border-radius: var(--ws-radius-sm); font-size: 14px; font-weight: 500;
+}
+body:not(.client-workspace) .admin-shell .lift-side-link svg { width: 19px; height: 19px; }
+:root[data-theme] body:not(.client-workspace) .admin-shell .lift-side-link:hover { background: var(--hover); color: var(--admin-ink); }
+:root[data-theme] body:not(.client-workspace) .admin-shell .lift-side-link.current,
+:root[data-theme] body:not(.client-workspace) .admin-shell lift-admin-sidebar .lift-side-link.current:hover {
+  background: var(--admin-tint); color: var(--admin-accent); box-shadow: none; font-weight: 650;
+}
+:root[data-theme] body:not(.client-workspace) .admin-shell .lift-side-collapse {
+  align-self: stretch; justify-content: flex-start; gap: 12px;
+  width: auto; height: 40px; min-height: 40px; margin: auto 0 0; padding: 0 12px;
+  border: 0; border-radius: var(--ws-radius-sm); background: transparent; color: var(--admin-muted); font-size: 14px;
+}
+:root[data-theme] body:not(.client-workspace) .admin-shell .lift-side-collapse:hover { background: var(--hover); color: var(--admin-ink); }
+body:not(.client-workspace) .admin-shell lift-admin-sidebar[data-expanded="true"] .lift-side-collapse .lift-side-label { display: block; }
+body:not(.client-workspace) .admin-shell lift-admin-sidebar:not([data-expanded="true"]) .admin-sidebar { padding-inline: 12px; }
+body:not(.client-workspace) .admin-shell lift-admin-sidebar:not([data-expanded="true"]) .lift-side-group { padding: 6px 0; border-bottom: 1px solid var(--admin-border); }
+body:not(.client-workspace) .admin-shell lift-admin-sidebar:not([data-expanded="true"]) .lift-side-group:last-child { border-bottom: 0; }
+body:not(.client-workspace) .admin-shell lift-admin-sidebar:not([data-expanded="true"]) :is(.lift-side-link, .lift-side-collapse) {
+  width: 47px; height: 42px; min-height: 42px; margin-inline: 0; padding: 0; justify-content: center;
+}
+
+/* ---------- Page ---------- */
+.admin-shell .admin-page { max-width: 1320px; margin: 0 auto; padding: 32px clamp(20px, 3vw, 40px) 96px; font-size: 15px; }
+.admin-shell .admin-page :is(p, dd, li) { font-size: 14px; }
+.admin-shell .admin-page h2 { font-size: 18px; font-weight: 650; letter-spacing: -.01em; line-height: 1.35; }
+.admin-shell .admin-page h3 { font-size: 16px; font-weight: 650; letter-spacing: 0; line-height: 1.4; }
+
+/* Compact page headers: the title, one line of context, then the content. */
+.admin-shell .admin-page :is(.coach-hero, .dashboard-heading, .page-heading, .ai-chat-heading),
+.admin-shell .admin-page .dashboard-heading.stms-dashboard-hero {
+  display: flex; flex-flow: row wrap; align-items: center; justify-content: flex-start; gap: 4px 12px;
+  min-height: 0; margin: 0 0 24px; padding: 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--admin-ink); overflow: visible;
+}
+.admin-shell .admin-page :is(.coach-hero, .stms-dashboard-hero)::before,
+.admin-shell .admin-page :is(.coach-hero, .stms-dashboard-hero)::after { display: none; }
+.admin-shell .admin-page :is(.dashboard-heading, .page-heading, .ai-chat-heading) { justify-content: space-between; gap: 12px 24px; }
+.admin-shell .admin-page :is(.coach-hero, .dashboard-heading, .page-heading, .ai-chat-heading) h1,
+.admin-shell .admin-page .stms-dashboard-hero h1 {
+  max-width: none; margin: 0; color: var(--admin-ink);
+  font-size: 28px; font-weight: 700; line-height: 1.25; letter-spacing: -.02em; overflow-wrap: anywhere;
+}
+.admin-shell .admin-page .coach-hero > :is(h1, p) { flex: 1 0 100%; box-sizing: border-box; }
+.admin-shell .admin-page :is(.coach-hero, .dashboard-heading, .page-heading, .ai-chat-heading) p:not(.eyebrow),
+.admin-shell .admin-page .stms-dashboard-hero p:last-child {
+  max-width: 72ch; margin: 4px 0 0; color: var(--admin-muted); font-size: 15px; line-height: 1.55;
+}
+.admin-shell .admin-page .coach-hero > p:not(.eyebrow) { max-width: 100%; }
+.admin-shell .admin-page .validation-summary-valid { display: none; }
+.admin-shell .admin-page :is(.coach-hero, .dashboard-heading, .page-heading, .ai-chat-heading) .eyebrow:not(:has(a)) { display: none; }
+.admin-shell .admin-page .coach-hero .eyebrow:has(a) { margin: 0 0 8px; text-transform: none; letter-spacing: 0; }
+.admin-shell .admin-page .coach-hero a.client-action-link { margin: 10px 0 0; }
+.admin-shell .admin-page .coach-hero .eyebrow a.client-action-link { margin: 0; min-height: 0; padding: 0; border: 0; background: none; font-size: 14px; }
+.admin-shell .admin-page .eyebrow { margin-bottom: 4px; font-size: 12px; font-weight: 650; letter-spacing: .02em; }
+.workspace-header-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+
+.admin-shell .admin-page :is(.coach-section-heading, .stms-section-heading, .section-heading, .admin-promo-heading) { margin: 28px 0 12px; }
+.admin-shell .admin-page :is(.coach-section-heading, .stms-section-heading) h2 { font-size: 18px; }
+.admin-shell .admin-page :is(.coach-section-heading, .stms-section-heading) > span { font-size: 13px; font-weight: 500; }
+.admin-shell .admin-page :is(.active-section, .approval-section) > .stms-section-heading:first-child { margin-top: 0; }
+
+/* ---------- Surfaces ---------- */
+.admin-shell .admin-page :is(.coach-panel, .panel, article, .insight-panel, .analytics-panel, .admin-surface, .admin-revenue-panel,
+  .subscription-distribution, .inbox-panel, .conversation-panel, .request-card, .active-card, .price-card, .promo-row, .billing-panel,
+  .admin-table-wrap, .admin-search, .admin-promo-filters, .subscription-plan-card, .client-messenger) {
+  border: 1px solid var(--admin-border); border-radius: var(--ws-radius); box-shadow: none;
+}
+.admin-shell .specialist-page :is(.coach-panel, .panel, article) { padding: 20px; }
+.admin-shell .specialist-page article article { border-radius: var(--ws-radius-sm); }
+.admin-shell .specialist-page :is(.coach-panel, .panel, article) > :last-child { margin-bottom: 0; }
+.admin-shell .specialist-page > :is(p, section > p) { color: var(--admin-muted); }
+.admin-shell .admin-page article small { color: var(--admin-muted); font-size: 13px; }
+/* A table already has a frame, so its panel does not add another one. */
+.admin-shell .specialist-page .coach-panel:has(> .coach-table-wrap) { padding: 0; border: 0; background: none; }
+
+.admin-shell .admin-page :is(.coach-empty, .admin-empty, .subscription-empty) {
+  margin: 0 0 var(--ws-gap); padding: 32px 20px; border: 1px dashed var(--admin-strong); border-radius: var(--ws-radius);
+  background: transparent; color: var(--admin-muted); font-size: 14px; text-align: center;
+}
+.admin-shell .admin-page :is(.admin-notice, .billing-test) {
+  margin: 0 0 20px; padding: 12px 16px; border: 1px solid var(--success-border); border-radius: var(--ws-radius-sm);
+  background: var(--success-bg); color: var(--admin-ink); font-size: 14px; line-height: 1.55;
+}
+.admin-shell .admin-page .billing-test { border-color: var(--warning-border); background: var(--warning-bg); }
+.admin-shell .admin-page .admin-notice-error { border-color: var(--danger-border); background: var(--danger-bg); color: var(--danger-text); }
+
+/* ---------- Metrics ---------- */
+.admin-shell .admin-page :is(.coach-metrics, .overview-grid) {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin: 0 0 24px;
+}
+.admin-shell .admin-page .coach-metric,
+.admin-shell .admin-page .overview-card:nth-child(n) {
+  position: relative; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto; align-content: space-between;
+  gap: 8px 12px; min-height: 104px; padding: 16px;
+  border: 1px solid var(--admin-border); border-radius: var(--ws-radius); background: var(--admin-surface); box-shadow: none; text-decoration: none;
+}
+.admin-shell .admin-page a:is(.coach-metric, .overview-card):hover { border-color: var(--admin-accent); background: var(--hover); box-shadow: none; }
+.admin-shell .admin-page .coach-metric > small,
+.admin-shell .admin-page .overview-card > span:not(.stms-metric-icon) {
+  grid-column: 1; grid-row: 1; margin: 0; padding: 0; color: var(--admin-muted); font-size: 13px; font-weight: 500; line-height: 1.4; letter-spacing: 0;
+}
+.admin-shell .admin-page :is(.coach-metric, .overview-card) > strong {
+  grid-column: 1 / -1; grid-row: 2; margin: 0; color: var(--admin-ink);
+  font-size: 30px; font-weight: 700; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+}
+.admin-shell .admin-page :is(.coach-metric > .icon, .overview-card:nth-child(n) > .stms-metric-icon) {
+  grid-column: 2; grid-row: 1; display: grid; place-items: center; width: 20px; height: 20px; margin: 0; padding: 0;
+  border-radius: 0; background: none; color: var(--admin-soft);
+}
+.admin-shell .admin-page :is(.icon, .stms-metric-icon) svg { display: block; width: 20px; height: 20px; }
+
+/* Shortcuts read as links with a title and a description, not as statistics. */
+.admin-shell .admin-page .coach-metrics.workspace-actions { grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
+.admin-shell .admin-page .workspace-actions .coach-metric { grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 2px 14px; min-height: 76px; }
+.admin-shell .admin-page .workspace-actions .coach-metric > .icon {
+  grid-column: 1; grid-row: 1 / 3; align-self: center; width: 40px; height: 40px;
+  border-radius: var(--ws-radius-sm); background: var(--admin-tint); color: var(--admin-accent);
+}
+.admin-shell .admin-page .workspace-actions .coach-metric > strong { grid-column: 2; grid-row: 1; font-size: 15px; font-weight: 650; line-height: 1.4; letter-spacing: 0; }
+.admin-shell .admin-page .workspace-actions .coach-metric > small { grid-column: 2; grid-row: 2; }
+
+/* ---------- Tables and status ---------- */
+.admin-shell .admin-page :is(.admin-table-wrap, .coach-table-wrap, .billing-table-wrap) {
+  overflow-x: auto; margin: 0 0 var(--ws-gap); border: 1px solid var(--admin-border); border-radius: var(--ws-radius); background: var(--admin-surface);
+}
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table, .billing-table-wrap table) { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table, .billing-table-wrap table) thead { background: var(--admin-raised); }
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table, .billing-table-wrap table) th {
+  padding: 11px 16px; border-bottom: 1px solid var(--admin-border); color: var(--admin-muted);
+  font-size: 13px; font-weight: 600; letter-spacing: 0; text-align: left; text-transform: none; white-space: nowrap;
+}
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table, .billing-table-wrap table) td {
+  padding: 13px 16px; border-top: 0; border-bottom: 1px solid var(--admin-border); font-size: 14px; line-height: 1.5; vertical-align: middle;
+}
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table, .billing-table-wrap table) tbody tr:last-child td { border-bottom: 0; }
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap table) tbody tr:hover { background: var(--hover); }
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap, .billing-table-wrap) td strong { font-size: 14px; font-weight: 600; }
+.admin-shell .admin-page :is(.admin-data-table, .coach-table-wrap, .billing-table-wrap) td small { color: var(--admin-muted); font-size: 13px; }
+
+.admin-shell .admin-page :is(.admin-status, .coach-status, .admin-plan-state) {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border: 0; border-radius: 999px;
+  background: var(--admin-raised); color: var(--admin-muted); font-size: 13px; font-weight: 600; line-height: 1.45; letter-spacing: 0; text-transform: none; white-space: nowrap;
+}
+.admin-shell .admin-page :is(.admin-status, .coach-status)::first-letter { text-transform: uppercase; }
+.admin-shell .admin-page .admin-status::before { content: none; }
+.admin-shell .admin-page [data-tone]:is([data-tone="active"], [data-tone="approved"], [data-tone="accepted"], [data-tone="completed"]) { background: var(--success-bg); color: var(--success); }
+.admin-shell .admin-page [data-tone]:is([data-tone="pending"], [data-tone="suspended"], [data-tone="draft"], [data-tone^="needs"], [data-tone^="pending"], [data-tone*="review"]) { background: var(--warning-bg); color: var(--warning); }
+.admin-shell .admin-page [data-tone]:is([data-tone="blocked"], [data-tone="rejected"], [data-tone="declined"], [data-tone="cancelled"]) { background: var(--danger-bg); color: var(--danger-text); }
+
+/* ---------- Controls ---------- */
+.admin-shell .specialist-page button:not(.client-messenger *, .assistant-shell *, [class*="ai-"], [class*="messenger-"]) {
+  min-height: var(--ws-control); padding: 0 16px; border-radius: var(--ws-radius-sm); font-size: 14px; font-weight: 600;
+}
+.admin-shell .admin-page :is(.client-action-link, .membership-link, .workspace-button).client-action-link,
+.admin-shell .admin-page a.membership-link {
+  box-sizing: border-box; min-height: var(--ws-control); padding: 0 14px; border: 1px solid var(--admin-strong); border-radius: var(--ws-radius-sm);
+  background: transparent; color: var(--admin-ink); font-size: 14px; font-weight: 600; box-shadow: none;
+}
+.admin-shell .admin-page :is(a.client-action-link, a.membership-link):hover { border-color: var(--admin-accent); background: var(--hover); color: var(--admin-accent); box-shadow: none; }
+.admin-shell .admin-page .coach-section-heading a.client-action-link,
+.admin-shell .admin-page .coach-table-wrap a.client-action-link { min-height: 34px; padding: 0 12px; font-size: 13px; }
+.admin-shell .admin-page a.client-action-link.workspace-primary { border-color: var(--admin-accent); background: var(--admin-accent); color: var(--admin-on-accent); }
+.admin-shell .specialist-page button.secondary-action { border: 1px solid var(--admin-strong); background: transparent; color: var(--admin-ink); }
+.admin-shell .specialist-page button.secondary-action:hover { background: var(--hover); }
+.admin-shell .specialist-page button.danger-action { border: 1px solid var(--danger-border); background: transparent; color: var(--danger-text); }
+.admin-shell .specialist-page button.danger-action:hover { background: var(--danger-bg); }
+
+.admin-shell .admin-page :is(.admin-row-actions button, .admin-row-actions a, .admin-row-action, .admin-pager a, .admin-edit-trigger, .admin-promo-actions button) {
+  min-height: 34px; padding: 0 12px; border: 1px solid var(--admin-border); border-radius: var(--ws-radius-sm);
+  background: transparent; color: var(--admin-ink); font-size: 13px; font-weight: 600;
+}
+.admin-shell .admin-page :is(.admin-row-actions button, .admin-row-actions a, .admin-row-action, .admin-pager a, .admin-edit-trigger, .admin-promo-actions button):hover { border-color: var(--admin-accent); background: var(--hover); color: var(--admin-accent); }
+.admin-shell .admin-page .admin-pager { font-size: 13px; }
+.admin-shell .admin-page .admin-pager a { display: inline-flex; align-items: center; }
+.admin-shell .admin-page :is(.admin-search button, .admin-primary-action, .admin-form-stack > button, .admin-dialog-actions button, .billing-actions button) {
+  min-height: var(--ws-control); padding: 0 16px; border-radius: var(--ws-radius-sm); font-size: 14px; font-weight: 600;
+}
+.admin-shell .admin-page .billing-actions button { border: 1px solid var(--admin-accent); background: var(--admin-accent); color: var(--admin-on-accent); }
+
+.admin-shell .admin-page form label { color: var(--admin-muted); font-size: 14px; font-weight: 500; }
+.admin-shell .admin-page :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"]), select, textarea):not(.client-messenger *, .assistant-shell *) {
+  box-sizing: border-box; min-height: var(--ws-control); padding: 9px 12px; border: 1px solid var(--admin-strong); border-radius: var(--ws-radius-sm);
+  background: var(--admin-canvas); color: var(--admin-ink); font-size: 14px;
+}
+.admin-shell .admin-page textarea { line-height: 1.55; }
+.admin-shell .admin-page input:is([type="checkbox"], [type="radio"]) { accent-color: var(--admin-accent); }
+
+.admin-shell .admin-page .client-action-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+
+/* Filters sit on one line, in the page instead of in a card of their own. */
+.admin-shell .admin-page .coach-filter-form,
+.admin-shell .admin-page :is(.admin-search, .billing-actions) {
+  display: flex; flex-flow: row wrap; align-items: flex-end; gap: 12px; margin: 0 0 20px; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none;
+}
+.admin-shell .admin-page .coach-filter-form label,
+.admin-shell .admin-page .billing-actions label { display: grid; flex: 0 1 220px; gap: 6px; margin: 0; }
+.admin-shell .admin-page .coach-filter-form label:first-child { flex: 1 1 260px; max-width: 420px; }
+.admin-shell .admin-page .coach-filter-form :is(input, select, button) { margin: 0; }
+.admin-shell .admin-page .admin-search label { flex: 0 0 100%; margin-bottom: -4px; }
+.admin-shell .admin-page .admin-search input { flex: 0 1 380px; }
+
+/* ---------- Dialogs ---------- */
+.admin-shell .admin-page dialog:is(.admin-edit-dialog, .admin-chart-dialog, .admin-review-popup, .meeting-time-dialog, .progress-dialog) { border-radius: 16px; box-shadow: var(--shadow-lg); }
+.admin-shell .admin-page .admin-dialog-heading h2 { font-size: 20px; }
+.admin-shell .admin-page :is(.admin-dialog-form, .admin-form-stack) label { font-size: 14px; font-weight: 500; }
+
+/* ---------- Dashboards ---------- */
+.admin-shell .admin-page .dashboard-insights { gap: var(--ws-gap); margin-bottom: 24px; }
+.admin-shell .admin-page .insights-side { gap: var(--ws-gap); }
+.admin-shell .admin-page .insight-panel p { font-size: 14px; }
+.admin-shell .admin-page .stms-chart-period button { min-height: 32px; font-size: 13px; }
+.admin-shell .admin-page .stms-chart-period button[aria-pressed="true"] { background: var(--admin-tint); color: var(--admin-accent); }
+.admin-shell .admin-page :is(.stms-bar-month, .admin-revenue-day) small { font-size: 12px; }
+.admin-shell .admin-page [data-revenue-period]:not([data-revenue-period="all"]) .admin-revenue-day small { font-size: 10px; }
+.admin-shell .admin-page .stms-donut small,
+.admin-shell .admin-page :is(.plan-card-kind, .plan-card-caption, .plan-count-label, .plan-card-footer) { font-size: 13px; letter-spacing: 0; }
+.admin-shell .admin-page .subscription-stat-grid { gap: 12px; }
+.admin-shell .admin-page .subscription-stat-grid article { gap: 6px; padding: 16px; border-radius: var(--ws-radius); }
+.admin-shell .admin-page :is(.subscription-stat-grid, .admin-revenue-heading, .revenue-context) :is(span, small, p, label) { font-size: 13px; }
+.admin-shell .admin-page :is(.revenue-filter-status, .revenue-exchange-note, .revenue-period-label) { font-size: 13px; }
+.admin-shell .admin-page .plan-card-icon { border-radius: var(--ws-radius-sm); }
+
+.admin-shell .specialist-page .dashboard-progress-grid { gap: var(--ws-gap); }
+.admin-shell .specialist-page .dashboard-progress-card { padding: 20px; }
+.admin-shell .specialist-page .dashboard-progress-card h2 { margin: 4px 0 12px; font-size: 18px; }
+.admin-shell .specialist-page :is(.dashboard-progress-value, .dashboard-week-totals strong) { font-size: 30px; font-variant-numeric: tabular-nums; }
+.admin-shell .specialist-page :is(.dashboard-week-totals span, .dashboard-progress-caption) { font-size: 13px; }
+.admin-shell .specialist-page .dashboard-week-totals strong span { color: inherit; font-size: inherit; }
+.admin-shell .specialist-page :is(.dashboard-activity-day span, .dashboard-activity-day small) { font-size: 12px; }
+.admin-shell .specialist-page .dashboard-activity-day { border-radius: var(--ws-radius-sm); }
+
+.admin-shell .admin-page .mix-row { overflow: hidden; }
+.admin-shell .admin-page .chart-data-trigger { align-self: flex-start; min-height: 34px; padding: 0 12px; border-radius: var(--ws-radius-sm); font-size: 13px; }
+.admin-shell .admin-page .revenue-filter-status { min-height: 0; margin: 0 0 12px; padding: 0; border: 0; background: none; }
+.admin-shell .admin-page [role="status"]:empty { display: none; }
+.admin-shell .admin-page .queue-line { font-size: 14px; }
+
+/* ---------- Facts: label and value pairs for client context and daily targets ---------- */
+.admin-shell .admin-page .workspace-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 16px 24px; margin: 0; }
+.workspace-facts > div { min-width: 0; }
+.admin-shell .admin-page .workspace-facts dt { color: var(--admin-muted); font-size: 13px; }
+.admin-shell .admin-page .workspace-facts dd { margin: 2px 0 0; color: var(--admin-ink); font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.admin-shell .admin-page .workspace-facts .is-wide { grid-column: 1 / -1; }
+.admin-shell .admin-page .workspace-facts .is-wide dd { font-weight: 400; line-height: 1.6; }
+.admin-shell .admin-page .workspace-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; color: var(--admin-muted); font-size: 14px; }
+.admin-shell .admin-page .workspace-toolbar form { margin: 0; }
+.admin-shell .admin-page .workspace-toolbar :is(button, a) { margin: 0; }
+.admin-shell .admin-page .workspace-form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.admin-shell .admin-page .workspace-form-actions button { margin: 0; }
+.admin-shell .specialist-page .workspace-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.admin-shell .specialist-page .workspace-fields > label:has(textarea) { grid-column: 1 / -1; }
+.admin-shell .specialist-page #timed-workout { margin: 0 0 var(--ws-gap); padding: 20px; border: 1px solid var(--admin-border); border-radius: var(--ws-radius); background: var(--admin-surface); }
+.admin-shell .specialist-page #timed-workout > h2 { margin-top: 0; }
+
+/* ---------- Messages ---------- */
+.admin-shell .specialist-page .client-messenger { min-height: min(640px, calc(100svh - 230px)); }
+.messenger-unread { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--admin-accent); color: var(--admin-on-accent); font-size: 12px; font-weight: 700; }
+.admin-shell .specialist-page .messenger-bubble { border-radius: var(--ws-radius); }
+.admin-shell .specialist-page .messenger-bubble time { font-size: 12px; }
+
+/* ---------- Smaller screens ---------- */
+@media (max-width: 1100px) {
+  body:not(.client-workspace) .admin-shell.admin-shell,
+  body:not(.client-workspace) .admin-shell.admin-shell.sidebar-expanded,
+  body:not(.client-workspace) .admin-shell.admin-shell:not(.sidebar-expanded),
+  body:not(.client-workspace) .admin-shell.admin-shell.sidebar-collapsed { grid-template-columns: var(--ws-rail) minmax(0, 1fr); }
+  body:not(.client-workspace) .admin-shell .topbar-brand > span { display: none; }
+  body:not(.client-workspace) .admin-shell .client-page-search { order: 0; flex: 0 1 460px; margin: 0 auto; }
+  :root[data-theme] body:not(.client-workspace) .admin-shell lift-admin-sidebar[data-expanded="true"] .admin-sidebar {
+    position: fixed; top: var(--ws-bar); left: 0; z-index: 46; width: var(--ws-side); height: calc(100svh - var(--ws-bar)); border-radius: 0; box-shadow: var(--shadow-lg);
+  }
+  body:not(.client-workspace) .admin-shell lift-admin-sidebar[data-expanded="true"] .lift-side-link { width: auto; }
+  .admin-shell .admin-page .dashboard-insights { grid-template-columns: 1fr; }
+}
+@media (max-width: 760px) {
+  body:not(.client-workspace) .admin-shell.admin-shell,
+  body:not(.client-workspace) .admin-shell.admin-shell.sidebar-expanded,
+  body:not(.client-workspace) .admin-shell.admin-shell:not(.sidebar-expanded),
+  body:not(.client-workspace) .admin-shell.admin-shell.sidebar-collapsed { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  body:not(.client-workspace) .admin-shell .admin-topbar.stms-inspired-topbar { flex-wrap: wrap; height: auto; min-height: var(--ws-bar); padding: 8px 12px; gap: 8px; }
+  body:not(.client-workspace) .admin-shell .admin-topbar .admin-menu-toggle {
+    display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: var(--ws-radius-sm); background: transparent; color: var(--admin-ink); font-size: 20px;
+  }
+  body:not(.client-workspace) .admin-shell .admin-topbar :is(.admin-icon-button, .admin-profile-button) { min-width: 44px; min-height: 44px; }
+  body:not(.client-workspace) .admin-shell .topbar-account { gap: 2px; }
+  body:not(.client-workspace) .admin-shell :is(.admin-profile-name, .client-subscription-link) { display: none; }
+  body:not(.client-workspace) .admin-shell .admin-top-search, body:not(.client-workspace) .admin-shell .client-page-search { order: 3; flex: 1 0 100%; width: 100%; max-width: none; margin: 0; }
+  body:not(.client-workspace) .admin-shell lift-admin-sidebar { position: static; width: auto; min-height: 0; }
+  :root[data-theme] body:not(.client-workspace) .admin-shell lift-admin-sidebar:not([data-expanded="true"]) .admin-sidebar { display: none; }
+  :root[data-theme] body:not(.client-workspace) .admin-shell lift-admin-sidebar[data-expanded="true"] .admin-sidebar { top: 0; z-index: 60; width: min(300px, 86vw); height: 100dvh; }
+  body:not(.client-workspace) .admin-shell lift-admin-sidebar[data-expanded="true"] { z-index: 60; }
+  body:not(.client-workspace) .admin-shell .lift-side-link { min-height: 44px; }
+  body:not(.client-workspace) .admin-shell .admin-top-search input { padding: 0 10px; }
+  body:not(.client-workspace) .admin-shell .admin-top-search input::placeholder { color: var(--admin-soft); }
+  body:not(.client-workspace) .admin-shell .admin-top-search button { padding: 0 12px; }
+  body:not(.client-workspace) .admin-shell .admin-top-search button::after { content: none; }
+  .admin-shell .admin-page .overview-card:nth-child(n) { grid-column: auto; }
+  .admin-shell .admin-page { grid-column: 1; grid-row: 2; width: 100%; margin: 0; padding: 20px 16px 96px; }
+  .admin-shell .admin-page :is(.coach-hero, .dashboard-heading, .page-heading, .ai-chat-heading) h1,
+  .admin-shell .admin-page .stms-dashboard-hero h1 { font-size: 24px; }
+  .admin-shell .admin-page :is(.coach-metrics, .overview-grid) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-shell .admin-page .coach-metrics.workspace-actions { grid-template-columns: 1fr; }
+  .admin-shell .admin-page :is(.coach-metric, .overview-card) > strong { font-size: 26px; }
+  .admin-shell .specialist-page .workspace-fields { grid-template-columns: 1fr; }
+  .admin-shell .specialist-page button:not(.client-messenger *, .assistant-shell *, [class*="ai-"], [class*="messenger-"]) { min-height: 44px; }
+  .admin-shell .admin-page .admin-data-table td { flex-wrap: wrap; border-bottom: 0; padding: 6px 0; }
+  .admin-shell .admin-page .admin-data-table td > strong { margin-left: auto; text-align: end; }
+  .admin-shell .admin-page .admin-data-table td > small { flex: 1 0 100%; margin-top: 0; text-align: end; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .admin-shell *, .lifty-launcher * { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+@media print {
+  body:not(.client-workspace) .admin-shell.admin-shell { display: block; }
+}
+
+.admin-shell .specialist-page .membership-active { color: var(--admin-accent); font-weight: 600; }
+
+/* Specialist topbar: keep the theme toggle a full square, like its neighbours. */
+html body.specialist-workspace .admin-topbar [data-theme-toggle], html body.specialist-workspace .admin-topbar .lift-theme-toggle, html body.specialist-workspace .admin-topbar #theme { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; }
+
+/* Specialists: the whole conversation, composer included, fits the screen; meal lines have room. */
+@media (min-width: 761px) {
+  html body.specialist-workspace .admin-page .client-messenger { height: clamp(380px, calc(100svh - 300px), 720px); min-height: 0; grid-template-rows: minmax(0, 1fr); }
+  html body.specialist-workspace .client-messenger :is(.messenger-sidebar, .messenger-main) { min-height: 0; }
+  html body.specialist-workspace .client-messenger .messenger-messages { min-height: 0; max-height: none; }
+}
+html body.specialist-workspace .admin-page textarea[name="MealsText"] { min-height: 190px; }
+
+
+/* ---------- Admin pages ---------- */
+html body:not(.client-workspace):not(.specialist-workspace) .admin-topbar [data-theme-toggle] { flex: 0 0 44px !important; width: 44px !important; min-width: 44px !important; height: 44px !important; }
+/* All plan cards on one row when there is room. */
+html body .admin-page .prices-list.admin-plan-table { grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+/* Keep the last controls clear of the floating assistant. */
+html body:not(.client-workspace):not(.specialist-workspace) .admin-shell .admin-page:not(.admin-ai-page) { padding-bottom: 110px; }
+/* AI assistant: conversations and tools share the side column; the key hint is a caption, not a button. */
+@media (min-width: 761px) {
+  html body .admin-ai-page .ai-workspace-sidebar { max-height: 250px; }
+}
+html body .admin-ai-page .ai-chat-status { background: none; border: 0; box-shadow: none; padding: 6px 0 0; min-height: 0; font-size: 12px; color: var(--admin-muted); }
+html body .admin-page .prices-list.admin-plan-table button { white-space: nowrap; }
+html body .admin-page .prices-list.admin-plan-table :has(> button) { flex-wrap: wrap; }

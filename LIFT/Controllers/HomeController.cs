@@ -23,15 +23,3 @@ namespace LIFT.Controllers
         }
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-

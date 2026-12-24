@@ -16,6 +16,10 @@ public static class ClientLunchPortions
     {
         var lunches = meals.Where(x => Regex.IsMatch(x.MealName, @"\blunch\b|غداء|غدا|الغداء|الغدا", RegexOptions.IgnoreCase)).ToArray();
         var day = ((int)today.DayOfWeek + 6) % 7 + 1;
+        var numberedDays = meals.Select(x => Regex.Match(x.MealName, @"\bDay\s+(?<day>\d+)\b", RegexOptions.IgnoreCase))
+            .Where(x => x.Success).Select(x => x.Groups["day"].Value).Distinct().ToArray();
+        // A daily plan uses Day 1 regardless of the weekday on which the client follows it.
+        if (numberedDays is ["1"]) day = 1;
         var forToday = lunches.Where(x => Regex.IsMatch(x.MealName, $@"\bDay\s+{day}\b", RegexOptions.IgnoreCase)).ToArray();
         if (forToday.Length > 0) lunches = forToday;
         else if (lunches.Any(x => Regex.IsMatch(x.MealName, @"\bDay\s+\d+\b", RegexOptions.IgnoreCase))) lunches = [];

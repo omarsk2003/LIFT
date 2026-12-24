@@ -13,6 +13,21 @@ public sealed class AdminController(IAdminService adminService, IAdminCatalogSer
     AdminAiService adminAi, AdminAiDraftStore aiDrafts, AdminAiLookup aiLookup, AdminAiChatStore aiChat, AdminUserDirectory aiUsers) : Controller
 {
     [HttpGet]
+    public async Task<IActionResult> Finance([FromServices] FinancialReportsService finance,
+        string? month = null, int page = 1, CancellationToken cancellationToken = default)
+        => View(await finance.GetAdminAsync(month, page, cancellationToken));
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DownloadFinance([FromServices] FinancePdfService pdf, string? month,
+        CancellationToken cancellationToken)
+    {
+        var selectedMonth = FinancePeriod.Normalize(month);
+        if (selectedMonth is null) return BadRequest("Choose a valid month (YYYY-MM).");
+        return File(await pdf.AdminAsync(selectedMonth, cancellationToken),
+            "application/pdf", $"LIFT-payments-{selectedMonth}.pdf");
+    }
+
+    [HttpGet]
     public IActionResult AiAssistant(string? task = null, Guid? conversationId = null)
     {
         var id = conversationId ?? aiChat.List(CurrentUserId()).FirstOrDefault()?.Id;

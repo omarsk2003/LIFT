@@ -5,6 +5,12 @@ namespace LIFT.Services;
 
 internal static class PlanWorkflowConflict
 {
+    public static bool IsDeadlock(Exception error)
+    {
+        for (Exception? current = error; current is not null; current = current.InnerException)
+            if (current is SqlException { Number: 1205 }) return true;
+        return false;
+    }
     public static bool IsConcurrency(Exception error)
     {
         // SQL Server's execution strategy may wrap a deadlock in InvalidOperationException.

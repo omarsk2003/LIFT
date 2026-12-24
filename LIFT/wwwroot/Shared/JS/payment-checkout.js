@@ -5,9 +5,9 @@
     const fields = form.querySelector("[data-demo-card]");
     const button = form.querySelector("[data-payment-submit]");
     const result = form.querySelector("[data-payment-result]");
-    const number = fields.querySelector("[data-card-number]");
-    const expiry = fields.querySelector("[data-card-expiry]");
-    const code = fields.querySelector("[data-card-code]");
+    const number = fields?.querySelector("[data-card-number]");
+    const expiry = fields?.querySelector("[data-card-expiry]");
+    const code = fields?.querySelector("[data-card-code]");
     const cliqFields = form.querySelector("[data-cliq-fields]");
     const cliqType = form.querySelector("[data-cliq-identifier-type]");
     const cliqIdentifier = form.querySelector("[data-cliq-identifier]");
@@ -26,11 +26,11 @@
     syncCliqIdentifier();
     const method = () => form.querySelector('input[name="Provider"]:checked')?.value;
     function clearDetails() {
-        fields.querySelectorAll("input").forEach(input => { input.value = ""; input.setCustomValidity(""); });
+        fields?.querySelectorAll("input").forEach(input => { input.value = ""; input.setCustomValidity(""); });
     }
     function sync() {
         const selected = method();
-        fields.hidden = fields.disabled = selected !== "card_demo";
+        if (fields) fields.hidden = fields.disabled = selected !== "card_demo";
         if (cliqFields) {
             cliqFields.hidden = cliqFields.disabled = selected !== "cliq";
             if (selected !== "cliq") cliqFields.querySelectorAll("input").forEach(input => { input.value = ""; });
@@ -42,16 +42,16 @@
         if (selected !== "card_demo") clearDetails();
     }
     form.querySelectorAll('input[name="Provider"]').forEach(input => input.addEventListener("change", sync));
-    number.addEventListener("input", () => {
+    number?.addEventListener("input", () => {
         number.value = number.value.replace(/\D/g, "").slice(0, 16).replace(/(.{4})(?=.)/g, "$1 ");
         number.setCustomValidity(number.value === "4242 4242 4242 4242" ? "" : "Use only the test card 4242 4242 4242 4242.");
     });
-    expiry.addEventListener("input", () => {
+    expiry?.addEventListener("input", () => {
         const digits = expiry.value.replace(/\D/g, "").slice(0, 4);
         expiry.value = digits.length > 2 ? digits.slice(0, 2) + "/" + digits.slice(2) : digits;
         expiry.setCustomValidity("");
     });
-    code.addEventListener("input", () => {
+    code?.addEventListener("input", () => {
         code.value = code.value.replace(/\D/g, "").slice(0, 3);
         code.setCustomValidity(code.value === "123" ? "" : "Use the test security code 123.");
     });

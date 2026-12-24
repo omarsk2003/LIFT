@@ -34,6 +34,7 @@ public sealed record ClientAvailableSpecialistVm(Guid Id, string Name, string Ro
 public sealed record ClientPlanVm(int Id, string Code, string Name, decimal MonthlyPrice);
 public sealed class ClientSubscriptionVm
 {
+    public Guid? CancellableSubscriptionId { get; set; }
     public bool CheckoutConfigured { get; set; }
     public string CurrentPlan { get; set; } = "Free";
     public string Goal { get; set; } = "";

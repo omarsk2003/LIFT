@@ -25,7 +25,7 @@
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="meetingId" value="@Model.Id" />
                     <button type="submit" name="decision" value="approve">Approve new time</button>
-                    <button type="submit" name="decision" value="decline">Decline request</button>
+                    <button class="secondary-action" type="submit" name="decision" value="decline">Decline request</button>
                 </form>
             }
         }

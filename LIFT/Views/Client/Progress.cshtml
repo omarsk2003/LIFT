@@ -1,7 +1,7 @@
 @model ClientProgressVm
 @{ ViewData["Title"] = "Progress"; }
-<header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p></header>
-<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true">▦</span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true">◉</span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
+<header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p><a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a></header>
+<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"activity"' /></span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"progress"' /></span><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"weight"' /></span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
 <div class="progress-add-row">
     <button type="button" id="add-progress" aria-haspopup="dialog" aria-controls="progress-dialog">＋ Add progress</button>
     <span>Daily check-in or weekly review · Water today: <strong>@Model.WaterMlToday ml</strong></span>
@@ -14,7 +14,7 @@
         <label asp-for="Form.Frequency">Progress type</label>
         <select asp-for="Form.Frequency"><option value="daily">Daily progress</option><option value="weekly">Weekly progress</option></select>
         <label asp-for="Form.ProgressDate" id="progress-date-label">Date</label>
-        <input asp-for="Form.ProgressDate" type="date" max="@DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd")" required />
+        <input asp-for="Form.ProgressDate" type="date" max="@LIFT.Services.ClientLocalDate.Today.ToString("yyyy-MM-dd")" required />
         <p id="progress-period-help">Record your progress for the selected day.</p>
         <div class="client-progress-forms">
             <label>Weight (kg)<input asp-for="Form.WeightKg" type="number" min="20" max="500" step="0.01" /></label>
@@ -47,7 +47,7 @@
     var min = readings.Min(x => x.Value!.Value); var max = readings.Max(x => x.Value!.Value); var range = max == min ? 1m : max - min;
     var points = string.Join(" ", readings.Select((r, i) => $"{(20m + i * 360m / Math.Max(1, readings.Count - 1)).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(140m - (r.Value!.Value - min) / range * 110m).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
 }
-<path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".2"/><polyline points="@points" fill="none" stroke="#0b9878" stroke-width="3"/>
+<path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".2"/><polyline points="@points" fill="none" stroke="var(--admin-accent)" stroke-width="3"/>
 <text x="20" y="162" font-size="11" fill="currentColor">@readings.First().RecordedAt.ToString("dd MMM")</text><text x="320" y="162" font-size="11" fill="currentColor">@readings.Last().RecordedAt.ToString("dd MMM")</text>
 </svg>
 <div class="progress-table-scroll"><table class="progress-history-table">
@@ -66,7 +66,7 @@
     </section>
 }
 </div>
-<h2>Recent activity</h2>@if (Model.Activities.Count == 0) { <p>No activity recorded yet.</p> }
+<h2>Recent activity</h2>@if (Model.Activities.Count == 0) { <p class="coach-empty">No activity recorded yet.</p> }
 @foreach (var item in Model.Activities) { <article>@item.ActivityDate · @item.ActivityType · @item.Label</article> }
 
 @section Scripts {

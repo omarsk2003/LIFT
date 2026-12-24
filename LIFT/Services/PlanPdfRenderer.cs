@@ -149,12 +149,15 @@ public sealed class PlanPdfRenderer(IConfiguration configuration, ILogger<PlanPd
             "</main>" + footer + "</body></html>";
     }
 
-    public async Task<byte[]> RenderAsync(PlanPdfContent content, CancellationToken ct)
+    public Task<byte[]> RenderAsync(PlanPdfContent content, CancellationToken ct) => RenderHtmlAsync(BuildHtml(content), ct);
+
+    // Only trusted templates call this method; customer values must be HTML encoded by the template.
+    public async Task<byte[]> RenderHtmlAsync(string documentHtml, CancellationToken ct)
     {
         var configured = configuration["Pdf:BrowserPath"];
         var candidates = new[] { configured,
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft", "Edge", "Application", "msedge.exe"),
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "Google", "Chrome", "Application", "chrome.exe"),
+            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Microsoft", "Edge", "Application", "msedge.exe"),
             "/usr/bin/chromium", "/usr/bin/chromium-browser", "/usr/bin/google-chrome" };
         var browser = candidates.FirstOrDefault(x => !string.IsNullOrWhiteSpace(x) && File.Exists(x));
         if (browser is null) throw new InvalidOperationException("PDF rendering requires Chromium, Edge or Chrome. Configure Pdf:BrowserPath.");
@@ -165,7 +168,7 @@ public sealed class PlanPdfRenderer(IConfiguration configuration, ILogger<PlanPd
             Directory.CreateDirectory(folder);
             var html = Path.Combine(folder, "plan.html");
             var output = Path.Combine(folder, "plan.pdf");
-            await File.WriteAllTextAsync(html, BuildHtml(content), new UTF8Encoding(false), ct);
+            await File.WriteAllTextAsync(html, documentHtml, new UTF8Encoding(false), ct);
             var start = new ProcessStartInfo(browser) { UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardError = true, RedirectStandardOutput = true };
             foreach (var argument in new[] { "--headless=new", "--disable-gpu", "--disable-extensions", "--disable-background-networking",

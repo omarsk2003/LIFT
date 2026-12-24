@@ -17,23 +17,23 @@
     <link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" />
     <link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" asp-append-version="true" />
     <script src="~/Shared/JS/theme.js"></script>
-    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" defer></script>
+    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
     <script src="~/Shared/JS/admin-shell.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /></head>
+<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head>
 <body>
 <div class="admin-shell">
     <partial name="_AdminTopbar" />
     <lift-admin-sidebar></lift-admin-sidebar>
     <main class="admin-page" id="main">
-        <header class="dashboard-heading dashboard-lead stms-dashboard-hero"><div><p class="eyebrow">ADMIN WORKSPACE</p><h1>Your platform, at a glance.</h1><p>Track account growth, review specialist applications, and manage the LIFT community.</p><nav class="athar-hero-links" aria-label="Workspace shortcuts"><a asp-action="AiAssistant">Open AI assistant <span aria-hidden="true">↗</span></a><a asp-action="Specialists">Review specialists <span aria-hidden="true">→</span></a></nav></div><div class="athar-hero-aside"><span>YOUR LIFT COMMUNITY</span><strong>@(Model.ActiveClients + Model.ActiveCoaches + Model.ActiveNutritionists)</strong><small>Active clients and specialists</small></div></header>
+        <header class="dashboard-heading"><div><h1>Overview</h1><p>Track account growth, review specialist applications, and manage the LIFT community.</p></div><nav class="workspace-header-actions" aria-label="Workspace shortcuts"><a class="client-action-link" asp-action="AiAssistant">Open AI assistant</a><a class="client-action-link workspace-primary" asp-action="Specialists">Review specialists</a></nav></header>
         @if (TempData["Success"] is string success) { <p role="status">@success</p> }
         @if (TempData["Error"] is string error) { <p role="alert">@error</p> }
         <div class="stms-section-heading"><h2>Organization snapshot</h2><span>Current totals</span></div>
         <section class="overview-grid" aria-label="Platform statistics">
-            <a class="overview-card metric-primary" asp-action="Clients"><span class="stms-metric-icon" aria-hidden="true">♙</span><strong>@Model.ActiveClients</strong><span>Active clients</span><i aria-hidden="true">↗</i></a>
-            <a class="overview-card" asp-action="Specialists"><span class="stms-metric-icon" aria-hidden="true">✦</span><strong>@Model.ActiveCoaches</strong><span>Active coaches</span><i aria-hidden="true">↗</i></a>
-            <a class="overview-card" asp-action="Specialists"><span class="stms-metric-icon" aria-hidden="true">✚</span><strong>@Model.ActiveNutritionists</strong><span>Active nutritionists</span><i aria-hidden="true">↗</i></a>
-            <a class="overview-card" asp-controller="Admin" asp-action="Subscriptions"><span class="stms-metric-icon" aria-hidden="true">▣</span><strong>@Model.ActiveSubscriptions</strong><span>Active subscriptions</span><i aria-hidden="true">↗</i></a>
+            <a class="overview-card metric-primary" asp-action="Clients"><span class="stms-metric-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"clients"' /></span><strong>@Model.ActiveClients</strong><span>Active clients</span><i aria-hidden="true">↗</i></a>
+            <a class="overview-card" asp-action="Specialists"><span class="stms-metric-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"workout"' /></span><strong>@Model.ActiveCoaches</strong><span>Active coaches</span><i aria-hidden="true">↗</i></a>
+            <a class="overview-card" asp-action="Specialists"><span class="stms-metric-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"nutrition"' /></span><strong>@Model.ActiveNutritionists</strong><span>Active nutritionists</span><i aria-hidden="true">↗</i></a>
+            <a class="overview-card" asp-controller="Admin" asp-action="Subscriptions"><span class="stms-metric-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"subscriptions"' /></span><strong>@Model.ActiveSubscriptions</strong><span>Active subscriptions</span><i aria-hidden="true">↗</i></a>
         </section>
 
         @{
@@ -141,14 +141,6 @@
         </section>
     </main>
 </div>
-<script>
-document.querySelector('.admin-menu-toggle')?.addEventListener('click', function () {
-    const sidebar = document.querySelector('lift-admin-sidebar');
-    const open = this.getAttribute('aria-expanded') !== 'true';
-    this.setAttribute('aria-expanded', String(open));
-    sidebar?.classList.toggle('open', open);
-});
-</script>
 <partial name="_AdminLiftyLauncher" /></body>
 </html>
 

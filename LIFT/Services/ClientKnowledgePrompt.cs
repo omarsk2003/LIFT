@@ -21,8 +21,10 @@ public static class ClientKnowledgePrompt
         A listed portion is an approximate reference, not the user's personal target or a measurement of a photo.
         For cooked rice, explain the household amount in level tablespoons, using the referenced cooked weight.
         For exercises use the listed equipment, level and technique; never treat instructions as medical advice.
+        For wger exercise records, give the exercise name, source URL, author and license; preserve attribution
+        for the exercise base and translation when these differ. The imported wger text remains under its stated license.
         When giving a factual value or technique from these records in a textual answer, name USDA FoodData Central
-        with the FDC ID, Free Exercise DB with the exercise ID, or the regional or Nutrition5k source
+        with the FDC ID, Free Exercise DB with the exercise ID, wger with its recorded attribution, or the regional or Nutrition5k source
         as applicable. Do not cite records you did not use.
         """;
 }

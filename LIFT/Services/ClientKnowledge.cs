@@ -21,7 +21,8 @@ public sealed class ClientKnowledge
     public ClientKnowledge(string directory)
     {
         foods = Read<Food>(Path.Combine(directory, "foods.json"));
-        exercises = Read<Exercise>(Path.Combine(directory, "exercises.json"));
+        exercises = Read<Exercise>(Path.Combine(directory, "exercises.json"))
+            .Concat(Read<Exercise>(Path.Combine(directory, "wger-exercises.json"))).ToArray();
         regionalFoods = Read<RegionalFood>(Path.Combine(directory, "regional-foods.json"));
         cafeteriaDishes = Read<CafeteriaDish>(Path.Combine(directory, "nutrition5k-dishes.json"));
         cafeteriaIngredients = Read<CafeteriaIngredient>(Path.Combine(directory, "nutrition5k-ingredients.json"));
@@ -35,7 +36,9 @@ public sealed class ClientKnowledge
     public sealed record Food(long Id, string Name, decimal KcalPer100g, decimal? ProteinPer100g,
         decimal? FatPer100g, decimal? CarbsPer100g, Portion[] Portions);
     public sealed record Exercise(string Id, string Name, string Equipment, string Level, string Category,
-        string[] Muscles, string[] Instructions);
+        string[] Muscles, string[] Instructions, string Source = "Free Exercise DB", string? SourceUrl = null,
+        string? License = null, string? LicenseUrl = null, string? Author = null, string? BaseLicense = null,
+        string? BaseLicenseUrl = null, string? BaseAuthor = null);
     public Food? GetFood(long id) => foods.FirstOrDefault(x => x.Id == id);
 
     public Food? FindPreparedFood(string name, string lookup)
@@ -71,7 +74,7 @@ public sealed class ClientKnowledge
         public string ToReference() => JsonSerializer.Serialize(new
         {
             FoodSource = "USDA FoodData Central FNDDS 2021–2023; nutrients per 100 g edible food",
-            ExerciseSource = "Free Exercise DB v1.0.0, text records only",
+            ExerciseSource = "Free Exercise DB v1.0.0 (Unlicense, text only) and wger individually licensed text records; wger records include source and attribution",
             RegionalSource = "Basaqr et al. (2025), Frontiers in Nutrition, Table 3, https://doi.org/10.3389/fnut.2025.1658078, CC BY; estimated mean per 100 g across three Saudi recipes",
             CafeteriaSource = "Google Research Nutrition5k, https://github.com/google-research-datasets/Nutrition5k, CC BY 4.0; individual US cafeteria dish observations, dish nutrients per entire listed mass; ingredient values per 100 g",
             RegionalFoods, RecipeNote,
@@ -164,9 +167,11 @@ public sealed class ClientKnowledge
         var dumbbells = Regex.IsMatch(text, "دامبل|دمبل|dumbbell", RegexOptions.IgnoreCase);
         if (regional.Length == 0 && exerciseResults.Count == 0 && foodResults.Count == 0 && (focus is "workout" or "all" || dumbbells))
         {
+            exerciseResults.AddRange(exercises.Where(x => x.Source == "wger" && Regex.IsMatch(x.Name, "[\u0600-\u06ff]") &&
+                text.Contains(x.Name, StringComparison.OrdinalIgnoreCase)).Take(2));
             foreach (var query in queries.Select(Words).Where(x => x.Length > 0))
                 exerciseResults.AddRange(exercises
-                    .Where(x => !dumbbells || x.Equipment == "dumbbell")
+                    .Where(x => !dumbbells || x.Equipment.Contains("dumbbell", StringComparison.OrdinalIgnoreCase))
                     .Select(x => (Exercise: x, Score: Score(x.Name, query)))
                     .Where(x => x.Score >= Math.Min(2, query.Length))
                     .OrderByDescending(x => x.Score).ThenBy(x => x.Exercise.Name.Length).Take(3).Select(x => x.Exercise));

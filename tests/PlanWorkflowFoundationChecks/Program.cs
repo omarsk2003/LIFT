@@ -13,6 +13,16 @@ void Check(bool condition, string name)
 }
 
 Check(PlanWorkflowPolicy.Domains("free").Length == 0, "free has no new entitlement");
+var weeklyInput = new PlanGenerationInputs { Period = "weekly", TrainingDays = [1, 3, 5] };
+GeneratedExercise Exercise(int day) => new() { Day = day, Name = "Walk", Sets = 1, Reps = "easy", DurationMinutes = 10, Instructions = "Comfortable pace" };
+var weeklyDraft = new GeneratedPlanDraft { Domain = "workout", Title = "Weekly routine", Exercises = [Exercise(1), Exercise(3), Exercise(5)] };
+Check(PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly draft covers the selected training days");
+weeklyDraft.Exercises.Add(Exercise(2));
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly draft cannot prescribe training on a selected rest day");
+weeklyDraft.Exercises = [Exercise(1), Exercise(3)];
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly draft cannot omit a selected training day");
+weeklyDraft.Exercises.Add(null!);
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly validation rejects null exercises without throwing");
 using (var services = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(
     Microsoft.Extensions.DependencyInjection.MvcServiceCollectionExtensions.AddControllers(
         Microsoft.Extensions.DependencyInjection.LoggingServiceCollectionExtensions.AddLogging(new Microsoft.Extensions.DependencyInjection.ServiceCollection())).Services))
@@ -250,11 +260,30 @@ try
     Check((await new CurrentPlanReader(db).GetAsync(premium)).Count == 2, "cancelling replacement preserves old bundle");
 
     var nutritionClient = await Client("ai_nutritionist"); var nutritionRequest = await Request(nutritionClient, "nutrition");
-    var food = await Plan(nutritionClient, "nutrition"); await Link(nutritionRequest, food);
+    async Task<PlanVersion> ConcreteNutrition(int version, int daily, int lunch)
+    {
+        var plan = await Plan(nutritionClient, "nutrition", version);
+        plan.Calories = daily; plan.ProteinGrams = 100; plan.CarbsGrams = (daily - 100 * 4 - 60 * 9) / 4m; plan.FatGrams = 60;
+        var meal = await db.NutritionPlanMeals.SingleAsync(x => x.PlanVersionId == plan.Id);
+        meal.MealName = "Day 1 · Lunch"; meal.Description = $"Test lunch\n{lunch} kcal";
+        await db.SaveChangesAsync();
+        return plan;
+    }
+    var food = await ConcreteNutrition(1, 2000, 600); await Link(nutritionRequest, food);
     Check((await Workflow(db).MarkReadyAsync(nutritionRequest.Id, nutritionRequest.Version)).Success, "nutrition-only request needs no coach review");
+    await Phase3Checks.CheckNutritionConsumersAsync(db, nutritionClient, null, null, null, Check);
     Check((await Workflow(db).AcceptAsync(nutritionClient, nutritionRequest.Id, nutritionRequest.Version)).Success, "nutrition-only activation succeeds");
     Check((await new CurrentPlanReader(db).GetAsync(nutritionClient)).Single().Id == food.Id, "nutrition-only reader resolves accepted version");
+    await Phase3Checks.CheckNutritionConsumersAsync(db, nutritionClient, food.Id, 2000, 600, Check);
     Check(!(await Workflow(db).CancelAsync(nutritionClient, nutritionRequest.Id, nutritionRequest.Version)).Success, "activated plan cannot be cancelled");
+    var nextFood = await Request(nutritionClient, "nutrition-consumer-replacement", nutritionRequest.Id);
+    var nextFoodVersion = await ConcreteNutrition(2, 2400, 800); await Link(nextFood, nextFoodVersion);
+    Check((await Workflow(db).MarkReadyAsync(nextFood.Id, nextFood.Version)).Success, "nutrition replacement is approved awaiting acceptance");
+    await Phase3Checks.CheckNutritionConsumersAsync(db, nutritionClient, food.Id, 2000, 600, Check);
+    var mealConversation = await Phase3Checks.CheckCalendarConsumersAsync(db, nutritionClient, 2000, Check);
+    Check((await Workflow(db).AcceptAsync(nutritionClient, nextFood.Id, nextFood.Version)).Success, "nutrition replacement accepted");
+    await Phase3Checks.CheckNutritionConsumersAsync(db, nutritionClient, nextFoodVersion.Id, 2400, 800, Check);
+    await Phase3Checks.CheckCalendarBalanceAsync(db, nutritionClient, mealConversation, 2400, Check);
     var failedClient = await Client("ai_coach"); var failedRequest = await Request(failedClient, "failed");
     Check(!(await Workflow(db).CompleteGenerationAsync(failedRequest.Id, failedRequest.Version, true)).Success, "missing validated components cannot complete generation");
     Check((await Workflow(db).CompleteGenerationAsync(failedRequest.Id, failedRequest.Version, false)).Success, "failed generation is recorded without activation");
@@ -288,6 +317,19 @@ try
     await RejectSql($"DECLARE @t datetimeoffset=SYSDATETIMEOFFSET(); INSERT dbo.PlanActivations(Id,ClientId,RequestId,AcceptedAt,IsLegacy,ActiveFrom) VALUES(NEWID(),'{client}','{slotConflict.Id}',@t,0,@t)", "SQL rejects a second active slot", "IX_PlanActivations_ClientId");
     await RejectSql(rollback, "rollback refuses non-legacy history");
     Check(await db.PlanRequests.AnyAsync(x => x.Id == first.Id), "refused rollback preserves workflow history");
+    await Phase3Checks.CheckCalendarEditingAsync(db, await Client("free"), await Client("free"), Check);
+    await TimedWorkoutResumeChecks.Run(db, Open, await Client("ai_coach"), await Client("free"), Check);
+    var concurrentClients = new List<Guid>();
+    for (var i = 0; i < 6; i++) concurrentClients.Add(await Client("premium"));
+    var concurrentCreations = await Task.WhenAll(concurrentClients.Select(async owner =>
+    {
+        await using var context = Open();
+        return await new PlanRequestService(context, new PlanWorkflowAccess(context, TimeProvider.System), TimeProvider.System)
+            .ConfirmAndCreateAsync(owner, "concurrent-independent-clients", period: "daily");
+    }));
+    Check(concurrentCreations.All(x => x.Success), "six independent clients can confirm requests concurrently without deadlock failures");
+    Check(await db.PlanRequests.CountAsync(x => concurrentClients.Contains(x.ClientId) && x.OperationKey == "concurrent-independent-clients") == 6,
+        "concurrent request creation persists exactly one owned request per client");
     if (args.Contains("--keep-fixture"))
     {
         var password = Environment.GetEnvironmentVariable("LIFT_PHASE6_PASSWORD") ?? throw new InvalidOperationException("Set a disposable staging password.");

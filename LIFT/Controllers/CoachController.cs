@@ -13,6 +13,21 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
     private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
     [HttpGet] public async Task<IActionResult> Index() => View(await service.GetDashboardAsync(CurrentId));
+
+    [HttpGet]
+    public async Task<IActionResult> Earnings([FromServices] BillingService billing, int page = 1,
+        string? month = null, Guid? clientId = null, CancellationToken cancellationToken = default)
+        => View("Earnings", await billing.GetEarningsAsync(CurrentId, page, cancellationToken, month, clientId));
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> DownloadEarnings([FromServices] FinancePdfService pdf, string? month,
+        Guid? clientId, CancellationToken cancellationToken)
+    {
+        var selectedMonth = FinancePeriod.Normalize(month);
+        if (selectedMonth is null) return BadRequest("Choose a valid month (YYYY-MM).");
+        return File(await pdf.SpecialistAsync(CurrentId, selectedMonth, clientId, cancellationToken),
+            "application/pdf", $"LIFT-coach-earnings-{selectedMonth}.pdf");
+    }
     [HttpGet] public async Task<IActionResult> MyClients(string? search, string? planStatus)
     {
         var model = await service.GetDashboardAsync(CurrentId);

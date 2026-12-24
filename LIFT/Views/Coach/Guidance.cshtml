@@ -15,7 +15,7 @@
 <button type="submit">Save video guide</button></form></section>
 <div class="coach-section-heading"><h2>Video library</h2><span>@Model.Videos.Count videos</span></div>
 @if (Model.Videos.Count == 0) { <p class="coach-empty">No video guides yet.</p> }
-<div class="coach-video-grid">@foreach (var guide in Model.Videos) { <article class="coach-video-card">@if (guide.YouTubeUrl is not null) { <iframe title="@guide.Exercise video" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0" src="@guide.YouTubeUrl"></iframe> } else { <video controls playsinline preload="metadata" src="@Url.Action("Video", "Coach", new { id = guide.Id })"></video> }<div><small>@(guide.ShareWithAll ? "ALL ASSIGNED CLIENTS" : "SELECTED CLIENTS")</small><h3>@guide.Exercise</h3><p>@guide.Steps</p><p><strong>Focus:</strong> @guide.Cues</p><p><strong>Avoid:</strong> @guide.Mistakes</p><form asp-action="DeleteVideo" asp-route-id="@guide.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Remove guide</button></form></div></article> }</div>
+<div class="coach-video-grid">@foreach (var guide in Model.Videos) { <article class="coach-video-card">@if (guide.YouTubeUrl is not null) { <iframe title="@guide.Exercise video" loading="lazy" allowfullscreen style="width:100%;aspect-ratio:16/9;border:0" src="@guide.YouTubeUrl"></iframe> } else { <video controls playsinline preload="metadata" src="@Url.Action("Video", "Coach", new { id = guide.Id })"></video> }<div><small>@(guide.ShareWithAll ? "ALL ASSIGNED CLIENTS" : "SELECTED CLIENTS")</small><h3>@guide.Exercise</h3><p>@guide.Steps</p><p><strong>Focus:</strong> @guide.Cues</p><p><strong>Avoid:</strong> @guide.Mistakes</p><form asp-action="DeleteVideo" asp-route-id="@guide.Id" method="post">@Html.AntiForgeryToken()<button class="danger-action" type="submit">Remove guide</button></form></div></article> }</div>
 }
 <div class="coach-section-heading"><h2>Written guidance</h2></div>
 <form asp-action="AddGuidance" method="post" class="panel">
@@ -28,10 +28,10 @@
     <label>Guidance <textarea name="Body" required maxlength="2000"></textarea></label>
     <button type="submit">Save guidance</button>
 </form>
-@if (Model.Notes.Count == 0) { <p>No guidance notes yet.</p> }
+@if (Model.Notes.Count == 0) { <p class="coach-empty">No guidance notes yet.</p> }
 @foreach (var note in Model.Notes) {
 <article><small>@note.ClientName · @note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small>
 <h2>@note.Title</h2><p>@note.Body</p>
-<form asp-action="DeleteGuidance" asp-route-id="@note.Id" method="post">@Html.AntiForgeryToken()<button type="submit">Remove</button></form></article>
+<form asp-action="DeleteGuidance" asp-route-id="@note.Id" method="post">@Html.AntiForgeryToken()<button class="danger-action" type="submit">Remove</button></form></article>
 }
 

@@ -81,6 +81,7 @@ public sealed class ClientPlansVm
     public string TimedWorkoutEquipment { get; set; } = "bodyweight";
     public TimedWorkoutSession? TimedWorkout { get; set; }
     public string? TimedWorkoutToken { get; set; }
+    public int[] TimedWorkoutCompleted { get; set; } = [];
     public List<CoachVideoGuide> CoachVideos { get; set; } = [];
     public List<NutritionVideoGuide> NutritionVideos { get; set; } = [];
     public List<NutritionGuidanceVm> CoachGuidance { get; set; } = [];
@@ -89,6 +90,7 @@ public sealed class ClientPlansVm
     public string PlanName { get; set; } = "";
     public string? WorkoutTitle { get; set; }
     public int? WorkoutVersion { get; set; }
+    public string? WorkoutPeriod { get; set; }
     public bool WorkoutNeedsReview { get; set; }
     public List<ClientWorkoutItemVm> WorkoutItems { get; set; } = [];
     public string? NutritionTitle { get; set; }
@@ -118,7 +120,7 @@ public sealed class ClientMeasurementForm
 public sealed class ClientProgressForm : IValidatableObject
 {
     [Required, RegularExpression("daily|weekly")] public string Frequency { get; set; } = "daily";
-    public DateOnly ProgressDate { get; set; } = DateOnly.FromDateTime(DateTime.UtcNow);
+    public DateOnly ProgressDate { get; set; } = LIFT.Services.ClientLocalDate.Today;
     [Range(typeof(decimal), "20", "500")] public decimal? WeightKg { get; set; }
     [Range(typeof(decimal), "0", "100")] public decimal? BodyFatPercent { get; set; }
     [Range(typeof(decimal), "0", "100")] public decimal? MusclePercent { get; set; }
@@ -127,7 +129,7 @@ public sealed class ClientProgressForm : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (ProgressDate == default || ProgressDate > DateOnly.FromDateTime(DateTime.UtcNow))
+        if (ProgressDate == default || ProgressDate > LIFT.Services.ClientLocalDate.Today)
             yield return new ValidationResult("Choose today or an earlier date.", [nameof(ProgressDate)]);
         if (Frequency == "weekly" && ProgressDate.DayNumber < 6)
             yield return new ValidationResult("Choose a date that includes a full week.", [nameof(ProgressDate)]);

@@ -1,0 +1,61 @@
+@model ClientBillingVm
+@{ Layout = "_SpecialistLayout"; ViewData["Title"] = "Billing & invoices"; }
+<link rel="stylesheet" href="~/Shared/CSS/billing.css" asp-append-version="true" />
+<header class="coach-hero"><p class="eyebrow">YOUR ACCOUNT</p><h1>Billing &amp; invoices</h1><p>Your payment history and saved receipts. Sandbox payments use test funds.</p></header>
+<div class="billing-totals">
+<article class="panel"><p>Time on paid plans / مدة الاشتراك المدفوع</p><strong>@Model.PaidDays days</strong><small class="billing-email-status">Approximately @Model.ApproximatePaidMonths.ToString("0.#") months (30 days/month)</small></article>
+<article class="panel"><p>Confirmed payments / الدفعات المكتملة</p><strong>@Model.SuccessfulPayments</strong></article>
+@foreach (var total in Model.PaidTotals) { <article class="panel"><p>Total paid / إجمالي المدفوعات</p><strong>@total.Value.ToString("0.00#") @total.Key</strong></article> }
+</div>
+<section class="panel billing-panel">
+<h2>Subscription history / سجل الاشتراكات</h2>
+<p>Elapsed time counts activated plans up to today or cancellation. Pending requests do not add membership time.</p>
+@if (Model.Subscriptions.Count == 0) { <p>No subscription records yet.</p> }
+else {
+<div class="billing-table-wrap"><table><thead><tr><th>Plan</th><th>Status</th><th>Started (UTC)</th><th>End / scheduled end (UTC)</th><th>Elapsed membership</th><th>Price at subscription</th></tr></thead><tbody>
+@foreach (var subscription in Model.Subscriptions) {
+var elapsed = LIFT.Services.MembershipHistory.Duration(subscription, Model.AsOf);
+<tr><td>@subscription.PlanName</td><td>@subscription.Status</td><td>@subscription.StartsAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td><td>@(subscription.EndsAt?.UtcDateTime.ToString("yyyy-MM-dd HH:mm") ?? "No end date")</td><td>@elapsed.Months months, @elapsed.Days days</td><td>@subscription.Price.ToString("0.00#") @subscription.Currency</td></tr>
+}
+</tbody></table></div>
+}
+<nav class="billing-pages" aria-label="Subscription history pages">
+@if (Model.SubscriptionPage > 1) { <a asp-action="Billing" asp-route-page="@Model.Page" asp-route-subscriptionPage="@(Model.SubscriptionPage - 1)">Previous subscriptions</a> }
+<span>Page @Model.SubscriptionPage</span>
+@if (Model.HasMoreSubscriptions) { <a asp-action="Billing" asp-route-page="@Model.Page" asp-route-subscriptionPage="@(Model.SubscriptionPage + 1)">Next subscriptions</a> }
+</nav>
+</section>
+<section class="panel billing-panel">
+<h2>Full payment history / سجل المدفوعات الكامل</h2>
+@if (Model.Payments.Count == 0) { <p>No payment transactions yet.</p> }
+else {
+<div class="billing-table-wrap"><table><thead><tr><th>Date (UTC)</th><th>Plan</th><th>Method / reference</th><th>Amount</th><th>Status</th><th>Receipt</th></tr></thead><tbody>
+@foreach (var payment in Model.Payments) {
+<tr>
+<td>
+    @payment.CreatedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")
+    @if (payment.CompletedAt is DateTimeOffset completed)
+    {
+        <small class="billing-email-status">Confirmed @(completed.UtcDateTime.ToString("yyyy-MM-dd HH:mm"))</small>
+    }
+</td>
+<td>@payment.PlanName</td>
+<td>@payment.Provider <small class="billing-email-status billing-reference">@payment.TransactionReference</small></td>
+<td>@payment.Amount.ToString("0.00#") @payment.Currency</td>
+<td>@payment.Status</td>
+<td>
+@if (payment.InvoiceId is Guid invoiceId) {
+<a asp-action="Invoice" asp-route-id="@invoiceId">View invoice</a>
+<a asp-action="DownloadInvoice" asp-route-id="@invoiceId">Download PDF</a>
+<small class="billing-email-status">@(payment.EmailSentAt is null ? "Email queued" : "Email sent")</small>
+} else { <span>@(payment.Status == "succeeded" ? "Historical payment — no saved invoice" : "Available after payment confirmation")</span> }
+</td></tr>
+}
+</tbody></table></div>
+}
+<nav class="billing-pages" aria-label="Payment history pages">
+@if (Model.Page > 1) { <a asp-action="Billing" asp-route-page="@(Model.Page - 1)" asp-route-subscriptionPage="@Model.SubscriptionPage">Previous</a> }
+<span>Page @Model.Page</span>
+@if (Model.HasMore) { <a asp-action="Billing" asp-route-page="@(Model.Page + 1)" asp-route-subscriptionPage="@Model.SubscriptionPage">Next</a> }
+</nav>
+</section>

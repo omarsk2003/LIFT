@@ -92,6 +92,7 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
             ProfileReady = Ready(access.Profile),
             ConversationId = conversation, Conversations = threads, Messages = messages,
             Workflow = await workflow.GetAsync(id, ct), FoodToday = await workflow.FoodAsync(id, ct),
+            WorkoutToday = await workflow.WorkoutTodayAsync(id, ct),
             PlanRequests = await planSchema.IsInstalledAsync(db, ct) ? await db.PlanRequests.AsNoTracking()
                 .Where(x => x.ClientId == id && !x.IsLegacy).OrderByDescending(x => db.PlanActivations.Any(a => a.RequestId == x.Id && a.ActiveTo == null))
                 .ThenByDescending(x => x.CreatedAt).Take(10).ToListAsync(ct) : [],
@@ -131,6 +132,29 @@ public sealed class ClientAiService(LiftDbContext db, IOllamaClient ollama, IOll
             .Where(x => x.ConversationId == conversation.Id).OrderByDescending(x => x.CreatedAt).Take(8).ToListAsync(ct);
         var pendingLocation = ClientAiConversationContext.PendingLocationRequest(previousMessages);
         var previousTag = previousMessages.FirstOrDefault()?.ModelName;
+        var workoutFollowUp = attachment is null && previousTag == ClientWorkoutLog.QuestionTag && ClientWorkoutLog.IsFollowUp(prompt);
+        if (attachment is null && (ClientWorkoutLog.IsRequest(prompt) || workoutFollowUp))
+        {
+            var duplicate = previousTag == ClientWorkoutLog.LoggedTag &&
+                previousMessages.FirstOrDefault(x => x.Role == "user")?.Body == prompt;
+            if (!duplicate && access.PlanCode == "free" && await FreeChatUsed(id, ct) >= await FreeReplyLimitAsync(id, ct))
+                return new(false, "Your free AI replies for this UTC month are used. Try again next month or upgrade your plan.");
+            try
+            {
+                var fullReport = workoutFollowUp
+                    ? string.Join("\n", previousMessages.Where(x => x.Role == "user").Take(3).Reverse().Select(x => x.Body).Append(prompt))
+                    : prompt;
+                var extraction = duplicate ? new ClientWorkoutLog.Extraction("ready", "", []) :
+                    await ClientWorkoutLog.AnalyzeAsync(ollama, model.ModelKey, fullReport, ct);
+                var saved = await workflow.RecordWorkoutLogAsync(id, conversation, prompt, model.Id, extraction, duplicate, ct);
+                return new(true, null, saved);
+            }
+            catch (Exception ex) when (ex is DbUpdateException or JsonException or HttpRequestException or InvalidOperationException or InvalidDataException)
+            {
+                logger.LogWarning(ex, "Workout logging failed for {ClientId}", id);
+                return new(false, "Could not save your workout report. Please try again.", conversation?.Id);
+            }
+        }
         if (attachment is null && conversation is not null &&
             (previousTag is ClientSuggestedMeal.SuggestionTag or ClientPhotoMeal.PlateTag or ClientSuggestedMeal.LoggedTag or ClientSuggestedMeal.ClarifyTag ||
              ClientSuggestedMeal.ExplicitReference(prompt)))

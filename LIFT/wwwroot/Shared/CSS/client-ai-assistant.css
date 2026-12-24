@@ -124,3 +124,117 @@
 .ai-meal-bread { background: #edd4a9; }
 .ai-meal-vegetable { background: #cde6ba; }
 .ai-meal-other { background: #e9dfcc; }
+
+/* ---------- Chat-first layout ---------- */
+.ai-page{max-width:1200px;padding-bottom:0}
+.ai-page .ai-hero{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px;padding:0 0 14px}
+.ai-page .ai-hero>div{min-width:0;flex:1 1 280px}
+.ai-page .ai-hero .ai-kicker{display:none}
+.ai-page .ai-hero h1{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:0;font-size:24px;letter-spacing:-.02em;line-height:1.3}
+.ai-page .ai-hero .ai-online{margin:0;padding:3px 10px;border-radius:999px;background:var(--admin-tint,var(--brand-soft));font-size:11px;font-weight:600}
+.ai-page .ai-hero .ai-online:before{width:6px;height:6px}
+.ai-page .ai-hero p:last-child{max-width:none;margin:4px 0 0;font-size:13px}
+.ai-page .ai-hero .ai-plan-badge{align-self:center;padding:6px 10px}
+
+.ai-page .ai-toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.ai-page .ai-toolbar :is(a,button){display:inline-flex;align-items:center;justify-content:center;width:auto;min-height:36px;margin:0;padding:7px 14px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.ai-page .ai-toolbar .ai-button{margin-left:auto}
+
+.ai-page .ai-layout{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+.ai-page .ai-chat{display:flex;flex-direction:column;height:calc(100svh - 230px);min-height:480px;border-radius:16px}
+.ai-page .ai-chat>*{flex:none}
+.ai-page .ai-chat-heading{flex-direction:row;align-items:center;padding:12px 18px}
+.ai-page .ai-chat-heading .ai-kicker{display:none}
+.ai-page .ai-chat-heading h2{margin:0;font-size:15px}
+.ai-page .ai-chat>.ai-thread{flex:1 1 0;min-height:0;max-height:none;padding:20px 18px;gap:18px;overflow-x:hidden}
+.ai-page .ai-chat>.ai-workflow-preview{flex:0 1 auto;min-height:0;max-height:45%}
+.ai-page .ai-message .ai-bubble{max-width:min(78%,640px)}
+.ai-page .ai-exercise-demo,.ai-page .ai-meal-plate,.ai-page .ai-exercise-positions{min-width:0;max-width:100%}
+.ai-page .ai-exercise-positions img{height:clamp(7rem,18vw,13rem)}
+
+.ai-page .ai-composer{padding:12px 14px;border-top:1px solid var(--ai-border)}
+.ai-page .ai-composer textarea{min-height:52px;max-height:160px;resize:none;border-radius:12px}
+.ai-page .ai-composer-actions{margin-top:8px}
+.ai-page .ai-composer .ai-button{margin-left:auto;min-height:36px;border-radius:999px;padding:8px 20px}
+.ai-page .ai-attach{border-radius:999px;padding:8px 14px}
+.ai-page .ai-disclaimer{padding:0 16px 10px;font-size:10.5px;line-height:1.5}
+
+.ai-page .ai-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px;margin:0}
+.ai-page .ai-side>.ai-side-card{margin:0;border-radius:14px}
+
+body:has(.ai-page) [class*="lifty-launcher"]{display:none}
+
+@media(min-width:1280px){
+  .ai-page .ai-layout{grid-template-columns:minmax(0,1fr) 300px}
+  .ai-page .ai-side{grid-template-columns:1fr;align-content:start;max-height:calc(100svh - 230px);overflow-y:auto}
+}
+@media(max-width:620px){
+  .ai-page .ai-hero p:last-child,.ai-page .ai-hero .ai-plan-badge{display:none}
+  .ai-page .ai-toolbar{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  .ai-page .ai-toolbar :is(a,button){flex:none}
+  .ai-page .ai-toolbar .ai-button{margin-left:0;order:-1}
+  .ai-page .ai-chat{height:calc(100svh - 220px)}
+  .ai-page .ai-message .ai-bubble{max-width:94%}
+}
+
+/* The hidden file input must not stretch the page sideways. */
+.ai-page .ai-composer-actions{position:relative}
+.ai-page .ai-composer input[type=file]{left:0;bottom:0;width:1px!important;min-width:0!important;height:1px!important;min-height:0!important;padding:0!important;border:0!important;opacity:0}
+
+/* Beat the workspace page-header reset, which strips this heading's padding. */
+.admin-shell .admin-page .ai-page .ai-chat-heading{margin:0;padding:12px 18px;border-bottom:1px solid var(--ai-border)}
+.ai-page .ai-chat{height:calc(100svh - 250px)}
+@media(max-width:620px){.ai-page .ai-chat{height:calc(100svh - 220px)}}
+
+/* ========== Conversation-app layout ========== */
+html body.client-workspace .admin-shell .admin-page:has(.ai-page){padding-bottom:0}
+html body.client-workspace .ai-page .ai-hero{display:none}
+html body.client-workspace .ai-page{max-width:none}
+html body.client-workspace .ai-page .ai-toolbar{width:min(820px,100%);margin:0 auto 4px;justify-content:center}
+html body.client-workspace .ai-page .ai-toolbar .ai-button{margin-left:0}
+html body.client-workspace .ai-page .ai-layout{display:block}
+
+/* The conversation is the page itself: no card around it. */
+html body.client-workspace .ai-page .ai-layout .ai-chat{height:calc(100svh - 164px);min-height:440px;width:min(820px,100%);margin:0 auto;background:transparent;border:0;box-shadow:none;border-radius:0}
+html body.client-workspace .admin-shell .admin-page .ai-page .ai-chat .ai-chat-heading{justify-content:center;padding:4px 0;border:0;background:transparent}
+html body.client-workspace .ai-page .ai-chat-heading h2{display:none}
+html body.client-workspace .ai-page .ai-chat-heading:not(:has(.ai-quota)){display:none}
+html body.client-workspace .ai-page .ai-chat>.ai-thread{padding:24px 8px;gap:28px;border:0;background:transparent}
+
+/* Assistant replies read as text; the person's messages sit in a soft pill on the other side. */
+html body.client-workspace .ai-page .ai-thread .ai-message{gap:12px;align-items:flex-start}
+html body.client-workspace .ai-page .ai-thread .ai-message-assistant .ai-bubble{flex:1;min-width:0;max-width:100%;padding:0;background:transparent;border:0;box-shadow:none;line-height:1.75;font-size:15px}
+html body.client-workspace .ai-page .ai-thread .ai-message-user{justify-content:flex-end}
+html body.client-workspace .ai-page .ai-thread .ai-message-user .ai-avatar{display:none}
+html body.client-workspace .ai-page .ai-thread .ai-message-user .ai-bubble{max-width:75%;margin-inline-start:auto;padding:10px 18px;border:0;border-radius:22px;background:var(--admin-tint,var(--brand-soft));box-shadow:none}
+html body.client-workspace .ai-page .ai-thread .ai-message-user .ai-message-meta{display:none}
+html body.client-workspace .ai-page .ai-thread .ai-message-meta{justify-content:flex-start;gap:10px;margin-bottom:4px}
+html body.client-workspace .ai-page .ai-thread .ai-bubble>p{margin:0}
+html body.client-workspace .ai-page .ai-thread .ai-empty{margin:auto;text-align:center;background:transparent;border:0}
+html body.client-workspace .ai-page .ai-thread .ai-empty h3{font-size:clamp(22px,3vw,30px);letter-spacing:-.03em}
+.ai-suggestions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:18px}
+html body.client-workspace .ai-page .ai-suggestions button{min-height:40px;padding:8px 16px;border:1px solid var(--ai-border);border-radius:999px;background:var(--admin-surface,var(--surface));color:inherit;font:inherit;font-size:13px;cursor:pointer}
+html body.client-workspace .ai-page .ai-suggestions button:hover{background:var(--admin-tint,var(--brand-soft))}
+
+/* One rounded composer: text on top, attach and send inside it. */
+html body.client-workspace .ai-page .ai-chat .ai-composer{margin:0;padding:8px 10px 10px;border:1px solid var(--ai-border);border-radius:28px;background:var(--admin-surface,var(--surface));box-shadow:0 8px 30px #0000001f;transition:border-color .2s}
+html body.client-workspace .ai-page .ai-chat .ai-composer:focus-within{border-color:var(--ai-accent)}
+html body.client-workspace .ai-page .ai-chat .ai-composer textarea{width:100%;min-height:44px;padding:10px 10px 4px;border:0;outline:0;box-shadow:none;background:transparent;font-size:15px}
+html body.client-workspace .ai-page .ai-composer .ai-composer-actions{margin-top:2px;align-items:center;flex-wrap:nowrap}
+html body.client-workspace .ai-page .ai-composer .ai-file-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px}
+html body.client-workspace .ai-page .ai-composer .ai-button{flex:none;min-height:40px}
+html body.client-workspace .ai-page .ai-disclaimer{margin:0;padding:8px 16px 10px;text-align:center;font-size:10.5px}
+
+/* Today's record and context: a side drawer opened from the toolbar. */
+html body.client-workspace .ai-page .ai-side{position:fixed;z-index:80;top:0;bottom:0;right:0;display:flex;flex-direction:column;gap:12px;width:min(360px,100%);max-height:none;padding:16px;overflow-y:auto;background:var(--admin-bg,var(--bg,#0d1712));border-left:1px solid var(--ai-border);box-shadow:-20px 0 50px #00000040;transform:translateX(105%);visibility:hidden;transition:transform .25s,visibility .25s}
+html body.client-workspace .ai-page .ai-side.is-open{transform:none;visibility:visible}
+html body.client-workspace .ai-page .ai-side>.ai-side-card{flex:none}
+html body.client-workspace .ai-page .ai-side dialog[open]{visibility:visible}
+html body.client-workspace .ai-page .ai-side-close{align-self:flex-end;flex:none;width:40px;height:40px;border:1px solid var(--ai-border);border-radius:50%;background:transparent;color:inherit;font-size:20px;cursor:pointer}
+:root[data-theme="light"] body.client-workspace .ai-page .ai-side{background:#f4f5ea}
+
+@media(max-width:760px){
+  html body.client-workspace .ai-page .ai-layout .ai-chat{height:calc(100svh - 270px);min-height:420px}
+  html body.client-workspace .ai-page .ai-toolbar{justify-content:flex-start}
+  html body.client-workspace .ai-page .ai-thread .ai-message-user .ai-bubble{max-width:88%}
+}

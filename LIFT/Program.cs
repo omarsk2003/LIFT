@@ -55,10 +55,17 @@ builder.Services.AddScoped<ICoachService, CoachService>();
 builder.Services.AddScoped<ICoachVideoService, CoachVideoService>();
 builder.Services.AddScoped<INutritionVideoService, NutritionVideoService>();
 builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<TimedWorkoutSessionStore>();
 builder.Services.AddScoped<IClientInteractionService, ClientInteractionService>();
 builder.Services.AddScoped<MeetingWorkflowService>();
 builder.Services.AddSingleton<MeetingWorkflowSchema>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
+builder.Services.AddSingleton<BillingSchema>();
+builder.Services.AddScoped<BillingService>();
+builder.Services.AddScoped<FinancialReportsService>();
+builder.Services.AddScoped<FinancePdfService>();
+builder.Services.AddScoped<IInvoicePdfService, InvoicePdfService>();
+builder.Services.AddHostedService<BillingEmailWorker>();
 builder.Services.AddHttpClient<JoPaccPaymentService>(client =>
 {
     client.BaseAddress = new Uri(builder.Configuration["JoPacc:BaseUrl"] ?? "https://jpcjofsdev.apigw-az-eu.webmethods.io");
@@ -69,7 +76,10 @@ builder.Services.AddHostedService<SubscriptionExpiryService>();
 builder.Services.AddHostedService<DailyClientReminderService>();
 builder.Services.AddHttpClient<IPayPalGateway, PayPalGateway>(client =>
 {
-    client.BaseAddress = new Uri(builder.Configuration["PayPal:BaseUrl"] ?? "https://api-m.sandbox.paypal.com/");
+    var paypalUrl = new Uri(builder.Configuration["PayPal:BaseUrl"] ?? "https://api-m.sandbox.paypal.com/");
+    if (paypalUrl != new Uri("https://api-m.sandbox.paypal.com/"))
+        throw new InvalidOperationException("Only PayPal Sandbox is supported. Real-money checkout is disabled.");
+    client.BaseAddress = paypalUrl;
     client.Timeout = TimeSpan.FromSeconds(30);
 });
 builder.Services.AddScoped<IClientAiService, ClientAiService>();
@@ -85,7 +95,8 @@ builder.Services.AddScoped<PlanWorkflowLegacyImport>();
 builder.Services.AddScoped<PlanWorkflowSchema>();
 builder.Services.AddSingleton<ClientKnowledge>();
 builder.Services.AddScoped<TimedWorkoutService>();
-builder.Services.AddSingleton<IPlanPdfRenderer, PlanPdfRenderer>();
+builder.Services.AddSingleton<PlanPdfRenderer>();
+builder.Services.AddSingleton<IPlanPdfRenderer>(services => services.GetRequiredService<PlanPdfRenderer>());
 builder.Services.AddScoped<ClientAiPdfExport>();
 builder.Services.AddScoped<ClientAiWorkflow>();
 builder.Services.AddSingleton<ClientAiWorkflowSchema>();
@@ -319,7 +330,9 @@ app.MapControllerRoute(name: "coach", pattern: "Coach/{action=Index}/{id?}", def
 app.MapControllerRoute(name: "nutritionist", pattern: "Nutritionist/{action=Index}/{id?}", defaults: new { controller = "Nutritionist" }).WithStaticAssets();
 app.MapControllerRoute(name: "admin", pattern: "Admin/{action=Index}/{id?}", defaults: new { controller = "Admin" }).WithStaticAssets();
 app.MapControllerRoute(name: "default", pattern: "{controller=Public}/{action=Landing}/{id?}").WithStaticAssets();
+using (var billingScope = app.Services.CreateScope())
+{
+    await billingScope.ServiceProvider.GetRequiredService<BillingSchema>()
+        .EnsureAsync(billingScope.ServiceProvider.GetRequiredService<LiftDbContext>(), CancellationToken.None);
+}
 app.Run();
-
-
-

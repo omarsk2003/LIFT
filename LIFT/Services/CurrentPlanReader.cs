@@ -4,9 +4,19 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LIFT.Services;
 
-// Not wired into old screens until Phase 5: old publishers must be migrated first.
 public sealed class CurrentPlanReader(LiftDbContext db)
 {
+    public async Task<string?> GetPeriodAsync(Guid clientId, Guid activePlanVersionId, CancellationToken ct = default)
+    {
+        if (await db.Database.SqlQueryRaw<int>("SELECT CASE WHEN OBJECT_ID('dbo.PlanActivations','U') IS NULL THEN 0 ELSE 1 END AS [Value]").SingleAsync(ct) == 0)
+            return null;
+        // A replacement request can reuse an existing domain verbatim. Its original generation period is retained.
+        return await (from component in db.PlanRequestComponents.AsNoTracking()
+                      join request in db.PlanRequests.AsNoTracking() on component.RequestId equals request.Id
+                      where component.ClientId == clientId && component.PlanVersionId == activePlanVersionId && !request.IsLegacy
+                      orderby request.CreatedAt
+                      select request.Period).FirstOrDefaultAsync(ct);
+    }
     public static async Task<IQueryable<PlanVersion>> QueryAsync(LiftDbContext db, Guid clientId, CancellationToken ct = default)
     {
         var ids = (await new CurrentPlanReader(db).GetAsync(clientId, ct)).Select(x => x.Id).ToArray();

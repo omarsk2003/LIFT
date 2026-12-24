@@ -1,0 +1,11 @@
+@model BillingInvoice
+@{ Layout = "_SpecialistLayout"; ViewData["Title"] = "Payment invoice"; }
+<link rel="stylesheet" href="~/Shared/CSS/billing.css" asp-append-version="true" />
+<div class="billing-actions"><a asp-action="Billing">Back to billing</a><a asp-action="DownloadInvoice" asp-route-id="@Model.Id">Download invoice PDF</a><button type="button" onclick="window.print()">Print</button></div>
+<article class="panel billing-invoice">
+<p class="eyebrow">LIFT · PAYMENT RECEIPT</p><h1>Invoice</h1>
+@if (Model.IsSandbox) { <p class="billing-test">SANDBOX · Test funds only. No real money was charged.</p> }
+<dl><dt>Invoice number</dt><dd>@Model.Number</dd><dt>Issued (UTC)</dt><dd>@Model.IssuedAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</dd><dt>Customer</dt><dd>@Model.ClientName</dd><dt>Email</dt><dd>@Model.ClientEmail</dd><dt>Payment method</dt><dd>@Model.Provider</dd><dt>Transaction reference</dt><dd>@Model.TransactionReference</dd><dt>Status</dt><dd>Payment confirmed</dd></dl>
+<table><thead><tr><th>Description</th><th>Total paid</th></tr></thead><tbody><tr><td>@Model.PlanName · one month</td><td><strong>@Model.Amount.ToString("0.00#") @Model.Currency</strong></td></tr></tbody></table>
+<p>The total includes any checkout discount. Cancellation does not refund a completed payment.</p>
+</article>

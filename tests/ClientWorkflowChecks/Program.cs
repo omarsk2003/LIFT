@@ -101,6 +101,26 @@ if (args.FirstOrDefault() == "--mixed-lunch-check")
     Console.WriteLine("PASS common meal budget, unknown protein clarification, alternative dish combination.");
     return;
 }
+if (args.FirstOrDefault() == "--workout-log-check")
+{
+    const string reportText = "اليوم عملت بنش برس 3 جولات 10 عدات وزن 50 كيلو وسكوات 4 جولات 8 عدات وزن 60 كيلو";
+    const string reportJson = """
+        {"status":"ready","question":"","exercises":[{"name":"بنش برس","weight":50,"unit":"kg","sets":3,"reps":10,"weightNote":"unspecified"},{"name":"سكوات","weight":60,"unit":"kg","sets":4,"reps":8,"weightNote":"unspecified"}]}
+        """;
+    var report = ClientWorkoutLog.Parse(reportJson, reportText);
+    if (!ClientWorkoutLog.IsRequest(reportText) || report.Status != "ready" || report.Exercises.Length != 2 ||
+        ClientWorkoutLog.IsRequest("رح اعمل سكوات 3 جولات 10 عدات وزن 50 كيلو") ||
+        ClientWorkoutLog.Parse(reportJson, "عملت بنش 3 جولات 10 عدات وزن 50").Status != "clarify")
+        throw new Exception("Workout extraction must retain actual reported values.");
+    var record = ClientWorkoutLog.ToEntry(report.Exercises[0], Guid.NewGuid(), new DateOnly(2026, 12, 21), DateTimeOffset.UtcNow);
+    if (record.WeightKg != 50 || record.Sets != 3 || record.Reps != 10) throw new Exception("Workout record calculation failed.");
+    var knowledge = new ClientKnowledge(args[1]);
+    var wger = knowledge.Retrieve("كيف أعمل قفز الرافعات؟", focus: "workout");
+    if (!wger.Exercises.Any(x => x.Source == "wger" && x.Author is not null && x.License is not null))
+        throw new Exception("Wger retrieval must preserve attribution.");
+    Console.WriteLine("PASS workout performance extraction and attributed wger retrieval.");
+    return;
+}
 
 var count = 0;
 void Check(bool condition, string name) { if (!condition) throw new Exception(name); count++; Console.WriteLine("PASS " + name); }

@@ -8,20 +8,20 @@
   // Keep the transition rules with the controller: some workspaces use their own CSS.
   const transitionStyle = document.createElement("style");
   transitionStyle.textContent = `
-    /* One text control across public, account and workspace navigation. */
+    /* One icon control (sun or moon) across public, account and workspace navigation. */
     html body [data-theme-toggle] {
       display: inline-flex !important;
       align-items: center !important;
       justify-content: center !important;
       flex: 0 0 auto !important;
       box-sizing: border-box !important;
-      width: 65px !important;
-      min-width: 65px !important;
-      height: 54px !important;
+      width: 44px !important;
+      min-width: 44px !important;
+      height: 44px !important;
       min-height: 44px !important;
-      padding: 0 12px !important;
+      padding: 0 !important;
       border: 1px solid var(--border, #38503A) !important;
-      border-radius: 16px !important;
+      border-radius: 12px !important;
       background: transparent !important;
       color: var(--text-primary, #F0F5EA) !important;
       font: 500 13px/1 Arial, sans-serif !important;
@@ -36,13 +36,19 @@
     }
     html body [data-theme-toggle] > * { display: none !important; }
     html body [data-theme-toggle]::before { content: none !important; }
-    html body [data-theme-toggle]::after { content: "Light"; }
-    html[data-theme="light"] body [data-theme-toggle]::after { content: "Dark"; }
+    html body [data-theme-toggle]::after { content: "" !important; display: block; width: 20px; height: 20px; background: currentColor; --lift-theme-icon: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='4'/%3E%3Cpath d='M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M19 5l-1.5 1.5M6.5 17.5 5 19'/%3E%3C/svg%3E\"); -webkit-mask: var(--lift-theme-icon) center / contain no-repeat; mask: var(--lift-theme-icon) center / contain no-repeat; }
+    html[data-theme="light"] body [data-theme-toggle]::after { --lift-theme-icon: url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.8' stroke-linejoin='round'%3E%3Cpath d='M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z'/%3E%3C/svg%3E\"); }
     html body [data-theme-toggle]:hover { border-color: var(--brand, #A9C876) !important; }
     html body [data-theme-toggle]:focus-visible {
       outline: 2px solid var(--focus-ring, #A9C876);
       outline-offset: 3px;
     }
+    /* One LIFT wordmark everywhere: the text logo of the home page, also where a page still ships the old image. */
+    html body :is(a.logo, a.auth-wordmark, a.footer-brand, a.navbar-brand, a:has(> img[src*="lift-logo"])) { display: inline-flex !important; align-items: baseline; width: auto !important; padding: 0 !important; background: none !important; color: var(--text-primary, #F0F5EA) !important; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif !important; font-size: 30px !important; font-weight: 800 !important; line-height: 1 !important; letter-spacing: -.09em !important; text-decoration: none !important; }
+    html body :is(a.logo, a.auth-wordmark, a.footer-brand) > span { color: var(--brand, #D5F36B) !important; font: inherit !important; }
+    html body a:has(> img[src*="lift-logo"]) > img { display: none !important; }
+    html body a:has(> img[src*="lift-logo"])::before { content: "LIFT"; }
+    html body :is(a.navbar-brand, a:has(> img[src*="lift-logo"]))::after { content: "."; color: var(--brand, #D5F36B); }
     html[data-lift-theme-transition]::view-transition { pointer-events: none; }
     html[data-lift-theme-transition]::view-transition-old(root),
     html[data-lift-theme-transition]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }

@@ -1,3 +1,17 @@
+IF OBJECT_ID(N'dbo.TimedWorkoutSessions', N'U') IS NULL
+BEGIN
+ CREATE TABLE dbo.TimedWorkoutSessions (
+  Id uniqueidentifier NOT NULL PRIMARY KEY,
+  ClientId uniqueidentifier NOT NULL REFERENCES dbo.ClientProfiles(UserId),
+  SessionJson nvarchar(max) NOT NULL CHECK (ISJSON(SessionJson)=1),
+  CompletedJson nvarchar(max) NOT NULL CHECK (ISJSON(CompletedJson)=1),
+  Equipment nvarchar(20) NOT NULL,
+  ProfileRevision int NOT NULL,
+  UpdatedAt datetimeoffset NOT NULL,
+  ClosedAt datetimeoffset NULL
+ );
+ CREATE UNIQUE INDEX IX_TimedWorkoutSessions_ClientId ON dbo.TimedWorkoutSessions(ClientId) WHERE ClosedAt IS NULL;
+END;
 IF OBJECT_ID(N'dbo.ClientAiSessions', N'U') IS NULL
 BEGIN
  CREATE TABLE dbo.ClientAiSessions (
@@ -33,3 +47,18 @@ IF COL_LENGTH(N'dbo.ClientMealSuggestions', N'ComponentsJson') IS NULL
  ALTER TABLE dbo.ClientMealSuggestions ADD ComponentsJson nvarchar(max) NULL;
 IF COL_LENGTH(N'dbo.ClientMealSuggestions', N'LoggedComponentsJson') IS NULL
  ALTER TABLE dbo.ClientMealSuggestions ADD LoggedComponentsJson nvarchar(max) NULL;
+IF OBJECT_ID(N'dbo.ClientWorkoutEntries', N'U') IS NULL
+BEGIN
+ CREATE TABLE dbo.ClientWorkoutEntries (
+  Id uniqueidentifier NOT NULL PRIMARY KEY,
+  ClientId uniqueidentifier NOT NULL REFERENCES dbo.ClientProfiles(UserId),
+  Day date NOT NULL,
+  ExerciseName nvarchar(200) NOT NULL,
+  WeightKg decimal(8,2) NULL,
+  Sets int NOT NULL,
+  Reps int NOT NULL,
+  WeightNote nvarchar(40) NOT NULL,
+  CreatedAt datetimeoffset NOT NULL
+ );
+ CREATE INDEX IX_ClientWorkoutEntries_ClientDay ON dbo.ClientWorkoutEntries(ClientId, Day);
+END;

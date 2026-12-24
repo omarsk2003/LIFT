@@ -20,7 +20,7 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     private void ProtectWorkflowHistory()
     {
         if (ChangeTracker.Entries().Any(e => e.State is EntityState.Modified or EntityState.Deleted &&
-                e.Entity is PlanProfileConfirmation or PlanReviewDecision or PlanWorkflowEvent))
+                e.Entity is PlanProfileConfirmation or PlanReviewDecision or PlanWorkflowEvent or BillingInvoice or SpecialistEarning or BillingInvoicePdf))
             throw new InvalidOperationException("Workflow confirmations, review decisions and events are immutable; create a new record.");
     }
 
@@ -37,6 +37,10 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
     public DbSet<Subscription> Subscriptions => Set<Subscription>();
     public DbSet<LiftPayment> Payments => Set<LiftPayment>();
+    public DbSet<BillingInvoice> BillingInvoices => Set<BillingInvoice>();
+    public DbSet<BillingInvoicePdf> BillingInvoicePdfs => Set<BillingInvoicePdf>();
+    public DbSet<BillingEmail> BillingEmails => Set<BillingEmail>();
+    public DbSet<SpecialistEarning> SpecialistEarnings => Set<SpecialistEarning>();
     public DbSet<LiftPaymentEvent> PaymentEvents => Set<LiftPaymentEvent>();
     public DbSet<SubscriptionSpecialistSelection> SubscriptionSpecialistSelections => Set<SubscriptionSpecialistSelection>();
     public DbSet<SpecialistProfile> SpecialistProfiles => Set<SpecialistProfile>();
@@ -59,6 +63,8 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<AiModel> AiModels => Set<AiModel>();
     public DbSet<ClientAiSession> ClientAiSessions => Set<ClientAiSession>();
     public DbSet<ClientFoodEntry> ClientFoodEntries => Set<ClientFoodEntry>();
+    public DbSet<ClientWorkoutEntry> ClientWorkoutEntries => Set<ClientWorkoutEntry>();
+    public DbSet<TimedWorkoutState> TimedWorkoutSessions => Set<TimedWorkoutState>();
     public DbSet<ClientMealSuggestion> ClientMealSuggestions => Set<ClientMealSuggestion>();
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
     public DbSet<AiMessage> AiMessages => Set<AiMessage>();
@@ -74,6 +80,13 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         PlanWorkflowModel.Configure(modelBuilder);
+        modelBuilder.Entity<TimedWorkoutState>(entity =>
+        {
+            entity.ToTable("TimedWorkoutSessions", "dbo"); entity.HasKey(x => x.Id);
+            entity.Property(x => x.Equipment).HasMaxLength(20);
+            entity.HasIndex(x => x.ClientId).IsUnique().HasFilter("[ClosedAt] IS NULL");
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
         modelBuilder.Entity<GoogleLogin>(entity =>
         {
             entity.ToTable("GoogleLogins", "dbo");
@@ -95,6 +108,16 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.Protein).HasPrecision(8, 2);
             entity.Property(x => x.Carbs).HasPrecision(8, 2);
             entity.Property(x => x.Fat).HasPrecision(8, 2);
+            entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
+        modelBuilder.Entity<ClientWorkoutEntry>(entity =>
+        {
+            entity.ToTable("ClientWorkoutEntries", "dbo");
+            entity.HasKey(x => x.Id);
+            entity.Property(x => x.ExerciseName).HasMaxLength(200);
+            entity.Property(x => x.WeightKg).HasPrecision(8, 2);
+            entity.Property(x => x.WeightNote).HasMaxLength(40);
+            entity.HasIndex(x => new { x.ClientId, x.Day });
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
         });
         modelBuilder.Entity<ClientMealSuggestion>(entity =>
@@ -404,6 +427,40 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.PriceAtStart).HasPrecision(10, 2);
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
             entity.HasOne<SubscriptionPlan>().WithMany().HasForeignKey(x => x.PlanId);
+        });
+        modelBuilder.Entity<BillingInvoice>(entity =>
+        {
+            entity.ToTable("BillingInvoices", "dbo"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.PaymentId).IsUnique(); entity.HasIndex(x => x.Number).IsUnique();
+            entity.Property(x => x.Number).HasMaxLength(80);
+            entity.Property(x => x.ClientName).HasMaxLength(200);
+            entity.Property(x => x.ClientEmail).HasMaxLength(320);
+            entity.Property(x => x.PlanName).HasMaxLength(200);
+            entity.Property(x => x.Provider).HasMaxLength(40);
+            entity.Property(x => x.TransactionReference).HasMaxLength(200);
+            entity.Property(x => x.Amount).HasPrecision(10, 3);
+            entity.Property(x => x.Currency).HasMaxLength(3);
+        });
+        modelBuilder.Entity<BillingInvoicePdf>(entity =>
+        {
+            entity.ToTable("BillingInvoicePdfs", "dbo"); entity.HasKey(x => x.InvoiceId);
+        });
+        modelBuilder.Entity<BillingEmail>(entity =>
+        {
+            entity.ToTable("BillingEmails", "dbo"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => x.InvoiceId).IsUnique().HasFilter("[InvoiceId] IS NOT NULL");
+            entity.Property(x => x.Recipient).HasMaxLength(320);
+            entity.Property(x => x.Subject).HasMaxLength(200);
+            entity.Property(x => x.LastError).HasMaxLength(100);
+        });
+        modelBuilder.Entity<SpecialistEarning>(entity =>
+        {
+            entity.ToTable("SpecialistEarnings", "dbo"); entity.HasKey(x => x.Id);
+            entity.HasIndex(x => new { x.InvoiceId, x.SpecialistRole }).IsUnique();
+            entity.Property(x => x.SpecialistRole).HasMaxLength(20);
+            entity.Property(x => x.SharePercent).HasPrecision(5, 2);
+            entity.Property(x => x.Amount).HasPrecision(10, 3);
+            entity.Property(x => x.Currency).HasMaxLength(3);
         });
         modelBuilder.Entity<LiftPayment>(entity =>
         {

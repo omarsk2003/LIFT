@@ -22,6 +22,19 @@ public sealed class ClientFoodEntry
     public DateTimeOffset CreatedAt { get; set; }
 }
 
+public sealed class ClientWorkoutEntry
+{
+    public Guid Id { get; set; }
+    public Guid ClientId { get; set; }
+    public DateOnly Day { get; set; }
+    public string ExerciseName { get; set; } = "";
+    public decimal? WeightKg { get; set; }
+    public int Sets { get; set; }
+    public int Reps { get; set; }
+    public string WeightNote { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
 public sealed class ClientMealSuggestion
 {
     public Guid MessageId { get; set; }
