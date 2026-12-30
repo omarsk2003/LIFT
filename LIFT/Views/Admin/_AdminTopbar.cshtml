@@ -1,9 +1,12 @@
 @using System.Security.Claims
 @using Microsoft.EntityFrameworkCore
 @inject LIFT.Data.LiftDbContext AdminHeaderDb
+@inject LIFT.Services.AdminNotificationService AdminNotices
 @{
     var adminId = Guid.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var parsedAdminId) ? parsedAdminId : Guid.Empty;
     var adminPhoto = await AdminHeaderDb.Users.AsNoTracking().Where(x => x.Id == adminId && x.Role == "admin").Select(x => x.PhotoUrl).SingleOrDefaultAsync();
+    var notices = await AdminNotices.ListAsync(adminId, Context.RequestAborted);
+    var unread = notices.Count(x => x.Unread);
 }
 <header class="admin-topbar stms-inspired-topbar">
     <div class="topbar-brand">
@@ -13,18 +16,23 @@
     </div>
     <form class="admin-top-search" asp-controller="Admin" asp-action="Index" method="get" role="search">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.5"/><path d="m16 16 5 5"/></svg>
-        <label class="admin-visually-hidden" for="admin-global-search">Search clients, specialists and subscriptions</label>
-        <input id="admin-global-search" type="search" name="search" placeholder="Search clients, specialists and subscriptions" autocomplete="off" />
+        <label class="admin-visually-hidden" for="admin-global-search">Search clients and specialists</label>
+        <input id="admin-global-search" type="search" name="search" placeholder="Search clients and specialists" autocomplete="off" />
         <button type="submit" aria-label="Search">Search</button>
     </form>
     <div class="topbar-account">
         <div class="admin-header-popover">
-            <button class="admin-icon-button" type="button" data-admin-menu="notifications" aria-expanded="false" aria-controls="admin-notification-menu" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg></button>
-            <div class="admin-popover-panel" id="admin-notification-menu" hidden><strong>Needs attention</strong><a asp-controller="Admin" asp-action="Specialists">Specialist applications</a><a asp-controller="Admin" asp-action="AdminChanges">Change requests</a></div>
+            <button class="admin-icon-button" type="button" data-admin-menu="notifications" aria-expanded="false" aria-controls="admin-notification-menu" aria-label="Notifications" title="Notifications" style="position:relative"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>@if (unread > 0) { <span class="client-notification-count" aria-hidden="true">@(unread > 99 ? "99+" : unread)</span> }</button>
+            <section class="admin-popover-panel client-notification-menu" id="admin-notification-menu" aria-label="Latest notifications" hidden><div class="client-notification-heading"><strong>Notifications</strong><small><bdi>@unread</bdi> <span>unread</span></small></div>
+            @if (notices.Count == 0) { <p class="client-notification-empty">Nothing here in the last 30 days.</p> }
+            else { <ul class="client-notification-list">@foreach (var item in notices.OrderByDescending(x => x.Unread).ThenByDescending(x => x.At).Take(5)) { <li><form asp-controller="Admin" asp-action="OpenNotification" asp-route-id="@item.Id" method="post"><button type="submit" class="client-notification-item @(item.Unread ? "is-unread" : "")"><span class="client-notification-item-title"><span>@item.Title</span>@if (item.Unread) { <span class="client-notification-dot" aria-label="Unread"></span> }</span><span class="client-notification-preview"><bdi data-no-translate>@item.Name</bdi> <span>@item.Text</span></span><time datetime="@item.At.ToString("O")">@item.At.ToLocalTime().ToString("dd MMM, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</time></button></form></li> }</ul> }
+            <a class="client-notification-all" asp-controller="Admin" asp-action="Notifications">View all notifications</a></section>
         </div>
+        <a class="admin-icon-button" asp-controller="Admin" asp-action="Support" aria-label="Messages" title="Messages"><partial name="_WorkspaceIcon" model='"messages"' /></a>
+        <button type="button" data-theme-toggle class="admin-icon-button" aria-label="Switch theme"><span data-theme-icon aria-hidden="true">☼</span></button>
         <div class="admin-header-popover">
-            <button class="admin-profile-button" type="button" data-admin-menu="profile" aria-expanded="false" aria-controls="admin-profile-menu" aria-label="Account menu"><span class="admin-avatar" aria-hidden="true">@if (!string.IsNullOrWhiteSpace(adminPhoto)) { <img src="@adminPhoto" alt="" /> } else { @((User.Identity?.Name ?? "A").Substring(0, 1).ToUpperInvariant()) }</span><span class="admin-profile-name"><strong>@User.Identity?.Name</strong><small>Administrator</small></span><span aria-hidden="true">⌄</span></button>
-            <div class="admin-popover-panel" id="admin-profile-menu" hidden><strong>Admin account</strong><a asp-controller="Admin" asp-action="Profile">My profile</a><form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit">Sign out</button></form></div>
+            <button class="admin-profile-button" type="button" data-admin-menu="profile" aria-expanded="false" aria-controls="specialist-profile-menu" aria-label="Account menu"><span class="admin-avatar" aria-hidden="true">@if (!string.IsNullOrWhiteSpace(adminPhoto)) { <img src="@adminPhoto" alt="" /> } else { @((User.Identity?.Name ?? "A").Substring(0, 1).ToUpperInvariant()) }</span><span class="admin-profile-name"><strong data-no-translate>@User.Identity?.Name</strong><small>Administrator</small></span><span aria-hidden="true">⌄</span></button>
+            <div class="admin-popover-panel" id="specialist-profile-menu" hidden><div class="account-menu-who"><strong data-no-translate>@User.Identity?.Name</strong><small data-no-translate>@User.FindFirstValue(ClaimTypes.Email)</small></div><a asp-controller="Admin" asp-action="Profile">My profile</a><form asp-controller="Account" asp-action="Logout" method="post">@Html.AntiForgeryToken()<button type="submit">Sign out</button></form></div>
         </div>
     </div>
 </header>

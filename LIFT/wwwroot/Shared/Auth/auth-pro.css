@@ -1,0 +1,52 @@
+/* Account pages, loaded last: fields, buttons and cards match the LIFT workspaces. */
+.lift-auth .topbar,.lift-auth .form-footer{font-size:15px}
+.lift-auth .topbar a:not(.auth-wordmark),.lift-auth .form-footer a{display:inline-flex;align-items:center;min-height:44px}
+.auth-login .form-container,.auth-register .card{border-radius:20px;box-shadow:none}
+.auth-login .eyebrow,.auth-kicker{font-size:14px;letter-spacing:0;text-transform:none}
+.auth-login .head h1,.auth-register .card h1{font-size:32px;font-weight:700;letter-spacing:-.02em}
+html[dir=rtl] .lift-auth h1{letter-spacing:0}
+.auth-login .form-description,.auth-register .card .sub,.auth-login .lift-hint{font-size:15px}
+.lift-auth .field label,.lift-auth.auth-register form .field label{font-size:15px}
+.lift-auth .forgot-link{font-size:14px}
+.lift-auth :is(.input-wrap input,.input input,.professional-fields :is(input,select,textarea)){background:var(--auth-surface);font-size:16px}
+.lift-auth :is(.input-wrap input,.input input):focus{background:var(--auth-surface)}
+.lift-auth :is(.password-toggle,.eye){font-size:14px}
+.lift-auth :is(.field-error,.msg,.form-message,.server-error){font-size:14px}
+.lift-auth :is(.submit-button,.btn){min-height:50px;font-size:16px;font-weight:650}
+.lift-auth .google-button{font-size:15px}
+.lift-auth .google-note,.lift-auth .form-divider p{font-size:14px}
+.lift-auth .join-copy,.auth-account-link{font-size:15px}
+.auth-register .card .account-types legend{font-size:15px}
+.auth-register .account-types strong{font-size:16px}
+.auth-register .account-types small{font-size:14px}
+.auth-register .register-section-heading{font-size:17px}
+.auth-register .register-section-heading>span{display:none}
+.auth-register .terms{align-items:center;min-height:44px;font-size:15px}
+.auth-register .terms input{width:22px;height:22px;margin:0}
+.auth-register .rail .count{font-size:14px}
+.auth-register .rail .lb{font-size:13px}
+.auth-register #terms-dialog{border-radius:20px}
+.auth-register #terms-dialog p{font-size:15px;line-height:1.7}
+.auth-register #terms-dialog .step-eyebrow{display:none}
+.auth-register #terms-dialog .primary-button{min-height:46px;border-radius:12px;font-size:15px}
+/* Short account steps: reset, connect, confirmation */
+.auth-step .form-container{text-align:start}
+.auth-step h1{margin:0 0 10px;color:var(--auth-text);font-size:28px;font-weight:700;line-height:1.3}
+.auth-step .form-container p{margin:0 0 16px;color:var(--auth-muted);font-size:16px;line-height:1.7}
+.auth-step .form-container a:not(.submit-button){color:var(--auth-accent);font-weight:600}
+.auth-step form{display:grid;gap:18px;margin:22px 0 0}
+.auth-step form>label:not(.check-row){display:grid;gap:8px;color:var(--auth-text);font-size:15px;font-weight:600}
+.auth-step form input:not([type=checkbox],[type=hidden]){width:100%;height:50px;box-sizing:border-box;padding:0 16px;border:1px solid var(--auth-field-line);border-radius:12px;background:var(--auth-surface);color:var(--auth-text);font:400 16px var(--auth-font)}
+.auth-step form input:focus-visible{outline:3px solid var(--ring);border-color:var(--auth-accent)}
+.auth-step .check-row{display:flex;align-items:flex-start;gap:12px;color:var(--auth-text);font-size:15px;line-height:1.6}
+.auth-step .check-row input{flex:none;width:22px;height:22px;margin:1px 0 0;accent-color:var(--auth-accent)}
+.auth-step details summary{min-height:44px;display:flex;align-items:center;color:var(--auth-accent);font-size:15px;font-weight:600;cursor:pointer}
+.auth-step .validation-summary-errors{padding:12px 16px;border:1px solid var(--auth-error);border-radius:12px;background:var(--auth-error-bg);color:var(--auth-error);font-size:15px}
+.auth-step .validation-summary-errors ul{margin:0;padding:0;list-style:none}
+.auth-step .validation-summary-valid{display:none}
+.auth-step a.submit-button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;text-decoration:none}
+.auth-step .step-icon{display:grid;place-items:center;width:52px;height:52px;margin:0 0 18px;border-radius:16px;background:color-mix(in srgb,var(--auth-accent) 14%,transparent);color:var(--auth-accent)}
+@media(max-width:560px){.auth-login .form-container,.auth-register .card{padding:24px 20px}.auth-login .head h1,.auth-register .card h1{font-size:28px}}
+.lift-auth .btn,.lift-auth .btn:hover{box-shadow:none!important}
+.lift-auth.auth-register .rail li .lb,.lift-auth.auth-register .rail li .mk{font-size:13px}
+.lift-auth.auth-register #terms-dialog .dialog-close{width:44px;height:44px;font-size:22px}

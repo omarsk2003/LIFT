@@ -1,5 +1,14 @@
 "use strict";
 
+// Static HTML previews share the same language controls as the MVC pages.
+if (!document.querySelector('script[src*="/Shared/JS/language.js"]')) {
+  const languageStyle = document.createElement('link');
+  languageStyle.rel = 'stylesheet'; languageStyle.href = '/Shared/CSS/language.css?v=29';
+  const languageScript = document.createElement('script');
+  languageScript.src = '/Shared/JS/language.js?v=29';
+  document.head.append(languageStyle, languageScript);
+}
+
 // Theme preference and admin-approved site appearance are stored locally.
 (() => {
   const key = "lift-color-theme";

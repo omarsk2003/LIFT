@@ -195,7 +195,7 @@
 @media(min-width:761px){
   .client-workspace .admin-shell .admin-topbar{flex-wrap:nowrap;border-radius:999px}
   .client-workspace .admin-shell .admin-topbar .client-page-search{order:0;flex:0 1 460px;margin:0 auto}
-  .client-workspace .admin-shell .admin-topbar .topbar-account{margin-left:auto;flex:none}
+  .client-workspace .admin-shell .admin-topbar .topbar-account{margin-inline-start:auto;flex:none}
   .client-workspace .admin-shell .admin-sidebar{top:100px;height:calc(100svh - 112px)}
 }
 @media(min-width:761px) and (max-width:1100px){.client-workspace .admin-shell .topbar-brand>span{display:none}}
@@ -245,3 +245,122 @@
 .client-workspace .admin-page .food-history .lift-day-popup[open]{display:flex;flex-direction:column;overflow:hidden}
 .client-workspace .admin-page .food-history .lift-day-popup>.lift-popup-head{flex:none}
 .client-workspace .admin-page .food-history .lift-day-popup>.history-panel{flex:1;min-height:0;overflow-y:auto;margin:0;padding:18px 20px;border:0;border-radius:0;background:transparent;box-shadow:none}
+
+/* Profile questions: readable help and separate, accessible answer choices. */
+.client-workspace #profile-wizard .profile-field-help{margin:4px 0 20px;font-size:13px;line-height:1.7;color:var(--admin-muted)}
+.client-workspace #profile-wizard .profile-choice-group{display:grid;gap:10px;min-width:0;margin:24px 0;padding:18px;border:1px solid var(--admin-border);border-radius:14px}
+.client-workspace #profile-wizard .profile-choice-group legend{float:none;width:auto;padding:0 6px;font-size:15px;font-weight:700;color:var(--admin-ink);line-height:1.7}
+.client-workspace #profile-wizard .profile-choice-group .profile-field-help{margin:0 0 4px}
+.client-workspace #profile-wizard label.profile-choice{display:flex;align-items:flex-start;gap:12px;min-height:48px;margin:0;padding:14px;box-sizing:border-box;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-raised);color:var(--admin-ink);font-size:14px;font-weight:500;line-height:1.7;cursor:pointer}
+.client-workspace #profile-wizard label.profile-choice input[type=radio]{display:block;flex:0 0 18px;width:18px;height:18px;min-height:0;margin:3px 0 0;padding:0;accent-color:var(--admin-accent)}
+.client-workspace #profile-wizard label.profile-choice:has(input:checked){border-color:var(--admin-accent);background:var(--admin-tint)}
+.client-workspace #profile-wizard label.profile-choice:focus-within{outline:2px solid var(--admin-accent);outline-offset:3px}
+.client-workspace #profile-wizard label.profile-choice span{min-width:0;white-space:normal;overflow-wrap:anywhere}
+
+/* Account: photo, contact details, password and what is still missing. */
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-card{margin:0;padding:24px;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-surface);box-sizing:border-box;min-width:0}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-card h2{margin:0 0 4px;font-size:19px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-head{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(260px,1.1fr);gap:22px;align-items:center;margin-bottom:18px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-photo{position:relative;width:96px;height:96px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-photo :is(img,.account-initial){display:grid;place-items:center;width:96px;height:96px;border-radius:50%;object-fit:cover;background:var(--admin-tint);color:var(--admin-accent);font-size:38px;font-weight:700}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-photo button.account-photo-edit{position:absolute;inset-inline-end:-6px;bottom:-6px;display:grid;place-items:center;width:44px;height:44px;min-height:0;margin:0;padding:0;border:3px solid var(--admin-surface);border-radius:50%;background:var(--admin-accent);color:var(--admin-surface);cursor:pointer}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-who{min-width:0}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-who h2{font-size:23px;overflow-wrap:anywhere}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-who p{margin:4px 0;color:var(--admin-muted);overflow-wrap:anywhere}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-tags{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font-size:13px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-tag{padding:3px 12px;border-radius:99px;background:var(--admin-tint);color:var(--admin-accent);font-weight:700}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-photo-actions{display:flex;flex-wrap:wrap;gap:4px 16px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page button.account-link{width:auto;min-height:32px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;color:var(--admin-accent);font:inherit;font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html body:is(.client-workspace,.specialist-workspace) .admin-page button.account-link.is-danger{color:var(--danger-text)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-progress p{margin:10px 0 8px;font-size:13px;color:var(--admin-muted)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-progress-title{display:flex;justify-content:space-between;gap:12px;font-size:14px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-bar{height:8px;margin-top:8px;border-radius:99px;background:var(--admin-tint);overflow:hidden}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-bar span{display:block;height:100%;border-radius:99px;background:var(--admin-accent)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-missing{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-missing button{width:auto;min-height:36px;margin:0;padding:6px 14px;border:1px dashed var(--admin-accent);border-radius:99px;background:transparent;box-shadow:none;color:var(--admin-ink);font:inherit;font-size:13px;cursor:pointer}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-missing button:hover{background:var(--admin-tint)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:18px;align-items:start}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-hint{margin:0 0 14px;font-size:13px;line-height:1.6;color:var(--admin-muted)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px;margin:0;padding:0;border:0;background:transparent;box-shadow:none;max-width:none}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form.is-single{grid-template-columns:minmax(0,1fr)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form .is-wide{grid-column:1/-1}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form label{display:grid;gap:6px;margin:0;font-size:14px;font-weight:600}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form :is(input:not([type=checkbox]),select){width:100%;min-height:46px;margin:0;box-sizing:border-box}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form input[readonly]{opacity:.7}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form label.account-show{display:flex;align-items:center;gap:10px;font-weight:400;cursor:pointer}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form .account-show input{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:0;accent-color:var(--admin-accent)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form p{margin:0}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-actions{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-actions button{width:auto;margin:0}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-error{margin:0;color:var(--danger-text);font-size:14px;font-weight:600}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-section-title{margin:34px 0 14px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-section-title :is(h2,p){margin:0 0 4px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .account-section-title p{color:var(--admin-muted)}
+html body.client-workspace .admin-page .profile-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;grid-column:1/-1;width:100%;margin:0 0 10px}
+html body.client-workspace .admin-page .profile-steps button{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:46px;margin:0;padding:8px 10px;border:1px solid var(--admin-border);border-radius:12px;background:transparent;box-shadow:none;color:var(--admin-muted);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+html body.client-workspace .admin-page .profile-steps button[aria-current]{border-color:var(--admin-accent);background:var(--admin-tint);color:var(--admin-ink)}
+.client-workspace .admin-avatar:has(img){padding:0;overflow:hidden}
+.client-workspace .admin-avatar-photo{display:block;width:100%;height:100%;border-radius:50%;object-fit:cover}
+@media(max-width:1000px){html body:is(.client-workspace,.specialist-workspace) .admin-page .account-head{grid-template-columns:auto minmax(0,1fr)}html body:is(.client-workspace,.specialist-workspace) .admin-page .account-progress{grid-column:1/-1}}
+@media(max-width:600px){html body:is(.client-workspace,.specialist-workspace) .admin-page .account-card{padding:18px}html body:is(.client-workspace,.specialist-workspace) .admin-page form.account-form{grid-template-columns:minmax(0,1fr)}html body:is(.client-workspace,.specialist-workspace) .admin-page .profile-steps button span{display:none}}
+
+/* Workout and nutrition plan tables; the video opens in a dialog. */
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table :is(td,th){vertical-align:middle}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-cell-label{display:none}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-no-video{color:var(--admin-muted)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page :is(.client-plan-table,.plan-more-videos,.guide-table) .plan-video-link{display:inline-flex;align-items:center;gap:7px;min-height:36px;padding:0 14px;border:1px solid var(--admin-border);border-radius:99px;color:var(--admin-accent);font-size:14px;font-weight:600;text-decoration:none;white-space:nowrap}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-video-link:hover{background:var(--admin-tint)}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-today form{display:block;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-today button{width:auto;min-height:38px;margin:0;padding:6px 14px;font-size:13px;white-space:nowrap}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-dialog{width:min(720px,calc(100vw - 32px));max-width:none;box-sizing:border-box;margin:auto;padding:20px;border:1px solid var(--admin-border);border-radius:20px;background:var(--admin-surface);color:var(--admin-ink)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-dialog::backdrop{background:#0b1d1ab8}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:14px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-heading h2{margin:0;font-size:20px;overflow-wrap:anywhere}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-heading button{flex:none;width:44px;min-height:44px;margin:0;padding:0}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-frame :is(iframe,video){display:block;width:100%;aspect-ratio:16/9;border:0;border-radius:12px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-external{display:inline-block;margin-top:14px;color:var(--admin-accent);font-size:14px}
+@media(max-width:760px){html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table{display:block;min-width:0}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table thead{display:none}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tbody{display:block}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tr{display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:16px;border-bottom:1px solid var(--admin-border)}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tbody:last-child tr:last-child{border-bottom:0}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tr :is(td,th){display:block;width:auto;min-width:0;padding:0;border:0}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tr .plan-review-day{flex:0 0 100%;margin:-16px -16px 4px;padding:8px 16px;background:var(--admin-tint);font-size:15px;box-sizing:content-box}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tr :is(.plan-review-name,.plan-review-text,.plan-review-macros){flex:0 0 100%}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-cell-label{display:inline;color:var(--admin-muted)}html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-video:has(.plan-no-video){display:none}}
+html body.client-workspace .admin-page .plan-more-videos ul{display:flex;flex-wrap:wrap;gap:10px 28px;margin:0;padding:0;list-style:none}
+html body.client-workspace .admin-page .plan-more-videos li{display:flex;align-items:center;gap:12px}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .plan-video-external[hidden]{display:none}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table tr[id]{scroll-margin-top:120px}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-saved{display:inline-block;margin-top:7px;color:var(--admin-accent);font-size:13px;font-weight:600;text-decoration:none}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-saved:hover{text-decoration:underline}
+html body.client-workspace .admin-page .plan-term.is-ended{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px 20px;margin:12px 0 18px;padding:14px 18px;border:1px solid var(--admin-accent);border-radius:16px;background:var(--admin-tint)}
+
+/* Client plans start from today: weekday, date and a mark on the current day */
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-day-date{display:block;margin-top:3px;color:var(--admin-muted);font-size:12px;font-weight:500}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-day-today{display:inline-block;margin-top:7px;padding:2px 10px;border:1px solid var(--admin-accent);border-radius:99px;background:var(--admin-tint);font-size:12px;font-weight:700}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-day-passed{display:block;margin-top:5px;color:var(--admin-muted);font-size:12px;font-weight:500}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-rest-day td{padding-block:20px}
+html body.client-workspace .admin-page .client-plan-wrap .plan-review-table.client-plan-table .plan-rest-day td span{margin-inline-start:8px;color:var(--admin-muted)}
+
+/* Plan profile questions: titled groups, two columns, and answers side by side */
+html body.client-workspace .admin-page #profile-wizard #profile-step-label,html body.client-workspace .admin-page #profile-wizard >section[data-step]{max-width:none}
+html body.client-workspace .admin-page #profile-wizard >section[data-step]>h2{margin:6px 0 20px;text-align:start}
+html body.client-workspace .admin-page #profile-wizard .profile-group{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 20px;align-items:start;margin:0 0 20px;padding:24px;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-raised)}
+html body.client-workspace .admin-page #profile-wizard .profile-group>h3{grid-column:1/-1;margin:0;padding-bottom:12px;border-bottom:1px solid var(--admin-border);color:var(--admin-ink);font-size:17px;font-weight:700}
+html body.client-workspace .admin-page #profile-wizard .profile-cell{min-width:0}
+html body.client-workspace .admin-page #profile-wizard .profile-group>:is(.is-wide,fieldset,.profile-details){grid-column:1/-1}
+html body.client-workspace .admin-page #profile-wizard .profile-cell>label{margin:0}
+html body.client-workspace .admin-page #profile-wizard .profile-cell>.profile-field-help{margin:7px 0 0}
+html body.client-workspace .admin-page #profile-wizard .profile-cell textarea{min-height:92px}
+html body.client-workspace .admin-page #profile-wizard fieldset.day-picker{margin:0}
+html body.client-workspace .admin-page #profile-wizard .profile-choice-group{grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0;padding:0;border:0;border-radius:0}
+html body.client-workspace .admin-page #profile-wizard .profile-choice-group>legend{float:left;grid-column:1/-1;width:100%;margin:0;padding:0;line-height:1.5}
+html body.client-workspace .admin-page #profile-wizard .profile-choice-group>.profile-field-help{grid-column:1/-1;margin:-6px 0 4px}
+html body.client-workspace .admin-page #profile-wizard label.profile-choice{align-items:center;height:100%;min-height:56px;padding:12px 14px;border-radius:12px;background:var(--admin-surface);line-height:1.45;transition:border-color .15s,background .15s}
+html body.client-workspace .admin-page #profile-wizard label.profile-choice:hover{border-color:var(--admin-accent)}
+html body.client-workspace .admin-page #profile-wizard label.profile-choice:has(input:checked){background:var(--admin-tint);font-weight:650}
+html body.client-workspace .admin-page #profile-wizard label.profile-choice input[type=radio]{margin:0}
+html body.client-workspace .admin-page #profile-wizard .profile-details{display:grid;gap:16px;padding:18px;border-inline-start:3px solid var(--admin-accent);border-radius:12px;background:var(--admin-tint)}
+html body.client-workspace .admin-page #profile-wizard .profile-details>label{margin:0}
+@media(max-width:760px){html body.client-workspace .admin-page #profile-wizard .profile-group{grid-template-columns:minmax(0,1fr);padding:18px 16px}html body.client-workspace .admin-page #profile-wizard .profile-choice-group{grid-template-columns:minmax(0,1fr)}html body.client-workspace .admin-page #profile-wizard label.profile-choice{height:auto;min-height:50px}}
+html body.client-workspace .admin-page #profile-wizard fieldset.day-picker{align-items:center}
+@media(min-width:601px){html body.client-workspace .admin-page #profile-wizard .day-picker legend{grid-column:1/6}html body.client-workspace .admin-page #profile-wizard .day-picker .day-picker-all{grid-column:6/-1}}
+html body.client-workspace .admin-page #profile-wizard #profile-review{grid-template-columns:minmax(180px,2fr) minmax(0,3fr);gap:0;margin:16px 0 20px;padding:4px 20px;border:1px solid var(--admin-border);border-radius:18px;background:var(--admin-raised)}
+html body.client-workspace .admin-page #profile-wizard #profile-review :is(dt,dd){margin:0;padding:12px 0;border-bottom:1px solid var(--admin-border);font-size:14px;line-height:1.5}
+html body.client-workspace .admin-page #profile-wizard #profile-review dt{padding-inline-end:20px;font-weight:500}
+html body.client-workspace .admin-page #profile-wizard #profile-review dd{color:var(--admin-ink);font-weight:600}
+html body.client-workspace .admin-page #profile-wizard #profile-review :is(dt,dd):nth-last-child(-n+2){border-bottom:0}
+@media(max-width:550px){html body.client-workspace .admin-page #profile-wizard #profile-review{grid-template-columns:minmax(0,1fr)}html body.client-workspace .admin-page #profile-wizard #profile-review dt{padding-bottom:0;border-bottom:0}html body.client-workspace .admin-page #profile-wizard #profile-review dd{padding-top:3px}}

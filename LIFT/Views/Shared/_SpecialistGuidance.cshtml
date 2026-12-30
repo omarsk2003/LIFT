@@ -1,0 +1,82 @@
+@model GuidancePage
+@{
+    var names = Model.Clients.ToDictionary(x => x.Id, x => x.Name);
+    var ready = ViewData["VideoUnavailable"] is not true;
+}
+<header class="coach-hero"><h1>@(Model.Coach ? "Exercise coaching" : "Nutrition guidance")</h1><p>Videos and notes your clients see in their plan.</p>
+<div class="hero-actions">@if (ready) { <button type="button" data-guide-open="guide-add">＋ Add video</button> }<button type="button" class="secondary-action" data-guide-open="guide-note">＋ Write a note</button></div></header>
+@if (!ready) { <p class="admin-notice admin-notice-error" role="alert">Video storage is not ready yet. Written guidance is still available.</p> }
+else {
+<div class="coach-section-heading"><h2>Video library</h2>@if (Model.Videos.Count > 5) { <input type="search" class="guide-search" data-guide-search placeholder="Search videos" aria-label="Search videos" /> }</div>
+@if (Model.Videos.Count == 0) { <p class="coach-empty">No videos yet. Add the first one with the button above.</p> }
+else {
+<div class="coach-table-wrap guide-wrap"><table class="guide-table">
+<thead><tr><th scope="col">@(Model.Coach ? "Exercise" : "Meal")</th>@if (Model.Coach) { <th scope="col">Place</th> }<th scope="col">Shared with</th><th scope="col">Details</th><th scope="col">Video</th><th scope="col">Added</th><th scope="col"><span class="guide-sr">More actions</span></th></tr></thead>
+<tbody>@foreach (var row in Model.Videos) { <tr data-guide-row>
+<td class="guide-name"><bdi data-no-translate>@(Model.Coach ? LIFT.Services.PlanDisplay.Exercise(row.Name) : row.Name)</bdi></td>
+@if (Model.Coach) { <td class="guide-where">@if (LIFT.Services.PlanExerciseCatalog.Place(row.Name) is { } place) { <span class="guide-place">@(place == "Gym" ? "At the gym" : "At home")</span> } else { <span class="guide-none">—</span> }</td> }
+<td class="guide-clients">@if (row.ForAll) { <span class="guide-tag">All clients</span> } else if (row.ClientIds.Count == 0) { <span class="guide-none">No current client</span> } else { foreach (var id in row.ClientIds.Take(3)) { <span class="guide-tag" data-no-translate>@names[id]</span> } if (row.ClientIds.Count > 3) { <span class="guide-tag">+@(row.ClientIds.Count - 3)</span> } }</td>
+<td><button type="button" class="secondary-action guide-details" data-guide-open="guide-details-@row.Id"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 6h14M5 12h14M5 18h9" /></svg><span>Details</span></button></td>
+<td>@await Html.PartialAsync("_PlanVideo", row.Video)</td>
+<td class="guide-date">@row.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+<td class="guide-more"><button type="button" class="guide-dots" aria-label="More actions" aria-haspopup="menu" popovertarget="guide-menu-@row.Id">⋮</button>
+<div class="guide-menu" id="guide-menu-@row.Id" popover role="menu">
+<button type="button" role="menuitem" data-guide-open="guide-change" data-id="@row.Id" data-name="@row.Name">Change video</button>
+<button type="button" role="menuitem" data-guide-open="guide-assign" data-id="@row.Id" data-name="@row.Name" data-all="@(row.ForAll ? "true" : "false")" data-clients="@string.Join(",", row.ClientIds)">Choose clients</button>
+@if (!row.ForAll && Model.Clients.Count > 0) { <form asp-action="AssignVideo" method="post">@Html.AntiForgeryToken()<input type="hidden" name="Id" value="@row.Id" /><input type="hidden" name="ShareWithAll" value="true" /><button type="submit" role="menuitem">Share with all clients</button></form> }
+<form asp-action="DeleteVideo" method="post" data-guide-remove>@Html.AntiForgeryToken()<input type="hidden" name="id" value="@row.Id" /><button type="submit" role="menuitem" class="guide-danger">Remove video</button></form>
+</div></td></tr> }</tbody></table></div>
+<p class="coach-empty" data-guide-nothing hidden>No video matches your search.</p>
+}
+}
+<div class="coach-section-heading"><h2>Written guidance</h2></div>
+@if (Model.Notes.Count == 0) { <p class="coach-empty">No guidance notes yet.</p> }
+else {
+<div class="coach-table-wrap guide-wrap"><table class="guide-table">
+<thead><tr><th scope="col">Client</th><th scope="col">Guidance</th><th scope="col">Date</th><th scope="col"><span class="guide-sr">More actions</span></th></tr></thead>
+<tbody>@foreach (var note in Model.Notes) { <tr><td class="guide-clients"><span class="guide-tag" data-no-translate>@note.ClientName</span></td>
+<td class="guide-name"><bdi>@note.Title</bdi> <small><bdi>@note.Topic</bdi></small><p><bdi>@note.Body</bdi></p></td>
+<td class="guide-date">@note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</td>
+<td class="guide-more"><button type="button" class="guide-dots" aria-label="More actions" aria-haspopup="menu" popovertarget="guide-menu-@note.Id">⋮</button>
+<div class="guide-menu" id="guide-menu-@note.Id" popover role="menu"><form asp-action="DeleteGuidance" method="post" data-guide-remove>@Html.AntiForgeryToken()<input type="hidden" name="id" value="@note.Id" /><button type="submit" role="menuitem" class="guide-danger">Remove note</button></form></div></td></tr> }</tbody></table></div>
+}
+@if (ready) {
+@foreach (var row in Model.Videos) {
+<dialog class="guide-dialog" id="guide-details-@row.Id" aria-labelledby="guide-details-title-@row.Id"><div class="guide-dialog-head"><h2 id="guide-details-title-@row.Id"><bdi data-no-translate>@(Model.Coach ? LIFT.Services.PlanDisplay.Exercise(row.Name) : row.Name)</bdi></h2><button type="button" class="secondary-action" data-guide-close aria-label="Close">✕</button></div>
+<dl class="guide-facts"><div><dt>@(Model.Coach ? "How to perform it" : "Preparation steps")</dt><dd dir="auto">@row.Steps</dd></div>
+@if (!string.IsNullOrWhiteSpace(row.Cues)) { <div><dt>Focus</dt><dd dir="auto">@row.Cues</dd></div> }
+@if (!string.IsNullOrWhiteSpace(row.Mistakes)) { <div><dt>Avoid</dt><dd dir="auto">@row.Mistakes</dd></div> }</dl></dialog>
+}
+<dialog class="guide-dialog" id="guide-add" aria-labelledby="guide-add-title"><div class="guide-dialog-head"><h2 id="guide-add-title">Add video</h2><button type="button" class="secondary-action" data-guide-close aria-label="Close">✕</button></div>
+<form asp-action="UploadVideo" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()
+<label>@(Model.Coach ? "Exercise name" : "Meal name")<input name="@(Model.Coach ? "Exercise" : "MealName")" maxlength="160" required /><small>Use the same name as in the plan so the video appears beside it.</small></label>
+@await Html.PartialAsync("_SpecialistVideoSource")
+@if (Model.Coach) {
+<label>How to perform it<textarea name="Steps" maxlength="1000" rows="3" required></textarea></label>
+<label>Coaching cues<textarea name="Cues" maxlength="600" rows="2" required></textarea></label>
+<label>Common mistakes and safety notes<textarea name="Mistakes" maxlength="600" rows="2" required></textarea></label>
+} else { <label>Preparation steps<textarea name="Instructions" maxlength="1000" rows="3" required></textarea></label> }
+@await Html.PartialAsync("_SpecialistVideoAudience", Model)
+<div class="guide-dialog-actions"><button type="button" class="secondary-action" data-guide-close>Cancel</button><button type="submit">Save video</button></div></form></dialog>
+
+<dialog class="guide-dialog" id="guide-change" aria-labelledby="guide-change-title"><div class="guide-dialog-head"><h2 id="guide-change-title">Change video</h2><button type="button" class="secondary-action" data-guide-close aria-label="Close">✕</button></div>
+<p class="guide-for"><bdi data-guide-name></bdi></p>
+<form asp-action="ChangeVideo" method="post" enctype="multipart/form-data">@Html.AntiForgeryToken()<input type="hidden" name="Id" data-guide-id />
+@await Html.PartialAsync("_SpecialistVideoSource")
+<p class="guide-hint">The new video replaces the old one for every client who has it.</p>
+<div class="guide-dialog-actions"><button type="button" class="secondary-action" data-guide-close>Cancel</button><button type="submit">Save video</button></div></form></dialog>
+
+<dialog class="guide-dialog" id="guide-assign" aria-labelledby="guide-assign-title"><div class="guide-dialog-head"><h2 id="guide-assign-title">Choose clients</h2><button type="button" class="secondary-action" data-guide-close aria-label="Close">✕</button></div>
+<p class="guide-for"><bdi data-guide-name></bdi></p>
+<form asp-action="AssignVideo" method="post">@Html.AntiForgeryToken()<input type="hidden" name="Id" data-guide-id />
+@await Html.PartialAsync("_SpecialistVideoAudience", Model)
+<div class="guide-dialog-actions"><button type="button" class="secondary-action" data-guide-close>Cancel</button><button type="submit">Save</button></div></form></dialog>
+}
+<dialog class="guide-dialog" id="guide-note" aria-labelledby="guide-note-title"><div class="guide-dialog-head"><h2 id="guide-note-title">Write a note</h2><button type="button" class="secondary-action" data-guide-close aria-label="Close">✕</button></div>
+<form asp-action="AddGuidance" method="post">@Html.AntiForgeryToken()
+<label>Client<select name="ClientId" required><option value="">Choose client</option>@foreach (var client in Model.Clients) { <option value="@client.Id" data-no-translate>@client.Name</option> }</select></label>
+<label>Topic<input name="Topic" required maxlength="80" /></label><label>Title<input name="Title" required maxlength="160" /></label>
+<label>Guidance<textarea name="Body" required maxlength="2000" rows="5"></textarea></label>
+<div class="guide-dialog-actions"><button type="button" class="secondary-action" data-guide-close>Cancel</button><button type="submit">Save guidance</button></div></form></dialog>
+<partial name="_PlanVideoDialog" />
+<script src="~/Shared/JS/specialist-guidance.js" asp-append-version="true"></script>

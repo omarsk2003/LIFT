@@ -1,0 +1,37 @@
+@model LIFT.Models.HomeFeedbackVm
+@if (Model.Examples.Count > 0)
+{
+    <div class="followup-heading"><h2 id="feedback-title">Stories behind<br><em>the progress.</em></h2><p>Explore how different kinds of support can fit into everyday life.</p></div>
+    <p class="feedback-disclaimer">Stories marked “Example” are illustrative and were not written by clients.</p>
+}
+else
+{
+    <div class="followup-heading"><h2 id="feedback-title">Real voices.<br><em>Personal stories.</em></h2><p>Experiences shared by LIFT clients, selected by our team with permission.</p></div>
+}
+@if (Model.Reviews.Count + Model.Examples.Count > 0)
+{
+    <div class="feedback-grid">
+    @foreach (var review in Model.Reviews)
+    {
+        var initials = string.Concat(review.DisplayName.Split(' ', StringSplitOptions.RemoveEmptyEntries).Take(2).Select(x => x[0])).ToUpperInvariant();
+        <article class="client-review">
+            <span class="review-plan" aria-label="@review.Rating out of 5 stars">@(new string('★', review.Rating))<span aria-hidden="true">@(new string('☆', 5 - review.Rating))</span></span>
+            <blockquote><p dir="auto">@review.Body</p></blockquote>
+            <footer class="review-author"><span class="review-avatar" aria-hidden="true">@initials</span><div><strong dir="auto">@review.DisplayName</strong><span>LIFT client</span></div></footer>
+        </article>
+    }
+    @foreach (var story in Model.Examples)
+    {
+        <article class="client-review">
+            <span class="review-plan"><span aria-label="@story.Rating out of 5 stars">@(new string('★', story.Rating))<span aria-hidden="true">@(new string('☆', 5 - story.Rating))</span></span></span>
+            <blockquote><p><strong>@story.Title</strong></p><p>@story.Body</p></blockquote>
+            <footer class="review-author">@if (story.ImageUrl.Length > 0) { <img class="review-avatar" src="@story.ImageUrl" alt="" loading="lazy" /> } else { <span class="review-avatar" aria-hidden="true">@string.Concat(story.Name.Split(' ').Take(2).Select(x => x[0]))</span> }<div><strong>@story.Name</strong><span>Example · @story.Support</span></div></footer>
+        </article>
+    }
+    </div>
+}
+else
+{
+    <div class="feedback-empty"><h3>Your experience could inspire someone.</h3><p>Client stories will appear here after they are shared and selected for publication.</p></div>
+}
+<a class="feedback-submit-link" href="/Client/Feedback">Share your experience</a>

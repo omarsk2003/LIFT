@@ -66,3 +66,12 @@ BEGIN
 END;
 IF COL_LENGTH(N'dbo.BillingEmails', N'PdfAttached') IS NULL
     ALTER TABLE dbo.BillingEmails ADD PdfAttached bit NOT NULL CONSTRAINT DF_BillingEmails_PdfAttached DEFAULT 0;
+IF OBJECT_ID(N'dbo.SubscriptionCancellations', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SubscriptionCancellations (
+        SubscriptionId uniqueidentifier NOT NULL PRIMARY KEY REFERENCES dbo.Subscriptions(Id),
+        ClientId uniqueidentifier NOT NULL REFERENCES dbo.Users(Id),
+        Reason nvarchar(1000) NOT NULL,
+        CancelledAt datetimeoffset NOT NULL
+    );
+END;

@@ -1,5 +1,10 @@
 @model ClientAiVm
-@{ ViewData["Title"] = "AI Assistant"; }
+@{ ViewData["Title"] = "AI Assistant";
+  // Cards inside the conversation follow the language the client last wrote in.
+  var lastText = Model.Messages.LastOrDefault(x => x.Role == "user")?.Body;
+  var ar = lastText is not null ? LIFT.Services.AiResponseLanguage.IsArabic(lastText) : Context.Request.Cookies["LIFT.Language"] == "ar";
+  string T(string arabic, string english) => ar ? arabic : english;
+  var planEnded = Model.Term?.Ended(LIFT.Services.ClientLocalDate.Today) == true && !Model.PlanRequests.Any(LIFT.Services.PlanGenerationService.IsOpen); }
 <link rel="stylesheet" href="~/Shared/CSS/client-ai-assistant.css" asp-append-version="true" />
 <div class="ai-page">
 <header class="ai-hero"><div><p class="ai-kicker">YOUR LIFT COMPANION</p><h1>Chat with Lifty <span class="ai-online">Ready to help</span></h1><p>Your plans, progress, messages and meetings — all in one conversation.</p></div><span class="ai-plan-badge">@(Model.PaidPlan ? "PERSONALIZED SUPPORT" : "FREE PLAN")</span></header>
@@ -8,56 +13,54 @@
 } else if (!Model.ProfileReady) {
   <section class="ai-gate"><p class="ai-kicker">BEFORE YOUR FIRST QUESTION</p><h2>Tell LIFT a little about yourself.</h2><p>Save your goal and starting point to start chatting. You can edit your answers later.</p><a asp-action="Profile" class="ai-button">Complete my profile</a></section>
 } else {
-  <nav class="ai-toolbar" aria-label="Conversation actions"><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a><button type="button" class="ai-secondary-button" data-ai-open="ai-history-dialog">Conversation history</button>@if(Model.PaidPlan){<button type="button" class="ai-secondary-button" data-ai-open="ai-analysis-dialog">Analyze my context</button><button type="button" class="ai-button" data-ai-open="ai-plan-dialog">Request a plan</button>}</nav>
+  <nav class="ai-toolbar" aria-label="Conversation actions"><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a><button type="button" class="ai-secondary-button" data-ai-open="ai-history-dialog">Conversation history</button>@if(Model.PaidPlan){<button type="button" class="ai-secondary-button" data-ai-open="ai-plan-dialog">Request a plan</button>}
+    @if (Model.PaidPlan && Model.Workflow is { DraftId: not null, Intent: "plan", Preview: not null }) { <button type="button" class="ai-secondary-button ai-status-pill" data-ai-open="ai-confirm-dialog" data-no-translate>@T("خطة بانتظار تأكيدك", "Plan to confirm")</button> }
+    else if (Model.PlanRequests.FirstOrDefault(LIFT.Services.PlanGenerationService.IsOpen) is { } openRequest) { <button type="button" class="ai-secondary-button ai-status-pill" data-ai-request="@openRequest.Id" data-no-translate>@(openRequest.Status switch { "generating" => T("خطتك قيد التوليد", "Plan generating"), "ready_for_acceptance" => T("خطتك جاهزة لموافقتك", "Plan ready to accept"), "awaiting_information" => T("المختص بحاجة معلومات", "Specialist needs information"), _ => T("خطتك عند المختص", "Plan under review") })</button> }
+    else if (planEnded) { <button type="button" class="ai-secondary-button ai-status-pill" data-ai-open="ai-plan-dialog" data-no-translate>@T("وقت خطة جديدة", "Time for a new plan")</button> }</nav>
   <div class="ai-layout">
     <section class="ai-chat" aria-label="AI conversation">
       <div class="ai-chat-heading"><div><p class="ai-kicker">CONVERSATION</p><h2>How can I help?</h2></div>@if (Model.ChatMessagesRemaining.HasValue) { <span class="ai-quota">@Model.ChatMessagesRemaining / @Model.FreeReplyLimit free replies left</span> }</div>
       <div class="ai-thread" id="ai-thread" aria-live="polite">
-        @foreach (var request in Model.PlanRequests) {
-          <section class="ai-workflow-preview" id="plan-request-@request.Id" aria-label="Plan request status">
-            <strong>طلب خطة / Plan request · @request.Period</strong>
-            @if (request.Status == "ready_for_acceptance") { <p><a asp-controller="ClientPlans" asp-action="Preview" asp-route-id="@request.Id" class="ai-button">معاينة الخطة وقبولها / Review and accept plan</a></p> }
-            @if (request.Status == "active") {
-              <form asp-controller="ClientPlans" asp-action="RequestChange" method="post">
-                <input type="hidden" name="id" value="@request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(request.Version)" />
-                <select name="scope"><option value="all">All included domains</option>@if(request.RequiresWorkout){<option value="workout">Workout</option>}@if(request.RequiresNutrition){<option value="nutrition">Nutrition</option>}</select>
-                <textarea name="reason" required maxlength="1000" aria-label="Reason for change"></textarea><button type="submit">طلب تعديل / Request change</button>
-              </form>
-            }
-            <p>@request.Status.Replace('_', ' ') · @(request.RequiresWorkout ? "تمارين / Workout" : "") @(request.RequiresNutrition ? "تغذية / Nutrition" : "")</p>
-            @if (request.Status == "pending_review") { <p>المسودات محفوظة للمختصين؛ لم يتم تفعيل خطة جديدة. / Drafts await specialist review. No new plan has been activated.</p> }
-            @if (request.Status == "generation_failed") { <p>فشل التوليد أو التحقق؛ اطلب خطة جديدة لإعادة المحاولة. / Generation or validation failed; start a new request to retry.</p> }
-            @if (request.Status is "generating" or "pending_review" or "ready_for_acceptance" or "awaiting_information" or "changes_required") {
-              <form asp-action="AiCancelPlanRequest" method="post">
-                <input type="hidden" name="RequestId" value="@request.Id" />
-                <input type="hidden" name="Version" value="@Convert.ToBase64String(request.Version)" />
-                <button type="submit" class="ai-secondary-button">إلغاء الطلب / Cancel request</button>
-              </form>
-            }
-          </section>
-        }
-        @if (Model.Messages.Count == 0) { <div class="ai-empty"><span>✳</span><h3>What would you like help with?</h3><p>Ask a question or attach an image, PDF, or text file.</p></div> }
+        @if (Model.Messages.Count == 0) { <div class="ai-empty"><span>✳</span><h3>What would you like help with?</h3><p>Ask a question or attach an image, PDF, or text file.</p>
+          @if (planEnded) { <div class="ai-renew" data-no-translate dir="@(ar ? "rtl" : "ltr")"><p>@T("خلصت مدة خطتك بتاريخ", "Your plan ended on") <bdi>@Model.Term!.LastDay.ToString("yyyy-MM-dd")</bdi>. @T("بدك أجهّز لك خطة جديدة؟", "Shall I prepare a new one?")</p><button type="button" class="ai-button" data-ai-open="ai-plan-dialog">@T("خطة جديدة", "New plan")</button></div> }</div> }
         @foreach (var message in Model.Messages) {
           var photoPlate = message.Role == "assistant" ? LIFT.Services.ClientPhotoMeal.Read(message.DemonstrationTag, message.Body) : null;
           <article class="ai-message @(message.Role == "assistant" ? "ai-message-assistant" : "ai-message-user")">
             <div class="ai-avatar" aria-hidden="true">@(message.Role == "assistant" ? "✳" : "YOU")</div>
-            <div class="ai-bubble"><div class="ai-message-meta"><strong>@(message.Role == "assistant" ? "LIFT AI" : "You")</strong><time datetime="@message.CreatedAt.ToString("o")">@message.CreatedAt.ToLocalTime().ToString("HH:mm")</time></div><p dir="auto">@(photoPlate is not null ? LIFT.Services.ClientPhotoMeal.Caption : message.Role == "user" && message.Body.StartsWith("Help me use the LIFT page described below.") && message.Body.Contains("\nMy question: ") ? message.Body[(message.Body.LastIndexOf("\nMy question: ", StringComparison.Ordinal) + 14)..] : message.Body)</p>
+            <div class="ai-bubble"><div class="ai-message-meta"><strong>@(message.Role == "assistant" ? "LIFT AI" : "You")</strong><time datetime="@message.CreatedAt.ToString("o")">@message.CreatedAt.ToLocalTime().ToString("HH:mm")</time></div><p dir="auto">@(photoPlate is not null ? LIFT.Services.ClientPhotoMeal.CaptionFor(photoPlate) : message.Role == "user" && message.Body.StartsWith("Help me use the LIFT page described below.") && message.Body.Contains("\nMy question: ") ? message.Body[(message.Body.LastIndexOf("\nMy question: ", StringComparison.Ordinal) + 14)..] : message.Body)</p>
               @if (message.Role == "assistant" && LIFT.Services.DumbbellDemonstrations.Find(message.DemonstrationTag) is { } demo)
               {
-                <figure class="ai-exercise-demo">
-                  <figcaption dir="rtl" lang="ar"><strong>@demo.Title</strong></figcaption>
-                  @if (demo.EndMediaUrl is { } endMedia)
+                var demoArabic = demo.EnglishTitle is null || LIFT.Services.AiResponseLanguage.IsArabic(message.Body);
+                var demoTitle = demoArabic ? demo.Title : demo.EnglishTitle;
+                var demoStart = demoArabic ? demo.StartCaption ?? "وضعية البداية" : "One end of the movement";
+                var demoEnd = !demoArabic ? "The other end" : demo.EndCaption ?? (demo.Remote ? "نهاية الحركة" : "بعد ثني المرفق");
+                <figure class="ai-exercise-demo" data-no-translate>
+                  <figcaption dir="@(demoArabic ? "rtl" : "ltr")" lang="@(demoArabic ? "ar" : "en")">@if (!string.IsNullOrEmpty(demoTitle)) { <strong>@demoTitle</strong> }</figcaption>
+                  @if (demo.AnimationUrl is { } animation)
                   {
-                    <div class="ai-exercise-positions" dir="rtl" lang="ar">
-                      <figure><img src="@demo.MediaUrl" alt="@($"وضعية البداية في تمرين {demo.Title}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>١. وضعية البداية</figcaption></figure>
-                      <figure><img src="@endMedia" alt="@($"وضعية المرفق بعد الثني في تمرين {demo.Title}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>٢. بعد ثني المرفق</figcaption></figure>
+                    <img class="ai-exercise-animation" src="@animation" alt="@demoTitle" width="180" height="180" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                  }
+                  else if (demo.EndMediaUrl is { } endMedia)
+                  {
+                    <div class="ai-exercise-positions" dir="@(demoArabic ? "rtl" : "ltr")" lang="@(demoArabic ? "ar" : "en")">
+                      <figure><img src="@demo.MediaUrl" alt="@($"{demoTitle}: {demoStart}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>1. @demoStart</figcaption></figure>
+                      <figure><img src="@endMedia" alt="@($"{demoTitle}: {demoEnd}")" loading="lazy" referrerpolicy="no-referrer" /><figcaption>2. @demoEnd</figcaption></figure>
                     </div>
                   }
                   else
                   {
-                    <img src="@demo.MediaUrl" alt="@demo.Title" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
+                    <img src="@demo.MediaUrl" alt="@demoTitle" loading="lazy" decoding="async" referrerpolicy="no-referrer" />
                   }
-                  @if (demo.RepDbId is not null)
+                  @if (LIFT.Services.GymVisualPictures.NoteFor(demo.RepDbId, demoArabic) is { } pictureNote) { <small dir="auto">@pictureNote</small> }
+                  @if (demo.OwnAnimation)
+                  {
+                    <small dir="@(demoArabic ? "rtl" : "ltr")">@(demoArabic ? "رسم توضيحي مولّد بالذكاء الاصطناعي" : "Illustration generated with AI")</small>
+                  }
+                  else if (demo.AnimationUrl is not null)
+                  {
+                    <small dir="ltr">© <a href="https://gymvisual.com/">Gym visual — https://gymvisual.com/</a></small>
+                  }
+                  else if (demo.RepDbId is not null)
                   {
                     <small dir="ltr">Exercise data by <a href="https://repdb.co">RepDB (repdb.co)</a> ·
                       <a href="https://github.com/RepDB/exercise-dataset/blob/main/LICENSE-DATA.md">Free Tier License</a></small>
@@ -104,29 +107,37 @@
                   </ul>
                 </figure>
               }
-              @if (message.PdfId is Guid pdfId) { <a class="ai-secondary-button" asp-action="AiPlanPdf" asp-route-id="@pdfId" download>Download PDF / تحميل الملف</a> }
+              @if (message.PdfId is Guid pdfId) { <a class="ai-secondary-button" asp-action="AiPlanPdf" asp-route-id="@pdfId" download>@T("تحميل الملف", "Download PDF")</a> }
             </div>
           </article>
         }
       </div>
       @if (Model.Workflow.DraftId is Guid draftId && Model.Workflow.Preview is string preview) {
-        <section class="ai-workflow-preview" aria-labelledby="ai-preview-title"><h3 id="ai-preview-title">@(Model.Workflow.Intent == "plan" ? "Confirm data before generation / أكد البيانات قبل التوليد" : "Review before saving / راجع قبل الحفظ")</h3>
-          <p class="ai-preview-text" dir="auto">@preview</p>
+        // A compact bar keeps the conversation visible; the full details open in the dialog.
+        var planDraft = Model.Workflow.Intent == "plan";
+        if (!planDraft) {
+        <button type="button" class="ai-confirm-bar" data-ai-open="ai-confirm-dialog" aria-haspopup="dialog" data-no-translate dir="@(ar ? "rtl" : "ltr")">
+          <span><strong>@(planDraft ? T("خطتك بانتظار تأكيدك", "Your plan is waiting for you") : T("الوجبة بانتظار تأكيدك", "Your meal is waiting for you"))</strong><small>@(planDraft ? T("راجع بياناتك وأكّدها لنبدأ التوليد", "Check your details to start generation") : T("راجع التفاصيل قبل الحفظ", "Check the details before saving"))</small></span>
+          <span class="ai-confirm-bar-action">@T("راجع وأكّد", "Review and confirm")</span>
+        </button>
+        }
+        <dialog class="ai-action-dialog ai-confirm-dialog" id="ai-confirm-dialog" data-no-translate dir="@(ar ? "rtl" : "ltr")" aria-labelledby="ai-preview-title"><div class="dialog-head"><h2 id="ai-preview-title">@(planDraft ? T("أكد البيانات قبل التوليد", "Confirm data before generation") : T("راجع قبل الحفظ", "Review before saving"))</h2><button type="button" class="dialog-close" data-ai-close aria-label="@T("إغلاق", "Close")"></button></div>
+          <p class="ai-preview-text" dir="auto">@(planDraft ? preview[(preview.IndexOf('\n') + 1)..] : preview)</p>
           <form asp-action="AiConfirm" method="post">@Html.AntiForgeryToken()
             <input type="hidden" name="DraftId" value="@draftId" /><input type="hidden" name="ConversationId" value="@Model.ConversationId" />
             @if (Model.Workflow.Intent is "meal_adjust" or "food_log") {
-              <details><summary>Optional: nutrition from the label for the amount you ate</summary><p>Enter all three values in grams, or leave them blank. Calories are calculated using 4/4/9; they are approximate. تسجيل أكلة بدون أرقام يمنع حساب المتبقي بدقة.</p>
-                <div class="ai-macro-inputs"><label>Protein (g)<input type="number" name="Protein" min="0" max="300" step="0.1" /></label><label>Carbs (g)<input type="number" name="Carbs" min="0" max="500" step="0.1" /></label><label>Fat (g)<input type="number" name="Fat" min="0" max="200" step="0.1" /></label></div>
+              <details><summary>@T("اختياري: القيم الغذائية من الملصق للكمية التي أكلتها", "Optional: nutrition from the label for the amount you ate")</summary><p>@T("أدخل القيم الثلاث بالغرام أو اتركها فارغة. السعرات تُحسب تقريبيًا بطريقة 4/4/9. تسجيل أكلة بدون أرقام يمنع حساب المتبقي بدقة.", "Enter all three values in grams, or leave them blank. Calories are calculated using 4/4/9; they are approximate.")</p>
+                <div class="ai-macro-inputs"><label>@T("بروتين (غ)", "Protein (g)")<input type="number" name="Protein" min="0" max="300" step="0.1" /></label><label>@T("كربوهيدرات (غ)", "Carbs (g)")<input type="number" name="Carbs" min="0" max="500" step="0.1" /></label><label>@T("دهون (غ)", "Fat (g)")<input type="number" name="Fat" min="0" max="200" step="0.1" /></label></div>
               </details>
             }
             @if (Model.Workflow.Intent == "plan") {
-              <p><a asp-action="Profile">راجع أو عدّل بيانات ملفك / Review or edit profile</a></p>
-              <label><input type="checkbox" name="ConfirmProfile" value="true" required /> أؤكد صحة البيانات المعروضة وأطلب توليد مسودات للمراجعة. / I confirm these data and request draft generation.</label>
-              <p>هذا تأكيد للبيانات وليس قبولاً لخطة نهائية. / This confirms your data, not a final plan.</p>
-            } else { <p>Food entries save to today's record. Your approved plan stays active.</p> }
-            <div class="ai-composer-actions"><button class="ai-button" type="submit">@(Model.Workflow.Intent == "plan" ? "تأكيد البيانات وطلب الخطة / Confirm data and request plan" : "Confirm / تأكيد")</button><button class="ai-secondary-button" type="submit" name="Cancel" value="true" formnovalidate>Cancel / إلغاء</button></div>
+              <p><a asp-action="Profile">@T("في معلومة غلط؟ عدّل ملفك", "Something wrong? Edit your profile")</a></p>
+              <label><input type="checkbox" name="ConfirmProfile" value="true" required />@T("أؤكد صحة البيانات المعروضة وأطلب توليد مسودات للمراجعة.", "I confirm these data and request draft generation.")</label>
+              <p>@T("هذا تأكيد للبيانات وليس قبولاً لخطة نهائية.", "This confirms your data, not a final plan.")</p>
+            } else { <p>@T("تُحفظ الأكلة في سجل اليوم، وتبقى خطتك المعتمدة فعّالة.", "Food entries save to today's record. Your approved plan stays active.")</p> }
+            <div class="ai-composer-actions"><button class="ai-button" type="submit">@(Model.Workflow.Intent == "plan" ? T("تأكيد البيانات وطلب الخطة", "Confirm data and request plan") : T("تأكيد", "Confirm"))</button><button class="ai-secondary-button" type="submit" name="Cancel" value="true" formnovalidate>@T("إلغاء", "Cancel")</button></div>
           </form>
-        </section>
+        </dialog>
       }
         <form asp-action="AiChat" method="post" enctype="multipart/form-data" class="ai-composer" id="ai-chat-form" data-stream-url="@Url.Action("AiChatStream")">@Html.AntiForgeryToken()
           <input type="hidden" name="ConversationId" value="@Model.ConversationId" />
@@ -138,28 +149,62 @@
       <p class="ai-disclaimer">AI can make mistakes. A specialist reviews personalized plans before they are published. Questions needing current information may send a short search query to Ollama web search. Images are considered for the current message; attach them again for a later question.</p>
     </section>
     <aside class="ai-side">
-      <section class="ai-side-card"><p class="ai-kicker">TODAY · AMMAN TIME</p><h2>Food record / سجل الأكل</h2><p>This record follows you across conversations. An incomplete record cannot give an exact remaining allowance.</p>
+      <section class="ai-side-card"><p class="ai-kicker">TODAY · AMMAN TIME</p><h2>@T("سجل الأكل", "Food record")</h2><p>This record follows you across conversations. An incomplete record cannot give an exact remaining allowance.</p>
         <a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a>
         @if (Model.FoodToday.Count == 0) { <p>No food entries saved today.</p> }
-        @foreach (var entry in Model.FoodToday) { <p dir="auto">@entry.Description<br /><small>@(entry.Calories.HasValue ? $"{entry.Calories} kcal · P {entry.Protein}g · C {entry.Carbs}g · F {entry.Fat}g (recorded values or ingredient estimates)" : "Nutrition not quantified / بدون قيم غذائية")</small></p> }
-        <h3>Workout performance / أداء التمارين</h3>
+        @foreach (var entry in Model.FoodToday) { <p dir="auto">@entry.Description<br /><small>@(entry.Calories.HasValue ? $"{entry.Calories} kcal · P {entry.Protein}g · C {entry.Carbs}g · F {entry.Fat}g (recorded values or ingredient estimates)" : T("بدون قيم غذائية", "Nutrition not quantified"))</small></p> }
+        <h3>@T("أداء التمارين", "Workout performance")</h3>
         @if (Model.WorkoutToday.Count == 0) { <p>No exercise performance saved today.</p> }
         @foreach (var entry in Model.WorkoutToday) { <p dir="auto">@LIFT.Services.ClientWorkoutLog.Describe(entry)</p> }
       </section>
-      <dialog class="ai-action-dialog" id="ai-history-dialog" aria-label="Conversation history"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><h2>Your conversations</h2><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-secondary-button">＋ New conversation</a>
-      <nav aria-label="Previous AI conversations" style="display:grid;gap:10px;margin-top:16px;max-height:340px;overflow:auto">
+      <dialog class="ai-action-dialog" id="ai-history-dialog" aria-labelledby="ai-history-title"><div class="dialog-head"><h2 id="ai-history-title">Your conversations</h2><button type="button" class="dialog-close" data-ai-close aria-label="Close"></button></div><a asp-action="AiAssistant" asp-route-newChat="true" class="ai-button">＋ New conversation</a>
+      <nav class="ai-history-list" aria-label="Previous AI conversations">
       @foreach (var thread in Model.Conversations) {
-        <a class="client-action-link" asp-action="AiAssistant" asp-route-conversationId="@thread.Id" aria-current="@(Model.ConversationId == thread.Id ? "page" : null)" style="display:block;overflow-wrap:anywhere;padding:10px;border:1px solid #93b5aa40;border-radius:10px"><strong>@(thread.Title.Length > 70 ? thread.Title[..70] + "…" : thread.Title)</strong><small style="display:block">@thread.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</small></a>
+        <a asp-action="AiAssistant" asp-route-conversationId="@thread.Id" aria-current="@(Model.ConversationId == thread.Id ? "page" : null)"><strong dir="auto">@(thread.Title.Length > 70 ? thread.Title[..70] + "…" : thread.Title)</strong><small>@thread.CreatedAt.ToLocalTime().ToString("dd MMM yyyy HH:mm")</small></a>
       }
       @if (Model.Conversations.Count == 0) { <p>No previous conversations yet.</p> }
       </nav></dialog>
       <section class="ai-side-card"><p class="ai-kicker">YOUR CONTEXT</p><h2>Make guidance fit you</h2><p>Your saved goal, schedule, food preferences, and movement limits help LIFT respond.</p><a class="client-action-link" asp-action="Profile">Review my profile</a></section>
       @if (Model.PaidPlan) {
-<dialog class="ai-action-dialog" id="ai-analysis-dialog" aria-label="Analyze my context"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><p class="ai-kicker">PERSONALIZED INSIGHTS</p><h2>Analyze my context</h2><p>Generate a concise summary from your saved profile.</p><form asp-action="AiAnalyze" method="post">@Html.AntiForgeryToken()<label for="ai-analysis-dialog-context">Your goals, recent changes and preferences</label><textarea id="ai-analysis-dialog-context" name="Context" maxlength="2000" rows="4" placeholder="Tell us what you would like to focus on…"></textarea><button type="submit" class="ai-secondary-button">Run analysis</button></form>
-          @foreach (var run in Model.Analyses) { <details><summary>@run.Status · @run.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</summary>@if (run.Status == "completed") { <p class="ai-analysis">@run.Summary</p> }</details> }
-        </dialog>
-<dialog class="ai-action-dialog" id="ai-plan-dialog" aria-label="Request a plan"><button type="button" class="ai-dialog-close" data-ai-close aria-label="Close">×</button><p class="ai-kicker">SPECIALIST REVIEW</p><h2>Request a plan draft</h2><p>The conversation will clarify the duration and missing information, then show a preview before confirmation and specialist review.</p><form asp-action="AiGeneratePlan" method="post" class="ai-plan-actions">@Html.AntiForgeryToken()<label for="ai-plan-dialog-context">Your goals, recent changes and preferences</label><textarea id="ai-plan-dialog-context" name="Context" maxlength="1800" rows="4" placeholder="Tell us what you would like to focus on…"></textarea><button type="submit" name="PlanType" value="workout" class="ai-secondary-button">Workout draft</button><button type="submit" name="PlanType" value="nutrition" class="ai-secondary-button">Nutrition draft</button></form>
-          @foreach (var run in Model.Generations) { <p class="ai-run">@run.PlanType · @run.Status · @run.RequestedAt.ToLocalTime().ToString("yyyy-MM-dd")</p> }
+<dialog class="ai-action-dialog" id="ai-plan-dialog" aria-labelledby="ai-plan-title"><div class="dialog-head"><h2 id="ai-plan-title">Request a plan</h2><button type="button" class="dialog-close" data-ai-close aria-label="Close"></button></div><p>We will use your saved goals, fitness level, available days and food preferences. You do not need to write them again.</p>
+<form asp-action="AiGeneratePlan" method="post" class="ai-plan-actions">@Html.AntiForgeryToken()
+<input type="hidden" name="ConversationId" value="@Model.ConversationId" />
+<label for="ai-plan-period">Plan duration</label><select id="ai-plan-period" name="Period"><option value="weekly">One week (recommended)</option><option value="daily">One day</option></select>
+<label for="ai-plan-dialog-context">Anything you would like to add? (optional)</label><textarea id="ai-plan-dialog-context" name="Context" maxlength="1500" rows="3" placeholder="Leave blank to use your profile, or mention a recent change."></textarea>
+<p>Sex and special-diet answers are read from your profile. <a asp-action="Profile">Review or edit profile</a></p>
+<p>Your membership determines which plans and specialist reviews are included. You will review your data before generation; activation requires specialist approval and your acceptance.</p>
+<div class="ai-composer-actions"><button type="submit" name="PlanType" value="workout" class="ai-secondary-button">Use my profile for workouts</button><button type="submit" name="PlanType" value="nutrition" class="ai-secondary-button">Use my profile for nutrition</button></div></form>
+          @if (Model.PlanRequests.Count > 0) {
+          <section class="ai-requests" data-no-translate dir="@(ar ? "rtl" : "ltr")"><h3>@T("طلبات خططك", "Your plan requests")</h3>
+        @foreach (var request in Model.PlanRequests) {
+          <details class="ai-request" id="plan-request-@request.Id" open="@LIFT.Services.PlanGenerationService.IsOpen(request)">
+            <summary><strong>@(request.Status switch { "generating" => T("قيد التوليد", "Generating"), "pending_review" => T("قيد مراجعة المختص", "Pending review"), "ready_for_acceptance" => T("جاهزة لموافقتك", "Ready for acceptance"), "awaiting_information" => T("بانتظار معلومات منك", "Awaiting information"), "changes_required" => T("تحتاج تعديلًا", "Changes required"), "generation_failed" => T("فشل التوليد", "Generation failed"), "active" => T("فعّالة", "Active"), "cancelled" => T("ملغى", "Cancelled"), "rejected" => T("مرفوض", "Rejected"), "superseded" => T("استُبدل", "Replaced"), var other => other.Replace('_', ' ') })</strong> <span>@LIFT.Services.ClientAiReplyLanguage.Value(request.Period, ar) · @string.Join(" + ", new[] { request.RequiresWorkout ? T("تمارين", "Workout") : null, request.RequiresNutrition ? T("تغذية", "Nutrition") : null }.OfType<string>())</span> <time><bdi>@request.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</bdi></time></summary>
+            @if (request.Status == "ready_for_acceptance") { <p><a asp-controller="ClientPlans" asp-action="Preview" asp-route-id="@request.Id" class="ai-button">@T("معاينة الخطة وقبولها", "Review and accept plan")</a></p> }
+            @if (request.Status == "active") {
+              <form asp-controller="ClientPlans" asp-action="RequestChange" method="post">
+                <input type="hidden" name="id" value="@request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(request.Version)" />
+                <select name="scope"><option value="all">@T("كل المجالات", "All included domains")</option>@if(request.RequiresWorkout){<option value="workout">@T("تمارين", "Workout")</option>}@if(request.RequiresNutrition){<option value="nutrition">@T("تغذية", "Nutrition")</option>}</select>
+                <textarea name="reason" required maxlength="1000" aria-label="@T("شو بدك تغيّر بالخطة؟", "What would you like to change?")" placeholder="@T("شو بدك تغيّر بالخطة؟", "What would you like to change?")"></textarea><button type="submit">@T("طلب تعديل", "Request change")</button>
+              </form>
+            }
+            @if (request.Status == "pending_review") { <p>@T("المسودات محفوظة للمختصين؛ لم يتم تفعيل خطة جديدة.", "Drafts await specialist review. No new plan has been activated.")</p> }
+            @if (request.Status == "generation_failed") { <p>@T("فشل التوليد أو التحقق؛ اطلب خطة جديدة لإعادة المحاولة.", "Generation or validation failed; start a new request to retry.")</p>
+              // Runs are created right after their request, so a failed run within that minute belongs to it.
+              var failedRun = Model.Generations.Where(x => x.Status == "failed" && x.RequestedAt >= request.CreatedAt && x.RequestedAt < request.CreatedAt.AddMinutes(1)).OrderBy(x => x.RequestedAt).FirstOrDefault();
+              if (failedRun?.ErrorMessage is { Length: > 0 } reason && reason != LIFT.Services.PlanGenerationService.GenericFailure) { <p>@T("السبب", "Reason"): @reason</p> }
+            }
+            @if (request.Status is "generating" or "pending_review" or "ready_for_acceptance" or "awaiting_information" or "changes_required") {
+              <form asp-action="AiCancelPlanRequest" method="post">
+                <input type="hidden" name="RequestId" value="@request.Id" />
+                <input type="hidden" name="Version" value="@Convert.ToBase64String(request.Version)" />
+                <button type="submit" class="ai-secondary-button">@T("إلغاء الطلب", "Cancel request")</button>
+              </form>
+            }
+            @if (request.Status is "cancelled" or "rejected" or "superseded") { <p>@T("لا يوجد إجراء مطلوب.", "Nothing to do here.")</p> }
+          </details>
+        }
+          </section>
+          }
         </dialog>
       } else { <section class="ai-side-card"><p class="ai-kicker">YOUR FREE PLAN</p><h2>@Model.FreeReplyLimit replies each month</h2><p>Successful AI replies count toward your UTC monthly limit. Failed requests do not.</p><a class="client-action-link" asp-action="Subscription">Explore paid plans</a></section> }
     </aside>

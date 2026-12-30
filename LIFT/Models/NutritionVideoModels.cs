@@ -17,8 +17,10 @@ public sealed class NutritionVideoGuide
 
 public sealed class NutritionVideoUploadForm
 {
-    [Required] public Guid ClientId { get; set; }
+    public bool ShareWithAll { get; set; }
+    public List<Guid> ClientIds { get; set; } = [];
     [Required, StringLength(160)] public string MealName { get; set; } = "";
     [Required, StringLength(1000)] public string Instructions { get; set; } = "";
-    [Required] public IFormFile? Video { get; set; }
+    public IFormFile? Video { get; set; }
+    [StringLength(300)] public string? VideoUrl { get; set; }
 }

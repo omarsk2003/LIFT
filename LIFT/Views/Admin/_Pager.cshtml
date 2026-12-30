@@ -1,0 +1,9 @@
+@model (string Action, int Page, int Pages, Dictionary<string, string> Route)
+@if (Model.Pages > 1)
+{
+    <nav class="page-turner" aria-label="Pages">
+    @if (Model.Page > 1) { <a class="client-action-link" asp-action="@Model.Action" asp-all-route-data="Model.Route" asp-route-page="@(Model.Page - 1)">Previous</a> }
+    <span>Page @Model.Page of @Model.Pages</span>
+    @if (Model.Page < Model.Pages) { <a class="client-action-link" asp-action="@Model.Action" asp-all-route-data="Model.Route" asp-route-page="@(Model.Page + 1)">Next</a> }
+    </nav>
+}

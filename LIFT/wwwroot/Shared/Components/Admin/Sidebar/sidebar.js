@@ -11,7 +11,6 @@
     finance: '<path d="M3 3v18h18M7 16v-4M12 16V8M17 16V5"/>',
     subscriptions: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/>',
     messages: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/>',
-    appearance: '<path d="M12 3a9 9 0 1 0 0 18h1a2 2 0 0 0 2-2c0-.6-.3-1.1-.7-1.5-.5-.4-.3-1.5.7-1.5h2a4 4 0 0 0 4-4 9 9 0 0 0-9-9Z"/><circle cx="7.5" cy="11" r=".7"/><circle cx="10" cy="7" r=".7"/><circle cx="15" cy="7" r=".7"/>',
     profile: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/>',
     nutrition: '<path d="M12 8c-2-2.4-7-1.6-7 4 0 4.500 3 9 5.200 9 .8 0 1.100-.5 1.800-.5s1 .5 1.800.5C16 21 19 16.500 19 12c0-5.600-5-6.400-7-4ZM12 8c0-2.500 1-4.200 3-5"/>',
     notifications: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/>',
@@ -22,11 +21,14 @@
     invoice: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 8h6M9 12h6"/>',
     chevron: '<path d="m9 18 6-6-6-6"/>'
   };
+  icons.feedback = '<path d="M21 11.5a8.4 8.4 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.4 8.4 0 0 1-3.8-.9L3 21l1.9-5.7a8.4 8.4 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.4 8.4 0 0 1 3.8-.9h.5a8.5 8.5 0 0 1 8 8v.5Z"/><path d="M8 10h8M8 14h5"/>';
   const icon = key => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${icons[key]}</svg>`;
+  // Hidden from the menu on request; the page still works at its address. To show it again, add this under "People & access":
+  // ["/Admin/AdminAccounts", "Admins", "admins"]
   const adminItems = [
-    { group: "Workspace", links: [["/Admin", "Overview", "overview"], ["/Admin/AiAssistant", "AI assistant", "ai"]] },
-    { group: "People & access", links: [["/Admin/Clients", "Clients", "clients"], ["/Admin/Specialists", "Coaches & nutritionists", "specialists"], ["/Admin/AdminAccounts", "Admins", "admins"], ["/Admin/AdminChanges", "Change requests", "changes"]] },
-    { group: "Platform", links: [["/Admin/Subscriptions", "Subscriptions", "subscriptions"], ["/Admin/Finance", "Financial reports", "finance"], ["/Admin/Support", "Messages", "messages"], ["/Admin/SiteAppearance", "Site appearance", "appearance"]] },
+    { group: "Workspace", links: [["/Admin", "Overview", "overview"], ["/Admin/AiAssistant", "AI assistant", "ai"], ["/Admin/Notifications", "Notifications", "notifications"]] },
+    { group: "People & access", links: [["/Admin/Clients", "Clients", "clients"], ["/Admin/Specialists", "Coaches & nutritionists", "specialists"], ["/Admin/AdminChanges", "Change requests", "changes"]] },
+    { group: "Platform", links: [["/Admin/Subscriptions", "Subscriptions", "subscriptions"], ["/Admin/Finance", "Financial reports", "finance"], ["/Admin/Support", "Messages", "messages"], ["/Admin/Feedback", "Client feedback", "feedback"]] },
     { group: "Account", links: [["/Admin/Profile", "My profile", "profile"]] }
   ];
   const coachItems = [
@@ -42,7 +44,7 @@
   const clientItems = [
     { group: "Workspace", links: [["/Client", "Overview", "overview"]] },
     { group: "My plan", links: [["/Client/Workout", "Workout", "workout"], ["/Client/Nutrition", "Nutrition", "nutrition"], ["/Client/FoodHistory", "Food & workout calendar", "calendar"], ["/Client/Progress", "Progress", "progress"], ["/Client/AiAssistant", "AI assistant", "ai"]] },
-    { group: "Communication", links: [["/Client/Messages", "Messages", "messages"], ["/Client/Meetings", "Meetings", "video"], ["/Client/Notifications", "Notifications", "notifications"]] },
+    { group: "Communication", links: [["/Client/Messages", "Messages", "messages"], ["/Client/Meetings", "Meetings", "video"], ["/Client/Notifications", "Notifications", "notifications"], ["/Client/Feedback", "My feedback", "feedback"]] },
     { group: "Membership", links: [["/Client/Subscription", "Subscription", "subscriptions"], ["/Client/Billing", "Billing & invoices", "invoice"]] }
   ];
 
@@ -54,8 +56,7 @@
       const clientCurrent = path.includes("/profile") ? "profile" : (path.includes("/billing") || path.includes("/invoice")) ? "invoice" : path.includes("/subscription") || path.includes("/specialists") ? "subscriptions"
         : path.includes("/workout") ? "workout" : path.includes("/nutrition") ? "nutrition" : path.includes("/foodhistory") ? "calendar"
         : path.includes("/progress") ? "progress" : path.includes("/aiassistant") ? "ai"
-        : path.includes("/messages") ? "messages"
-        : path.includes("/messages") ? "messages" : path.includes("/meetings") ? "video"
+        : path.includes("/feedback") ? "feedback" : path.includes("/messages") ? "messages" : path.includes("/meetings") ? "video"
         : path.includes("/notifications") ? "notifications" : "overview";
       const current = role === "client" ? clientCurrent : path.includes("/profile") ? "profile"
         : path.includes("/aiassistant") ? "ai"
@@ -63,15 +64,15 @@
         : path.includes("/guidance") ? (role === "nutritionist" ? "nutrition" : "workout")
         : path.includes("/finance") ? "finance"
         : path.includes("/earnings") ? "finance"
-        : path.includes("/messages") ? "messages"
+        : path.includes("/feedback") ? "feedback" : path.includes("/messages") ? "messages"
         : path.includes("/meetings") ? "video"
         : path.includes("/clients") ? "clients"
         : path.includes("/specialists") ? "specialists"
         : path.includes("/adminaccounts") ? "admins"
         : path.includes("/adminchanges") ? "changes"
+        : path.includes("/notifications") ? "notifications"
         : path.includes("/subscriptions") ? "subscriptions"
         : path.includes("/support") ? "messages"
-        : path.includes("/siteappearance") ? "appearance"
         : path.includes("/review") ? "specialists"
         : location.hash === "#accounts" ? "clients"
         : location.hash === "#specialists" ? "specialists" : "overview";
@@ -89,18 +90,18 @@
         button?.setAttribute("aria-label", value ? "Collapse sidebar" : "Expand sidebar");
         button?.setAttribute("title", value ? "Collapse sidebar" : "Expand sidebar");
       };
-      // Wide screens keep the labelled menu open and remember the user's choice; smaller screens open it on demand.
+      // Desktop navigation expands on hover; smaller screens use the menu buttons.
       const wideLayout = window.matchMedia("(min-width: 1101px)");
-      const storageKey = "lift-sidebar-collapsed";
-      const collapsed = () => { try { return localStorage.getItem(storageKey) === "1"; } catch { return false; } };
-      const syncLayout = () => setExpanded(wideLayout.matches && !collapsed());
+      const syncLayout = () => setExpanded(false);
       syncLayout();
       wideLayout.addEventListener("change", syncLayout);
-      const toggle = () => {
-        const next = this.dataset.expanded !== "true";
-        if (wideLayout.matches) { try { localStorage.setItem(storageKey, next ? "0" : "1"); } catch { /* The menu still toggles. */ } }
-        setExpanded(next);
-      };
+      this.addEventListener("mouseenter", () => { if (wideLayout.matches) setExpanded(true); });
+      this.addEventListener("mouseleave", () => { if (wideLayout.matches) setExpanded(false); });
+      this.addEventListener("focusin", () => { if (wideLayout.matches) setExpanded(true); });
+      this.addEventListener("focusout", event => {
+        if (wideLayout.matches && !this.contains(event.relatedTarget)) setExpanded(false);
+      });
+      const toggle = () => setExpanded(this.dataset.expanded !== "true");
       button?.addEventListener("click", toggle);
       menuToggle?.addEventListener("click", toggle);
       document.addEventListener("click", event => {

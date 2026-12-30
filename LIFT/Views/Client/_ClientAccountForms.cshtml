@@ -1,0 +1,10 @@
+@model ClientAccountVm
+<section class="profile-panel-section" id="personal-information" data-profile-panel><h2>Personal information</h2><p class="account-hint">Your name appears to your specialists and in messages.</p>
+<form asp-action="SavePersonalInfo" method="post" class="account-form">@Html.AntiForgeryToken()
+<label class="is-wide"><span>Full name</span><input name="FullName" value="@Model.FullName" minlength="2" maxlength="120" autocomplete="name" required /></label>
+<label class="is-wide"><span>Phone</span><input name="Phone" type="tel" dir="ltr" value="@Model.Phone" maxlength="30" pattern="[+]?[0-9٠-٩ \(\)\-]*" autocomplete="tel" placeholder="07XXXXXXXX" /></label>
+<label class="is-wide"><span>Email</span><input type="email" dir="ltr" value="@Model.Email" readonly aria-describedby="help-Email" /></label>
+<p class="account-hint is-wide" id="help-Email">Your email is your sign-in name and cannot be changed here.</p>
+<div class="account-actions is-wide"><button type="submit">Save changes</button></div></form></section>
+<partial name="_AccountPassword" model="(Model.Email, Model.HasPassword)" />
+<script src="~/Shared/JS/client-account.js" asp-append-version="true" defer></script>

@@ -1,0 +1,3 @@
+@model string
+<label>Account status<select name="Status"><option value="active" selected="@(Model == "active")">Active</option><option value="suspended" selected="@(Model == "suspended")">Suspended</option><option value="blocked" selected="@(Model == "blocked")">Blocked</option></select></label>
+<small>Suspended and blocked accounts cannot sign in.</small>

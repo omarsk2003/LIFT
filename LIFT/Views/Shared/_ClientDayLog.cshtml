@@ -1,0 +1,50 @@
+@model ClientFoodHistoryVm
+@* Read-only copy of the client's calendar: exercise for the coach, food for the nutritionist. *@
+@{
+    var clientId = (Guid)ViewData["ClientLogId"]!;
+    var showFood = (string)ViewData["ClientLogKind"]! == "food";
+    var first = new DateOnly(Model.Day.Year, Model.Day.Month, 1);
+    var offset = ((int)first.DayOfWeek + 6) % 7;
+    var meals = Model.MonthEntries.GroupBy(x => x.Food.Day).ToDictionary(x => x.Key, x => x.Count());
+    var exercises = Model.Workouts.Select(x => x.Day).Concat(Model.WorkoutCompletions.Select(x => x.Day)).GroupBy(x => x).ToDictionary(x => x.Key, x => x.Count());
+    var food = Model.DayEntries.Select(x => x.Food).ToArray();
+    string Direction(IEnumerable<string> text) => LIFT.Services.AiResponseLanguage.IsArabic(string.Join(" ", text)) ? "rtl" : "ltr";
+    string Grams(decimal? value) => value.HasValue ? value.Value.ToString("0.#") + " g" : "—";
+    bool Weighed(ClientWorkoutEntry x) => x.WeightKg.HasValue;
+}
+<section class="profile-panel-section client-log" id="client-log" data-profile-panel>
+<h2>@(showFood ? "Food record" : "Workout record")</h2><p class="account-hint">What the client recorded. Choose a day to see its details. Dates follow Amman time.</p>
+<div class="client-log-grid">
+<div>
+<div class="client-log-month"><a class="client-action-link" asp-action="Client" asp-route-id="@clientId" asp-route-day="@first.AddMonths(-1).ToString("yyyy-MM-dd")" asp-fragment="client-log" aria-label="Previous month">‹</a>
+<strong><span>@first.ToString("MMMM")</span> <bdi>@first.Year</bdi></strong>
+@if (first.AddMonths(1) <= Model.Today) { <a class="client-action-link" asp-action="Client" asp-route-id="@clientId" asp-route-day="@first.AddMonths(1).ToString("yyyy-MM-dd")" asp-fragment="client-log" aria-label="Next month">›</a> } else { <span aria-hidden="true"></span> }</div>
+<div class="client-log-calendar">
+@foreach (var name in new[] { "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }) { <span class="client-log-weekday">@name</span> }
+@for (var i = 0; i < offset; i++) { <span></span> }
+@for (var i = 1; i <= DateTime.DaysInMonth(first.Year, first.Month); i++) {
+    var cell = new DateOnly(first.Year, first.Month, i);
+    var m = meals.GetValueOrDefault(cell); var e = exercises.GetValueOrDefault(cell);
+    if (cell > Model.Today) { <span class="client-log-day is-future">@i</span> }
+    else { <a class="client-log-day" asp-action="Client" asp-route-id="@clientId" asp-route-day="@cell.ToString("yyyy-MM-dd")" asp-fragment="client-log" aria-current="@(cell == Model.Day ? "date" : null)" aria-label="@cell.ToString("dd MMMM yyyy"), @(showFood ? $"{m} food entries" : $"{e} exercise entries")"><span>@i</span>@if (m > 0) { <small>@m @(m == 1 ? "meal" : "meals")</small> }@if (e > 0) { <small>@e @(e == 1 ? "exercise" : "exercises")</small> }</a> }
+}
+</div></div>
+<div>
+<h3><span>@Model.Day.ToString("dddd")</span> <bdi>@Model.Day.Day</bdi> <span>@Model.Day.ToString("MMMM")</span></h3>
+@if (showFood) {
+if (food.Length == 0) { <p>No food recorded for this date.</p> } else {
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Food record"><table class="plan-review-table client-log-table" dir="@Direction(food.Select(x => x.Description))">
+<thead><tr><th scope="col">Meal</th><th scope="col">Calories</th><th scope="col">Protein</th><th scope="col">Carbs</th><th scope="col">Fat</th></tr></thead>
+<tbody>@foreach (var row in food) { <tr><td class="plan-review-text"><bdi>@row.Description</bdi></td><td class="plan-review-number"><bdi>@(row.Calories.HasValue ? row.Calories + " kcal" : "—")</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Protein)</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Carbs)</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Fat)</bdi></td></tr> }</tbody>
+<tfoot><tr><th scope="row">Day total</th><td class="plan-review-number"><bdi>@food.Sum(x => x.Calories ?? 0) kcal</bdi></td><td class="plan-review-number"><bdi>@Grams(food.Sum(x => x.Protein ?? 0))</bdi></td><td class="plan-review-number"><bdi>@Grams(food.Sum(x => x.Carbs ?? 0))</bdi></td><td class="plan-review-number"><bdi>@Grams(food.Sum(x => x.Fat ?? 0))</bdi></td></tr></tfoot>
+</table></div>
+if (food.Any(x => x.Calories is null)) { <p>Some entries have no calorie value, so the total is incomplete.</p> } }
+} else {
+if (Model.DayWorkouts.Count == 0 && Model.DayWorkoutCompletions.Count == 0) { <p>No exercise performance recorded for this date.</p> }
+if (Model.DayWorkouts.Count > 0) {
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Workout performance"><table class="plan-review-table client-log-table">
+<thead><tr><th scope="col">Exercise</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Weight</th></tr></thead>
+<tbody>@foreach (var row in Model.DayWorkouts) { <tr><td class="plan-review-name"><bdi data-no-translate>@LIFT.Services.PlanDisplay.Exercise(row.ExerciseName)</bdi></td><td class="plan-review-number">@row.Sets</td><td class="plan-review-number">@(LIFT.Services.ClientWorkoutLog.IsTimed(row.ExerciseName) ? "—" : row.Reps.ToString())</td><td class="plan-review-number">@if (Weighed(row)) { <bdi>@row.WeightKg!.Value.ToString("0.##") kg</bdi> } else if (row.WeightNote != "bodyweight") { <text>Weight not entered</text> } else { <text>Bodyweight</text> }@if (row.WeightNote == "each") { <text> </text><span>each</span> }</td></tr> }</tbody></table></div> }
+foreach (var row in Model.DayWorkoutCompletions) { <p dir="auto">✓ @LIFT.Services.PlanDisplay.Exercise(row.Label)</p> }
+}
+</div></div></section>

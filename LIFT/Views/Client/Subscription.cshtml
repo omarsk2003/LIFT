@@ -1,31 +1,33 @@
 @model ClientSubscriptionVm
+@inject LIFT.Services.PlanDescriptions Descriptions
+@{ var written = await Descriptions.WrittenAsync(); }
 @{ ViewData["Title"] = "Subscription"; }
-<header class="coach-hero"><p class="eyebrow">MEMBERSHIP</p><h1>Your membership</h1><p>Manage your plan and the specialists supporting your goals.</p><span class="subscription-plan-pill">Current plan: @Model.CurrentPlan</span></header>
-<p><a asp-action="Billing" class="client-action-link">View payment history &amp; invoices</a></p>
+<header class="coach-hero"><p class="eyebrow">MEMBERSHIP</p><h1>Your membership</h1><p>Manage your plan and the specialists supporting your goals.</p><div class="hero-actions"><a asp-action="Billing" class="client-action-link">View payment history &amp; invoices</a></div></header>
 <section class="subscription-section" aria-labelledby="plans-title"><div class="subscription-section-heading"><div><p class="eyebrow">EXPLORE PLANS</p><h2 id="plans-title">Choose the support that fits you</h2></div></div>
 <div class="membership-cards">
-@foreach (var plan in Model.Plans) {
+@foreach (var plan in Model.Plans.OrderBy(x => x.MonthlyPrice)) {
  var current = string.Equals(plan.Name, Model.CurrentPlan, StringComparison.OrdinalIgnoreCase);
- <article class="panel membership-card @(current ? "membership-current" : "")"><p class="eyebrow">@(current ? "CURRENT PLAN" : "MEMBERSHIP")</p><h3>@plan.Name</h3><p class="membership-price">@plan.MonthlyPrice.ToString("0.00") <small>USD / month</small></p><p class="membership-description">@(plan.Code == "premium" ? "AI guidance, personal coach and nutritionist." : plan.Code == "ai_coach" ? "AI guidance and a personal coach." : plan.Code == "ai_nutritionist" ? "AI guidance and a personal nutritionist." : "10 AI replies each month.")</p>
- @if (current) { <span class="membership-active">✓ Your current plan</span> }
+ <article class="panel membership-card @(current ? "membership-current" : "")"><h3>@plan.Name</h3>@if (current) { <span class="ui-status" data-status="active">Current plan</span> }<p class="membership-price">@plan.MonthlyPrice.ToString("0.00") <small>USD / month</small></p><p class="membership-description">@(written.GetValueOrDefault(plan.Code) ?? LIFT.Services.PlanDescriptions.BuiltIn(plan.Code))</p>
  @if (plan.MonthlyPrice > 0) { <a asp-action="Specialists" asp-route-planId="@plan.Id" class="membership-link">Explore specialists </a> }
  </article>
 }
 </div></section>
 <section class="subscription-section" aria-labelledby="specialists-title"><div class="subscription-section-heading"><div><p class="eyebrow">YOUR TEAM</p><h2 id="specialists-title">Assigned specialists</h2></div><p>View your team and request a change when you need one.</p></div>
 @if (Model.Assigned.Count == 0) { <div class="subscription-empty">No specialist is currently assigned. Explore a plan above to find your team.</div> }
-<div class="assigned-grid">@foreach (var item in Model.Assigned) { <article class="assigned-card"><div class="assigned-avatar" aria-hidden="true">@item.Name.Substring(0,1).ToUpperInvariant()</div><div class="assigned-details"><span class="assigned-role">@item.Role</span><h3>@item.Name</h3><p>@item.Specialty</p><details class="change-details"><summary>Request a change </summary><form asp-action="RequestSpecialistChange" method="post">@Html.AntiForgeryToken()<input type="hidden" name="AssignmentId" value="@item.AssignmentId"/><label>Why would you like to change?<textarea name="Reason" required minlength="10" maxlength="1000" placeholder="Tell us what you need from a different specialist…"></textarea></label><button type="submit">Send request</button></form></details></div></article> }</div>
+<div class="assigned-grid">@foreach (var item in Model.Assigned) { <article class="assigned-card"><div class="assigned-avatar" aria-hidden="true">@if (item.PhotoUrl is not null) { <img src="@item.PhotoUrl" alt="" loading="lazy" /> } else { @item.Name.Substring(0,1).ToUpperInvariant() }</div><div class="assigned-details"><span class="assigned-role">@item.Role</span><h3>@item.Name</h3><p>@item.Specialty</p><details class="change-details" data-popup-title="Request a different specialist"><summary>Request a change </summary><form asp-action="RequestSpecialistChange" method="post">@Html.AntiForgeryToken()<input type="hidden" name="AssignmentId" value="@item.AssignmentId"/><label>Why would you like to change?<textarea name="Reason" required minlength="10" maxlength="1000" placeholder="Tell us what you need from a different specialist…"></textarea></label><button type="submit">Send request</button></form></details></div></article> }</div>
 </section>
-@if(Model.ChangeRequests.Count > 0){<section class="subscription-section" aria-labelledby="requests-title"><div class="subscription-section-heading"><div><p class="eyebrow">HISTORY</p><h2 id="requests-title">Recent change requests</h2></div></div><div class="request-list">@foreach(var request in Model.ChangeRequests){<article><time>@request.RequestedAt.ToLocalTime().ToString("MMM d, yyyy")</time><strong>@request.Status</strong><p>@request.Reason</p></article>}</div></section>}
+@if(Model.ChangeRequests.Count > 0){<section class="subscription-section" aria-labelledby="requests-title"><div class="subscription-section-heading"><div><p class="eyebrow">HISTORY</p><h2 id="requests-title">Recent change requests</h2></div></div><div class="request-list">@foreach(var request in Model.ChangeRequests){<article><time>@request.RequestedAt.ToLocalTime().ToString("MMM d, yyyy")</time><span class="ui-status" data-status="@request.Status">@request.Status</span><p>@request.Reason</p></article>}</div></section>}
 @if (Model.CancellableSubscriptionId is Guid subscriptionId) {
-<section class="panel">
+<section class="panel cancel-panel">
     <h2>Cancel subscription</h2>
     <p>You can cancel at any time. Cancellation ends your paid plan and specialist access immediately and returns you to Free. This does not refund a previous payment.</p>
-    <details><summary>Cancel my subscription</summary>
+    <details data-popup-title="Cancel your subscription?"><summary>Cancel my subscription</summary>
         <form asp-action="CancelSubscription" method="post">@Html.AntiForgeryToken()
             <input type="hidden" name="subscriptionId" value="@subscriptionId" />
-            <p>Confirm that you want to end your current subscription now.</p>
-            <button class="danger-action" type="submit">Confirm cancellation</button>
+            <p>Your paid plan and access to your specialists end now, and you return to the Free plan. Earlier payments are not refunded.</p>
+            <label for="cancellation-reason">Why are you cancelling?</label>
+            <textarea id="cancellation-reason" name="reason" required minlength="3" maxlength="1000" rows="4" placeholder="Tell us why you want to cancel your subscription"></textarea>
+            <div class="dialog-actions"><button type="button" class="secondary-action" data-popup-close>Keep my plan</button><button class="danger-action" type="submit">Cancel subscription</button></div>
         </form>
     </details>
 </section>

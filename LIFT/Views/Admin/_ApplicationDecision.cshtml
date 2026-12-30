@@ -1,0 +1,3 @@
+@model (Guid Id, bool HasCertificates)
+@if (!Model.HasCertificates) { <p class="field-warning">Approval needs at least one certificate.</p> }
+<form asp-action="ReviewSpecialist" method="post"><input type="hidden" name="SpecialistId" value="@Model.Id" /><div class="guide-dialog-actions"><button name="Decision" value="reject" type="submit" class="secondary-action is-danger" data-confirm="The applicant will be told that the application was not approved." data-confirm-title="Reject this application?" data-confirm-action="Reject">Reject</button><button name="Decision" value="approve" type="submit" disabled="@(!Model.HasCertificates)">Approve and activate</button></div></form>

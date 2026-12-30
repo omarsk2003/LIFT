@@ -13,6 +13,8 @@ public sealed class NutritionistProfileVm
     public short Capacity { get; set; }
     public bool AcceptingNewClients { get; set; }
     public int ActiveClients { get; set; }
+    public string? PhotoUrl { get; set; }
+    public bool HasPassword { get; set; }
 }
 
 public sealed class NutritionistProfileForm

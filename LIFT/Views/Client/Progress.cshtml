@@ -1,73 +1,76 @@
 @model ClientProgressVm
 @{ ViewData["Title"] = "Progress"; }
-<header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p><a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a></header>
-<div class="coach-section-heading"><h2>Your snapshot</h2><span>Recorded history</span></div><section class="coach-metrics" aria-label="Progress totals"><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"activity"' /></span><strong>@Model.Activities.Count</strong><small>Recent activity entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"progress"' /></span><strong>@Model.Measurements.Count</strong><small>Measurement entries</small></div><div class="coach-metric"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"weight"' /></span><strong>@(Model.Measurements.FirstOrDefault()?.WeightKg.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></div></section>
-<div class="progress-add-row">
-    <button type="button" id="add-progress" aria-haspopup="dialog" aria-controls="progress-dialog">＋ Add progress</button>
-    <span>Daily check-in or weekly review · Water today: <strong>@Model.WaterMlToday ml</strong></span>
-</div>
+<header class="coach-hero"><p class="eyebrow">YOUR JOURNEY</p><h1>Progress</h1><p>Record your activity and track your measurements.</p><div class="hero-actions"><a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a><button type="button" id="add-progress" aria-haspopup="dialog" aria-controls="progress-dialog">＋ Add weekly progress</button></div></header>
+@{
+    var readings = Model.Measurements.OrderBy(x => x.RecordedAt).ToList();
+    var metrics = new[] { (Title: "Weight", Unit: "kg", Change: "kg", Value: (Func<ClientMeasurement, decimal?>)(x => x.WeightKg)), (Title: "Body fat", Unit: "%", Change: "pp", Value: x => x.BodyFatPercent), (Title: "Muscle", Unit: "%", Change: "pp", Value: x => x.MusclePercent) };
+    string? Change(int i, Func<ClientMeasurement, decimal?> value)
+    {
+        var before = readings.Take(i).LastOrDefault(x => value(x).HasValue);
+        return value(readings[i]) is { } now && before is not null ? (now - value(before)!.Value).ToString("+0.0#;-0.0#;0.0") : null;
+    }
+}
+<section class="trend-grid-cards" aria-label="Progress totals">
+@foreach (var metric in metrics)
+{
+    var points = readings.Where(x => metric.Value(x).HasValue).Select(x => (x.RecordedAt, metric.Value(x)!.Value)).ToList();
+    <article class="ui-card"><h2>@metric.Title</h2>
+    @if (points.Count == 0) { <p>@(metric.Title == "Weight" ? "No weight readings recorded yet." : metric.Title == "Muscle" ? "No muscle readings recorded yet." : "No body fat readings recorded yet.")</p> }
+    else
+    {
+        <p class="ui-figure"><strong>@points[^1].Value.ToString("0.0")</strong> <span>@metric.Unit</span>@if (points.Count > 1) { <span class="ui-pill"><bdi>@((points[^1].Value - points[0].Value).ToString("+0.0;-0.0;0.0")) @metric.Change</bdi> <span>since the first reading</span></span> }</p>
+        @if (points.Count > 1) { @await Html.PartialAsync("_TrendChart", new TrendChartVm(metric.Title, metric.Unit, points)) }
+    }
+    </article>
+}
+</section>
 <dialog id="progress-dialog" class="progress-dialog" aria-labelledby="progress-dialog-title" data-reopen="@(Model.OpenProgressDialog ? "true" : "false")">
-    <div class="progress-dialog-heading"><h2 id="progress-dialog-title">Add progress</h2><button type="button" class="secondary-action" id="close-progress" aria-label="Close progress form">✕</button></div>
+    <div class="progress-dialog-heading"><h2 id="progress-dialog-title">Add weekly progress</h2><button type="button" class="secondary-action" id="close-progress" aria-label="Close progress form">✕</button></div>
     <form asp-action="SaveProgress" method="post" id="progress-form">
         @Html.AntiForgeryToken()
         <div asp-validation-summary="All" role="alert"></div>
-        <label asp-for="Form.Frequency">Progress type</label>
-        <select asp-for="Form.Frequency"><option value="daily">Daily progress</option><option value="weekly">Weekly progress</option></select>
-        <label asp-for="Form.ProgressDate" id="progress-date-label">Date</label>
+        <label asp-for="Form.ProgressDate" id="progress-date-label">Week ending</label>
         <input asp-for="Form.ProgressDate" type="date" max="@LIFT.Services.ClientLocalDate.Today.ToString("yyyy-MM-dd")" required />
-        <p id="progress-period-help">Record your progress for the selected day.</p>
+        <p id="progress-period-help">Review the seven days ending on the selected date.</p>
         <div class="client-progress-forms">
             <label>Weight (kg)<input asp-for="Form.WeightKg" type="number" min="20" max="500" step="0.01" /></label>
             <label>Body fat (%)<input asp-for="Form.BodyFatPercent" type="number" min="0" max="100" step="0.01" /></label>
             <label>Muscle (%)<input asp-for="Form.MusclePercent" type="number" min="0" max="100" step="0.01" /></label>
         </div>
         <p>Measurements are optional. Include weight when adding body fat or muscle percentages.</p>
-        <div id="daily-water-fields">
-            <label>Daily water total (ml)<input asp-for="Form.WaterMl" type="number" min="0" max="20000" step="1" /></label>
-            <p>Enter the total for the selected day. This replaces that day's water total. Leave blank to keep it unchanged.</p>
-        </div>
         <label>Progress notes<textarea asp-for="Form.Notes" maxlength="140" rows="3" placeholder="How did your training, meals, or energy feel?"></textarea></label>
         <div class="progress-dialog-actions"><button type="button" class="secondary-action" id="cancel-progress">Cancel</button><button type="submit">Save progress</button></div>
     </form>
 </dialog>
 <div class="coach-section-heading"><h2>Measurement history</h2><span>Change from previous reading</span></div>
-<div class="progress-tables">
-@foreach (var metric in new[] { (Title: "Body fat", Unit: "%", Key: "fat"), (Title: "Muscle", Unit: "%", Key: "muscle"), (Title: "Weight", Unit: "kg", Key: "weight") })
+@if (readings.Count == 0) { <p class="coach-empty">No measurements yet. Add your first weekly progress.</p> }
+else
 {
-    var readings = Model.Measurements.OrderBy(x => x.RecordedAt)
-        .Select(x => new { x.RecordedAt, Value = metric.Key == "fat" ? x.BodyFatPercent : metric.Key == "muscle" ? x.MusclePercent : (decimal?)x.WeightKg })
-        .Where(x => x.Value.HasValue).ToList();
-    <section class="panel progress-table-panel" aria-label="@metric.Title history">
-        <h2>@metric.Title <small>(@metric.Unit)</small></h2>
-        @if (readings.Count == 0) { <p>No @metric.Title.ToLowerInvariant() readings recorded yet.</p> }
-        else
+    <div class="ui-card ui-table-card"><div class="progress-table-scroll"><table class="ui-table">
+        <thead><tr><th scope="col">Date</th>@foreach (var metric in metrics) { <th scope="col"><span>@metric.Title</span> <bdi>(@metric.Unit)</bdi></th> }</tr></thead>
+        @for (var i = readings.Count - 1; i >= 0; i--)
         {
-            <svg class="progress-line-chart" viewBox="0 0 400 170" role="img" aria-label="@metric.Title progress over time">
-@{
-    var min = readings.Min(x => x.Value!.Value); var max = readings.Max(x => x.Value!.Value); var range = max == min ? 1m : max - min;
-    var points = string.Join(" ", readings.Select((r, i) => $"{(20m + i * 360m / Math.Max(1, readings.Count - 1)).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(140m - (r.Value!.Value - min) / range * 110m).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
-}
-<path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".2"/><polyline points="@points" fill="none" stroke="var(--admin-accent)" stroke-width="3"/>
-<text x="20" y="162" font-size="11" fill="currentColor">@readings.First().RecordedAt.ToString("dd MMM")</text><text x="320" y="162" font-size="11" fill="currentColor">@readings.Last().RecordedAt.ToString("dd MMM")</text>
-</svg>
-<div class="progress-table-scroll"><table class="progress-history-table">
-                <caption class="progress-table-caption">@metric.Title measurements, newest first. Percentage changes are in percentage points.</caption>
-                <thead><tr><th scope="col">Date</th><th scope="col">@metric.Title (@metric.Unit)</th><th scope="col">Change</th></tr></thead>
-                <tbody>
-                @for (var i = readings.Count - 1; i >= 0; i--)
-                {
-                    var reading = readings[i];
-                    var change = i > 0 ? reading.Value - readings[i - 1].Value : null;
-                    <tr><td><time datetime="@reading.RecordedAt.ToString("o")">@reading.RecordedAt.ToLocalTime().ToString("dd MMM yyyy")</time></td><td>@reading.Value!.Value.ToString("0.0#")</td><td>@(change.HasValue ? change.Value.ToString("+0.0#;-0.0#;0.0") + (metric.Key == "weight" ? " kg" : " pp") : "—")</td></tr>
-                }
-                </tbody>
-            </table></div>
+            <tr class="@(readings.Count - i > 8 ? "is-extra" : "")"><th scope="row"><time datetime="@readings[i].RecordedAt.ToString("o")">@readings[i].RecordedAt.ToLocalTime().ToString("dd MMM yyyy")</time></th>
+            @foreach (var metric in metrics) { <td><strong>@(metric.Value(readings[i])?.ToString("0.0#") ?? "—")</strong>@if (Change(i, metric.Value) is { } change) { <small><bdi>@change</bdi></small> }</td> }</tr>
         }
-    </section>
+    </table></div>
+    @if (readings.Count > 8) { <button type="button" class="secondary-action" data-show-extra><span>Show all</span> <bdi>(@readings.Count)</bdi></button> }
+    </div>
 }
-</div>
-<h2>Recent activity</h2>@if (Model.Activities.Count == 0) { <p class="coach-empty">No activity recorded yet.</p> }
-@foreach (var item in Model.Activities) { <article>@item.ActivityDate · @item.ActivityType · @item.Label</article> }
+<div class="coach-section-heading"><h2>Recent activity</h2></div>
+@if (Model.Activities.Count == 0) { <p class="coach-empty">No activity recorded yet.</p> }
+else
+{
+    <div class="ui-card activity-list"><ul>
+    @for (var i = 0; i < Model.Activities.Count; i++)
+    {
+        var item = Model.Activities[i];
+        <li class="@(i >= 8 ? "is-extra" : "")"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='item.ActivityType == "workout" ? "workout" : item.ActivityType == "meal" ? "nutrition" : "activity"' /></span><bdi class="activity-name">@(item.Label is { } label ? LIFT.Services.PlanDisplay.Exercise(System.Text.RegularExpressions.Regex.Replace(label, @"^Day \d · ", "")) : "Recorded activity")</bdi><span class="ui-pill">@(item.ActivityType == "workout" ? "Workout" : item.ActivityType == "meal" ? "Meal" : "Other")</span><time datetime="@item.ActivityDate.ToString("yyyy-MM-dd")"><bdi>@item.ActivityDate.ToString("yyyy-MM-dd")</bdi></time></li>
+    }
+    </ul>
+    @if (Model.Activities.Count > 8) { <button type="button" class="secondary-action" data-show-extra><span>Show all</span> <bdi>(@Model.Activities.Count)</bdi></button> }
+    </div>
+}
 
 @section Scripts {
     <link rel="stylesheet" href="~/Shared/CSS/client-progress.css" asp-append-version="true" />

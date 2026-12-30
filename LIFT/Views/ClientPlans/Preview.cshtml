@@ -1,15 +1,42 @@
 @model ClientPlanPreview
-@{ Layout = "_ClientLayout"; ViewData["Title"] = "Review your approved plan"; }
-<h1>راجع خطتك المعتمدة / Review your approved plan</h1>
-<p>بانتظار قبولك؛ خطتك الحالية الصالحة تبقى فعّالة حتى القبول. / Your current valid plan remains active until acceptance.</p>
-@foreach (var plan in Model.Plans) {
-<section><h2>@plan.Title · v@(plan.VersionNumber) · @plan.PlanType</h2><p>Source: @plan.Source</p><p>@plan.Notes</p>
-@if (plan.Calories.HasValue) { <p>@plan.Calories kcal · P @plan.ProteinGrams g · C @plan.CarbsGrams g · F @plan.FatGrams g</p> }
-@foreach (var review in Model.Reviews.Where(x => x.PlanVersionId == plan.Id)) { <p>اعتماد المختص / Specialist approval: @Model.ReviewerNames.GetValueOrDefault(review.SpecialistId) · @review.DecidedAt.ToString("u")</p> }
-@foreach (var item in Model.Exercises.Where(x => x.PlanVersionId == plan.Id)) { <p>Day @item.DayOfWeek: @item.ExerciseName · @item.Sets · @item.Reps · @item.DurationMinutes min · @item.Instructions</p> }
-@foreach (var meal in Model.Meals.Where(x => x.PlanVersionId == plan.Id)) { <p><strong>@meal.MealName</strong> @meal.Description</p> }
-</section> }
-<form asp-action="Accept" method="post"><input type="hidden" name="id" value="@Model.Request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Request.Version)" /><button type="submit">قبول وتفعيل / Accept and activate</button></form>
+@{ Layout = "_SpecialistLayout"; ViewData["Title"] = "Review your approved plan"; }
+<link rel="stylesheet" href="~/Shared/CSS/plan-preview.css" asp-append-version="true" />
+<div class="plan-preview">
+<header class="coach-hero"><h1>Review your approved plan</h1><p>Both specialists have reviewed your plans. Accept them together to activate them.</p>
+<nav class="hero-actions" aria-label="Plan sections">
+@foreach (var plan in Model.Plans.OrderByDescending(x => x.PlanType)) {
+<a class="client-action-link" href="#preview-@plan.PlanType">@(plan.PlanType == "workout" ? "Workout plan" : "Nutrition plan")</a>
+}
+</nav></header>
+@foreach (var plan in Model.Plans.OrderByDescending(x => x.PlanType)) {
+<section class="plan-preview-section" id="preview-@plan.PlanType" aria-labelledby="heading-@plan.PlanType">
+<header class="plan-preview-heading"><span class="plan-preview-badge">@(plan.PlanType == "workout" ? "Workout" : "Nutrition") · v@(plan.VersionNumber)</span><h2 id="heading-@plan.PlanType"><bdi>@plan.Title</bdi></h2>
+@foreach (var review in Model.Reviews.Where(x => x.PlanVersionId == plan.Id)) { <p class="plan-preview-review">Specialist approval: <bdi>@Model.ReviewerNames.GetValueOrDefault(review.SpecialistId)</bdi> · @review.DecidedAt.ToString("yyyy-MM-dd")</p> }
+</header>
+<details class="plan-preview-notes"><summary>Plan notes</summary><p dir="auto">@plan.Notes</p></details>
+@if (plan.Calories.HasValue) {
+<dl class="plan-preview-targets"><div><dt>Daily calories</dt><dd>@plan.Calories <small>kcal</small></dd></div><div><dt>Protein</dt><dd>@plan.ProteinGrams?.ToString("0.#") <small>g</small></dd></div><div><dt>Carbs</dt><dd>@plan.CarbsGrams?.ToString("0.#") <small>g</small></dd></div><div><dt>Fat</dt><dd>@plan.FatGrams?.ToString("0.#") <small>g</small></dd></div></dl>
+}
+@foreach (var day in Model.Exercises.Where(x => x.PlanVersionId == plan.Id).GroupBy(x => x.DayOfWeek).OrderBy(x => x.Key)) {
+<details class="plan-preview-day" open><summary><span>@LIFT.Services.PlanDisplay.Day(day.Key, Model.Request.Period == "daily")</span> <span>@day.Sum(x => x.DurationMinutes ?? 0) min</span></summary><div class="plan-preview-grid">
+@foreach (var item in day) {
+<article class="plan-preview-card"><h3 data-no-translate>@LIFT.Services.PlanDisplay.Exercise(item.ExerciseName)</h3><dl class="plan-preview-metrics">
+@if (item.Sets.HasValue) { <div><dt>Sets</dt><dd>@item.Sets</dd></div> }
+@if (!string.IsNullOrWhiteSpace(item.Reps)) { <div><dt>Reps</dt><dd dir="auto">@item.Reps</dd></div> }
+@if (item.DurationMinutes.HasValue) { <div><dt>Minutes</dt><dd>@item.DurationMinutes</dd></div> }
+</dl><p dir="auto">@item.Instructions</p></article>
+}
+</div></details>
+}
+<div class="plan-preview-grid">
+@foreach (var meal in Model.Meals.Where(x => x.PlanVersionId == plan.Id)) { var parts = PlanReviewMeal.From(new NutritionMealVm(meal.MealName, meal.Description ?? "")); <article class="plan-preview-card">@if (parts.Day is not null) { <p>@LIFT.Services.PlanDisplay.Day(parts.Day, Model.Request.Period == "daily")</p> }<h3 dir="auto">@parts.Name</h3><p dir="auto">@parts.Details</p>@if (parts.Macros is not null) { <p data-no-translate>@parts.Macros</p> }</article> }
+</div>
+</section>
+}
+<section class="plan-preview-decision"><div><h2>Ready to start?</h2><p>Your current valid plan remains active until acceptance.</p></div>
+<form asp-action="Accept" method="post"><input type="hidden" name="id" value="@Model.Request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Request.Version)" /><button type="submit">Accept and activate</button></form>
+<details class="plan-preview-changes"><summary>Request change</summary>
 <form asp-action="RequestChange" method="post"><input type="hidden" name="id" value="@Model.Request.Id" /><input type="hidden" name="version" value="@Convert.ToBase64String(Model.Request.Version)" />
-<label>المجال / Domain<select name="scope"><option value="all">All included domains</option>@if(Model.Request.RequiresWorkout){<option value="workout">Workout</option>}@if(Model.Request.RequiresNutrition){<option value="nutrition">Nutrition</option>}</select></label>
-<label>السبب / Reason<textarea name="reason" required maxlength="1000"></textarea></label><button type="submit">طلب تعديل / Request change</button></form>
+<label>Domain<select name="scope"><option value="all">All included domains</option>@if(Model.Request.RequiresWorkout){<option value="workout">Workout</option>}@if(Model.Request.RequiresNutrition){<option value="nutrition">Nutrition</option>}</select></label>
+<label>Reason<textarea name="reason" required maxlength="1000"></textarea></label><button type="submit">Request change</button></form></details>
+</section></div>

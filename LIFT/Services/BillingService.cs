@@ -82,11 +82,11 @@ public sealed class BillingService(LiftDbContext db, BillingSchema schema)
             Recipient = recipient, Subject = subject, Body = body, CreatedAt = now, NextAttemptAt = now });
     }
 
-    public async Task<ClientBillingVm> GetHistoryAsync(Guid clientId, int page, CancellationToken ct, int subscriptionPage = 1)
+    public async Task<ClientBillingVm> GetHistoryAsync(Guid clientId, int page, CancellationToken ct, int subscriptionPage = 1, bool includeAll = false)
     {
         await EnsureAsync(ct);
         page = Math.Clamp(page, 1, 100000);
-        var rows = await (from p in db.Payments.AsNoTracking()
+        var query = (from p in db.Payments.AsNoTracking()
             join s in db.Subscriptions.AsNoTracking() on p.SubscriptionId equals s.Id
             join plan in db.SubscriptionPlans.AsNoTracking() on s.PlanId equals plan.Id
             join i in db.BillingInvoices.AsNoTracking() on p.Id equals i.PaymentId into invoices
@@ -97,8 +97,8 @@ public sealed class BillingService(LiftDbContext db, BillingSchema schema)
                 invoice == null ? plan.Name : invoice.PlanName, invoice == null ? null : invoice.Id,
                 invoice == null ? null : invoice.Number,
                 invoice == null ? null : db.BillingEmails.Where(e => e.InvoiceId == invoice.Id).Select(e => e.SentAt).FirstOrDefault(),
-                invoice == null ? p.ProviderPaymentId : invoice.TransactionReference, p.CompletedAt))
-            .Skip((page - 1) * 25).Take(26).ToListAsync(ct);
+                invoice == null ? p.ProviderPaymentId : invoice.TransactionReference, p.CompletedAt));
+        var rows = await (includeAll ? query : query.Skip((page - 1) * 25).Take(26)).ToListAsync(ct);
         var subscriptions = await (from s in db.Subscriptions.AsNoTracking()
             join plan in db.SubscriptionPlans.AsNoTracking() on s.PlanId equals plan.Id
             where s.ClientId == clientId
@@ -114,7 +114,7 @@ public sealed class BillingService(LiftDbContext db, BillingSchema schema)
         var now = DateTimeOffset.UtcNow;
         var days = MembershipHistory.PaidDays(subscriptions, now);
         subscriptionPage = Math.Clamp(subscriptionPage, 1, 100000);
-        return new(rows.Take(25).ToList(), page, rows.Count > 25,
+        return new(includeAll ? rows : rows.Take(25).ToList(), page, !includeAll && rows.Count > 25,
             subscriptions.Skip((subscriptionPage - 1) * 25).Take(25).ToList(), subscriptionPage,
             subscriptions.Count > subscriptionPage * 25, days, decimal.Round(days / 30m, 1),
             await confirmed.CountAsync(ct), totals, now);

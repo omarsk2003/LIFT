@@ -16,6 +16,7 @@ Console.WriteLine("Passed earnings calculation checks.");
 BillingPdfChecks.CheckDurations();
 if (args.Contains("--pdf")) await BillingPdfChecks.RenderAsync();
 if (args.Contains("--monthly-pdf")) await MonthlyPdfChecks.RunAsync();
+if (args.Contains("--client-pdf")) await ClientPaymentPdfChecks.RunAsync();
 if (!args.Contains("--database")) return;
 
 var contentRoot = Path.GetFullPath("LIFT");
@@ -108,6 +109,9 @@ await db.SaveChangesAsync();
 var firstPage = await billing.GetHistoryAsync(client.Id, 1, default);
 var secondPage = await billing.GetHistoryAsync(client.Id, 2, default);
 Check(firstPage.Payments.Count == 25 && firstPage.HasMore && secondPage.Payments.Count == 3 && !secondPage.HasMore, "Full payment history pagination");
+var completeHistory = await billing.GetHistoryAsync(client.Id, 1, default, includeAll: true);
+Check(completeHistory.Payments.Count == 28 && !completeHistory.HasMore, "Client PDF data includes every page and historical transactions");
+Check((await billing.GetHistoryAsync(Guid.NewGuid(), 1, default, includeAll: true)).Payments.Count == 0, "Client export enforces ownership");
 Check(firstPage.SuccessfulPayments == 2 && firstPage.PaidTotals["USD"] == 85.50m, "Failed payments excluded from totals");
 Check(firstPage.PaidDays == 65 && firstPage.Subscriptions.Count == 1, "Saved subscription dates feed membership duration");
 Check((await billing.GetHistoryAsync(Guid.NewGuid(), 1, default)).Subscriptions.Count == 0, "Subscription history ownership");

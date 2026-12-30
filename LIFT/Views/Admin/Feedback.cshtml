@@ -1,0 +1,28 @@
+@model LIFT.Models.HomeFeedbackVm
+@using System.Globalization
+@{
+    ViewData["Title"] = "Client feedback"; var reviews = Model.Reviews; var average = reviews.Count == 0 ? 0 : reviews.Average(x => x.Rating);
+    var rows = reviews.Select(x => (x.Id, Name: x.DisplayName, Note: x.SubmittedAt.ToLocalTime().ToString("yyyy-MM-dd"), Title: (string?)null, x.Body, x.Rating, x.IsPublished, Allowed: x.IsPublished || x.PublicationConsent, Stamp: (string?)x.SubmittedAt.ToString("O")))
+        .Concat(Model.Examples.Select(x => (x.Id, x.Name, Note: x.Support, Title: (string?)x.Title, x.Body, x.Rating, x.IsPublished, Allowed: true, Stamp: (string?)null))).ToArray();
+    Microsoft.AspNetCore.Html.IHtmlContent Stars(int rating) => new Microsoft.AspNetCore.Html.HtmlString($"<span class=\"star-row\" role=\"img\" aria-label=\"{rating} / 5\" data-no-translate>{new string('★', rating)}<i>{new string('★', 5 - rating)}</i></span>");
+}
+<header class="coach-hero"><h1>Client feedback</h1><p>Choose what appears on the home page.</p><div class="hero-actions"><a class="ui-button is-quiet" href="/Public/Landing#feedback">View on home page</a></div></header>
+@if (reviews.Count == 0) { <p class="quiet-line">No client has sent feedback yet. The stories below are examples.</p> }
+else
+{
+    <section class="ui-card rating-summary" aria-label="Client ratings"><div><p class="ui-figure"><strong>@average.ToString("0.0", CultureInfo.InvariantCulture)</strong></p>@Stars((int)Math.Round(average, MidpointRounding.AwayFromZero))<p><bdi>@reviews.Count</bdi> <span>client ratings</span></p></div>
+    <ul>@for (var stars = 5; stars >= 1; stars--) { var count = reviews.Count(x => x.Rating == stars); <li><bdi>@stars ★</bdi><div class="ui-progress"><span style="width:@(count * 100 / reviews.Count)%"></span></div><bdi>@count</bdi></li> }</ul></section>
+}
+<section class="ui-card notice-list review-list">
+@foreach (var row in rows)
+{
+    <article><span class="client-initial" aria-hidden="true">@row.Name[..1].ToUpperInvariant()</span>
+    <div class="notice-text"><h3><bdi data-no-translate>@row.Name</bdi> @Stars(row.Rating)</h3>@if (row.Title is not null) { <p dir="auto" data-no-translate><strong>@row.Title</strong></p> }<p dir="auto" data-no-translate>@row.Body</p>
+    <small>@if (row.Stamp is null) { <span class="ui-pill">Example</span> }<bdi>@row.Note</bdi><span class="ui-status" data-status="@(row.IsPublished ? "active" : "off")">@(row.IsPublished ? "On the home page" : row.Allowed ? "Hidden" : "Private")</span></small></div>
+    <div class="notice-actions">@if (row.Allowed)
+    {
+        <form asp-action="@(row.Stamp is null ? "ShowExampleStory" : "ReviewFeedback")" method="post"><input type="hidden" name="id" value="@row.Id" />@if (row.Stamp is not null) { <input type="hidden" name="submittedAt" value="@row.Stamp" /> }<button type="submit" class="secondary-action" name="publish" value="@(row.IsPublished ? "false" : "true")">@(row.IsPublished ? "Hide" : "Show on home")</button></form>
+    }
+    else { <small>The client did not allow publishing</small> }</div></article>
+}
+</section>

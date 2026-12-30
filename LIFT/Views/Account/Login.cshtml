@@ -2,7 +2,7 @@
 @{ Layout = null; var error = ViewData.ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage; }
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Welcome back | LIFT</title>
 <link rel="stylesheet" href="~/Shared/Auth/login.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/CSS/google-sign-in.css" asp-append-version="true">
-<script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Auth/login.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/Auth/auth-experience.css" asp-append-version="true"></head><body class="lift-auth auth-login">
+<script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Auth/login.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/Auth/auth-experience.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/auth-pro.css" asp-append-version="true"></head><body class="lift-auth auth-login">
 
 
   <div class="bg" aria-hidden="true">
@@ -57,7 +57,7 @@
       <p class="sign-in-status" id="sign-in-status" role="status"></p>
     </form>
 
-    <partial name="_GoogleSignIn" /><div class="form-divider"><span></span><p>Your next step is waiting</p><span></span></div>
+    <partial name="_GoogleSignIn" />
     <p class="join-copy">Starting your journey? <a href="/Account/Register">Create an account </a></p>
   </main>
 

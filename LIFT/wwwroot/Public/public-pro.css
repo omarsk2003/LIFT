@@ -1,0 +1,236 @@
+/* Public pages, loaded last: the same type scale, radii, buttons and cards as the LIFT workspaces.
+   Colours come from theme.css, so light and dark stay in step. */
+
+/* ---------- Header and footer ---------- */
+html body lift-navbar .masthead nav a{font-size:15px;font-weight:600}
+html body lift-navbar .masthead .nav-actions :is(.public-login,.nav-cta,.lift-header-language){font-size:15px}
+html body lift-navbar .masthead .nav-actions .nav-cta{padding:0 18px;font-weight:650}
+html[data-theme] body lift-footer .footer-brand{color:#F0F5EA!important}
+html body lift-footer .footer-brand-block p{font-size:15px}
+html body lift-footer .footer-column{gap:4px}
+html body lift-footer .footer-column h2{margin:0 0 8px;font-size:15px;font-weight:700;letter-spacing:0}
+html body lift-footer .footer-column a{display:inline-flex;align-items:center;min-height:40px;font-size:15px}
+html body lift-footer .footer-bottom{font-size:14px}
+html body lift-footer .footer-bottom a{display:inline-flex;align-items:center;min-height:44px}
+
+/* ---------- Landing: the story ---------- */
+.journey{height:680svh}
+.story-anchor{top:146svh}
+.stage::after{background:linear-gradient(90deg,rgba(10,22,14,.62),rgba(10,22,14,.2) 62%),rgba(10,22,14,.44)}
+html[data-theme=dark] .stage::after{background:linear-gradient(90deg,rgba(5,12,8,.72),rgba(5,12,8,.2) 62%),rgba(5,12,8,.4)}
+.hero-left .eyebrow{font-size:13px;letter-spacing:.02em;text-transform:none}
+.hero-left>p:not(.eyebrow){font-size:16px}
+.hero-link,.journey .beat-finale>a{border-radius:12px;font-size:15px;font-weight:650;letter-spacing:0}
+.hero-link{min-height:48px;padding:0 22px}
+.hero-right>div{font-size:16px}
+.hero-right small{font-size:14px}
+.scroll-hint{font-size:13px;font-weight:600;letter-spacing:0;text-transform:none}
+.scene-count{font-size:13px;letter-spacing:.04em}
+.stream-badge{font-size:13px;font-weight:600;letter-spacing:0}
+.stream-desc{color:#fff;font-size:16px}
+.flow-card{padding:14px 16px;background:#14281bf0}
+.flow-card small{font-size:12px;font-weight:600;letter-spacing:0;color:#c7d5c2}
+.flow-card strong{font-size:15px}
+.flow-tag{font-size:12px;letter-spacing:0}
+.flow-arrow-indicator{display:none}
+.plan-device{width:clamp(280px,24vw,330px);height:min(70vh,580px)}
+.screen-status-pill,.screen-plan-head{font-size:12px;letter-spacing:0}
+.screen-receiving-badge{display:none}
+.incoming-chip{padding:10px 12px;font-size:13px;font-weight:600}
+.ai-core-indicator small{display:none}
+.gen-step-label{color:#c7d5c2;font-size:12px}
+.screen-plan-card{gap:12px}
+.screen-plan-card{inset:4.6rem 1rem 1rem}
+.plan-item-preview{flex:1;align-items:flex-start;flex-direction:column;gap:12px;padding:16px;max-height:150px}
+.item-tag{padding:4px 9px;font-size:12px;letter-spacing:0}
+.plan-item-preview strong{font-size:17px}
+.plan-item-preview small{margin-top:4px;color:#c7d5c2;font-size:13px;line-height:1.5}
+.screen-action-row{padding:12px 14px;font-size:13px}
+.beat-copy-kicker{font-size:14px;font-weight:650;letter-spacing:0}
+.beat-copy p{font-size:17px}
+.beat-copy-steps span{font-size:14px;font-weight:600}
+.mac-window-title{font-size:14px}
+.beat :is(.live-status-badge,.video-quality-tag){font-size:12px;letter-spacing:0}
+.beat-coach .coach-profile-mini strong,.dina-name-row strong{font-size:15px}
+.beat-coach .coach-profile-mini small,.dialog-text p{font-size:14px}
+.verified-badge{font-size:12px;letter-spacing:0}
+.dina-name-row{flex-wrap:wrap;gap:0 10px}
+.beat-nutrition .video-cinema-head{display:none}
+.journey .beat-finale .eyebrow{font-size:14px;letter-spacing:0;text-transform:none}
+.journey .beat-finale .finale-description{font-size:17px}
+.journey .beat-finale>small{font-size:13px}
+
+/* ---------- Landing: plans, stories, next steps ---------- */
+.journey-followup{padding-block:clamp(56px,7vw,96px)}
+.followup-heading,.feedback-section .followup-heading,.plan-section .followup-heading{margin-bottom:28px;align-items:end}
+.followup-heading h2,.feedback-section .followup-heading h2{font-size:clamp(30px,3.6vw,46px);font-weight:700;line-height:1.15;letter-spacing:-.025em}
+.followup-heading p{font-size:16px}
+.plan-section .plan-grid{gap:16px}
+.plan-section .plan-grid article{min-height:0;padding:0 20px 20px;border-radius:16px;box-shadow:none}
+.plan-section .plan-grid article:nth-child(2){background:var(--section-surface)}
+.plan-section .plan-grid article::before{margin:0 -20px;aspect-ratio:16/11}
+.plan-section .plan-grid h3{margin:18px 0 0;font-size:19px;font-weight:700;letter-spacing:0}
+.plan-section .plan-grid .plan-price{display:flex;align-items:baseline;gap:6px;margin:4px 0 12px;color:var(--section-muted);font-size:15px}
+.plan-section .plan-price strong{color:var(--section-text);font-size:32px;font-weight:750;line-height:1.25;letter-spacing:-.02em}
+.plan-section .plan-grid p{font-size:15px}
+.plan-section .plan-grid ul{margin:16px 0 22px;font-size:15px}
+.plan-section .plan-grid li{margin-bottom:8px}
+.plan-section .plan-grid a{justify-content:center;min-height:46px;padding:0 16px;box-sizing:border-box;border:1px solid var(--section-line);border-radius:12px;font-size:15px;font-weight:650}
+.plan-section .plan-grid a:hover{border-color:var(--section-accent);background:color-mix(in srgb,var(--section-accent) 12%,transparent);color:var(--section-text)}
+.plan-section .plan-grid article:nth-child(4) a{border-color:var(--section-accent)}
+.plan-section .plan-grid article:nth-child(4) a:hover{background:var(--section-accent);color:var(--section-bg);opacity:.9}
+.feedback-section .client-review{padding:22px;border-radius:16px;box-shadow:none}
+.feedback-section .review-quote{display:none}
+.feedback-section .review-plan{margin-bottom:14px;padding:0;border:0;font-size:15px}
+.feedback-section .client-review blockquote p{font-size:16px;font-weight:400;line-height:1.7;letter-spacing:0}
+.feedback-section .client-review blockquote strong{font-size:18px;line-height:1.4}
+.feedback-section .review-author strong{font-size:15px}
+.feedback-section .review-author div>span{font-size:14px}
+.feedback-section .feedback-disclaimer{font-size:14px}
+.feedback-submit-link{min-height:46px;padding:0 20px;box-sizing:border-box;border-radius:12px;font-size:15px;font-weight:650}
+.next-grid{gap:16px}
+.next-grid article{min-height:0;padding:24px;border-radius:16px;box-shadow:none}
+.next-grid h2,.lift-public .next-grid h2{margin:0 0 6px;font-size:22px;font-weight:700;letter-spacing:0}
+.next-grid p{margin:0 0 18px;font-size:15px}
+.next-grid a{align-self:flex-start;min-height:44px;padding:0 18px;border:1px solid var(--section-line);border-radius:12px;font-size:15px;font-weight:650}
+.next-grid a:hover{border-color:var(--section-accent)}
+
+/* ---------- How it works, About, Contact ---------- */
+html body.lift-public :is(.about-copy h1,.contact-heading h1),html body.lift-public .how-page .how-hero h1{font-size:clamp(34px,4.6vw,58px);font-weight:700;letter-spacing:-.03em}
+html body.lift-public :is(.post-section h2,.how-page .journey-heading h2){font-size:clamp(28px,3.4vw,44px);font-weight:700;letter-spacing:-.02em}
+html body.lift-public .how-page .how-hero{padding-top:136px;padding-bottom:36px}
+html body.lift-public .how-page .how-hero p{font-size:17px}
+html body.lift-public .how-page .section-heading{margin-bottom:14px;font-size:18px;font-weight:700;letter-spacing:0;text-transform:none}
+html body.lift-public .how-page .section-heading>*{color:var(--text-primary);font-size:18px;letter-spacing:0;text-transform:none}
+html body.lift-public .how-page .plan-grid{gap:14px}
+html body.lift-public .how-page .plan-card{position:relative;min-height:0;padding:20px;border-radius:16px;box-shadow:none;text-align:start}
+html body.lift-public .how-page .plan-card::after{display:none}
+html body.lift-public .how-page .plan-card strong{margin:0 0 6px;padding-inline-end:34px;font-size:18px;font-weight:700;letter-spacing:0}
+html body.lift-public .how-page .plan-check{top:20px;right:auto;inset-inline-end:18px}
+html body.lift-public .how-page .plan-description{font-size:15px;line-height:1.6}
+html body.lift-public .how-page .plan-action{margin-top:14px;font-size:14px;font-weight:650}
+html body.lift-public .how-page .how-journey{padding-top:48px}
+html body.lift-public .how-page .journey-heading p{font-size:16px}
+html body.lift-public .how-page .step-card{border-radius:16px;box-shadow:none}
+html body.lift-public .how-page .step-number{border-radius:99px;font-size:13px;letter-spacing:0;text-transform:none}
+html body.lift-public .how-page .step-body h3{font-size:20px;font-weight:700;letter-spacing:0}
+html body.lift-public .how-page .step-body p{font-size:15px;line-height:1.7}
+html body.lift-public .how-page .cta-panel{border-radius:20px}
+html body.lift-public .how-page .cta-panel a{border-radius:12px;font-size:15px}
+html body.lift-public .about-section{padding-top:136px;padding-bottom:64px}
+html body.lift-public .about-copy .about-lead{font-size:20px}
+html body.lift-public .about-copy p{font-size:16px}
+html body.lift-public .real-life-panel{min-height:0;border-radius:16px;box-shadow:none}
+html body.lift-public .real-life-panel h3{font-size:24px;font-weight:700;letter-spacing:0}
+html body.lift-public .real-life-panel :is(p,strong,a){font-size:16px}
+html body.lift-public .real-life-card{border-radius:16px;box-shadow:none}
+html body.lift-public .real-life-card figcaption{font-size:14px;letter-spacing:0;text-transform:none}
+html body.lift-public .faq-list summary{grid-template-columns:minmax(0,1fr) auto;font-size:17px;font-weight:650}
+html body.lift-public .faq-list details>p{max-width:70ch;padding-inline-start:0;font-size:16px;line-height:1.75}
+html body.lift-public .faq-heading :is(p,a){font-size:16px}
+html body.lift-public .contact-section{padding-top:136px}
+html body.lift-public .contact-heading p{font-size:17px}
+html body.lift-public .landing-contact-form{padding:28px;border-radius:20px;box-shadow:none}
+html body.lift-public .contact-fields label{font-size:15px;font-weight:600}
+html body.lift-public .contact-fields :is(input,textarea){font-size:16px}
+/* One focus frame drawn on the field edge, instead of a border, a glow and a second outline around it. */
+:root body.lift-public .contact-fields :is(input,textarea):focus:focus{border-color:var(--brand);outline:2px solid var(--brand);outline-offset:-2px;box-shadow:none}
+html body.lift-public .contact-form-end p{font-size:14px}
+html body.lift-public .contact-form-end button{border-radius:12px;font-size:15px;font-weight:650}
+html[dir=rtl] body.lift-public :is(h1,h2,h3){letter-spacing:0!important}
+
+@media(min-width:761px){
+  .hero-left{width:clamp(200px,19.5vw,310px)}
+  html[dir=rtl] .plan-stream{text-align:start}
+}
+@media(max-width:760px){
+  /* The context cards sit above the phone and drop into it. */
+  .plan-stream{top:14px;left:20px;right:20px}
+  .stream-title{margin:2px 0 6px;font-size:clamp(30px,9vw,38px);line-height:1}
+  html[dir=rtl] .stream-title{line-height:1.25}
+  .stream-cards-list{width:100%;min-width:0;gap:6px;margin-top:0}
+  .screen-action-row{display:none}
+  .flow-card small{margin:0}
+  .flow-card{padding:6px 14px;transform:translateY(calc(var(--card-flight)*9rem)) scale(calc(1 - var(--card-flight)*.7))}
+  .flow-card strong{font-size:14px}
+  .plan-device{right:auto;left:50%;bottom:18px;width:min(66vw,250px);height:min(47svh,390px);transform:translateX(-50%) scale(var(--device-scale))}
+  .plan-item-preview{gap:8px;padding:12px}
+  .plan-item-preview strong{font-size:15px}
+  .scene-count{display:none}
+  .hero-left .eyebrow{font-size:13px}
+  .hero-left>p:not(.eyebrow){max-width:none;font-size:15px}
+  .hero-link{font-size:15px;min-height:46px}
+  .beat-copy h2{font-size:clamp(28px,8vw,36px)}
+  html[dir=rtl] .beat-copy h2{line-height:1.3}
+  .beat-copy p{font-size:15px}
+  .beat-copy-kicker,.beat-copy-steps span{font-size:13px}
+  .journey .beat-finale .eyebrow,.journey .beat-finale>small{font-size:13px}
+  .journey .beat-finale .finale-description{font-size:15px}
+  .plan-section .plan-grid article::before{aspect-ratio:16/9}
+  html body.lift-public .landing-contact-form{padding:20px}
+  html body.lift-public .how-page .how-hero{padding-top:116px}
+}
+@media(max-width:600px){
+  html body lift-navbar .masthead{padding-inline:12px}
+  html body lift-navbar .masthead .nav-actions{gap:4px}
+  html body lift-navbar .masthead .nav-actions :is(.public-login,.nav-cta){padding:0 10px;font-size:14px}
+}
+@media(max-width:360px){html body lift-navbar .masthead .nav-actions .public-login{display:none}}
+html[dir=rtl] .device-hardware .device-screen{direction:rtl}
+html body.lift-public lift-footer .footer-column a{min-height:40px}
+@media(max-width:600px){
+  html body lift-navbar .masthead .nav-actions :is([data-theme-toggle],.public-menu-toggle){width:40px!important;min-width:40px!important}
+  html body lift-navbar .masthead .nav-actions .public-login{padding:0 6px}
+}
+html[data-theme] .device-screen .plan-badge{background:none!important;color:#86DB9A!important}
+
+/* ---------- The phone: smaller, slimmer frame ---------- */
+.plan-story{gap:clamp(48px,7vw,120px)}
+.stream-title{font-size:clamp(44px,4.4vw,74px);line-height:.92}
+.plan-device{width:clamp(228px,17vw,262px);height:min(62vh,500px)}
+.device-hardware{padding:5px;border:0;border-radius:42px;background:linear-gradient(145deg,#8b9a8a,#2b3a2f 22%,#1a2620 60%,#75857a);box-shadow:0 0 0 1px #0a130d,0 30px 70px #050c0899,0 8px 20px #050c0866;overflow:visible}
+.device-hardware::before,.device-hardware::after{content:"";position:absolute;width:3px;border-radius:2px;background:#4d5c50}
+.device-hardware::before{top:104px;left:-3px;height:64px}
+.device-hardware::after{top:122px;right:-3px;height:78px}
+.device-screen{padding:42px 14px 14px;border-radius:37px;background:radial-gradient(120% 60% at 50% 0,#24452f,#13241a 62%,#0d1a12);box-shadow:inset 0 0 0 3px #070d09}
+.device-notch{top:14px;width:74px;height:20px;border-radius:99px;background:#050a07}
+.screen-header{padding-bottom:12px;border-bottom:0}
+.screen-logo{font-size:16px}
+.ai-compute-stage{inset:86px 14px 18px;justify-content:flex-start;gap:14px}
+.phone-incoming-chips{gap:8px}
+.incoming-chip{border-radius:12px;background:#ffffff12;border-color:#ffffff1f;color:#f0f5ea}
+.ai-neural-mesh{width:76px;height:76px;margin:auto 0 0}
+.ai-generation-bars{margin:0 0 auto}
+.screen-plan-card{inset:88px 14px 16px;gap:10px}
+.plan-item-preview{gap:8px;padding:13px;border-radius:16px;max-height:none}
+.plan-item-preview strong{font-size:15px;line-height:1.35}
+.screen-action-row{justify-content:center;padding:11px;border:0;border-radius:12px;background:#D5F36B;color:#14210E}
+.screen-action-row>span:first-child{display:none}
+.screen-action-row .sync-check{color:#14210E;font-size:14px;font-weight:700}
+@media(min-width:761px){
+  /* Each card rises to the screen as it crosses, however low it starts. */
+  .flow-card{transform:translate(calc(var(--card-flight)*min(28vw,400px)),calc(var(--card-flight)*var(--rise,-1.5rem))) scale(calc(1 - var(--card-flight)*.7))}
+  .flow-card-2{--rise:-6.5rem}.flow-card-3{--rise:-11rem}
+  html[dir=rtl] .plan-story{direction:ltr}
+  html[dir=rtl] .plan-stream{direction:rtl}
+}
+@media(max-width:760px){.plan-device{width:min(58vw,218px);height:min(47svh,390px)}.ai-neural-mesh{width:60px;height:60px}.device-screen{padding-top:40px}}
+
+/* ---------- The closing scene: the words alone, centred ---------- */
+.journey .beat-finale{top:50%;bottom:auto;left:50%;width:min(1000px,calc(100% - 40px));max-width:none;text-align:center;transform:translate(-50%,-50%) scale(var(--finale-scale));transform-origin:center}
+.journey .beat-finale::before{content:"";position:absolute;z-index:-1;inset:-34% -30%;background:radial-gradient(closest-side,#0a160ee0,#0a160e99 45%,transparent);pointer-events:none}
+.journey .beat-finale h2{font-size:clamp(36px,4.4vw,68px);line-height:1.08;letter-spacing:-.035em}
+html[dir=rtl] .journey .beat-finale h2{line-height:1.3;letter-spacing:0}
+.journey .beat-finale .finale-description{max-width:52ch;margin:22px auto 0;font-size:19px}
+.finale-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;margin-top:30px}
+.finale-actions a{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 28px;box-sizing:border-box;border:1px solid #D5F36B;border-radius:12px;background:#D5F36B;color:#14210E;font-size:16px;font-weight:700;text-decoration:none;text-shadow:none}
+.finale-actions a:hover{background:#E6F9A7}
+.finale-actions a.is-quiet{border-color:#f0f5ea80;background:#0a160e66;color:#F0F5EA}
+.finale-actions a.is-quiet:hover{border-color:#F0F5EA;background:#0a160ea6}
+.finale-actions a:focus-visible{outline:3px solid #F0F5EA;outline-offset:4px}
+.journey .beat-finale>small{margin-top:22px;color:#d6e0d2}
+@media(max-width:760px){.journey .beat-finale .finale-description{font-size:16px}.finale-actions a{flex:1 1 200px}}
+
+/* The closing title speaks in the same voice as the other story titles. */
+.journey .beat-finale h2{font-family:'Barlow Condensed',Impact,'Arial Narrow',sans-serif;font-size:clamp(46px,5.6vw,96px);font-weight:800;line-height:.99;letter-spacing:-.025em}
+html[lang=ar] .journey .beat-finale h2{font-family:inherit;font-size:clamp(34px,4.4vw,68px);line-height:1.3;letter-spacing:0}

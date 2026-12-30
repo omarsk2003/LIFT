@@ -1,0 +1,21 @@
+@model SpecialistMeetingsVm
+@{ var now = DateTimeOffset.UtcNow; bool Upcoming(NutritionMeetingVm x) => x.StartsAt.AddMinutes(x.DurationMinutes) > now && x.Status is "pending" or "accepted"; }
+<header class="coach-hero"><h1>Meetings</h1><p>Propose a session, answer time change requests, and join accepted meetings.</p><div class="hero-actions"><button type="button" data-meeting-dialog-open="propose-meeting" aria-haspopup="dialog">＋ Propose meeting</button></div></header>
+@if (Model.Meetings.Count == 0) { <div class="coach-empty"><p>No meetings yet. Propose one and the client can accept it.</p></div> }
+@foreach (var group in Model.Meetings.GroupBy(Upcoming).OrderByDescending(x => x.Key))
+{
+<h2 class="notice-day">@(group.Key ? "Upcoming" : "Past")</h2>
+@foreach (var meeting in group.Key ? group.OrderBy(x => x.StartsAt) : group.OrderByDescending(x => x.StartsAt)) {
+<article class="ui-card meeting-card"><header><h3 dir="auto">@meeting.Topic</h3><span class="ui-status" data-status="@meeting.Status">@meeting.Status</span></header>
+<p><bdi data-no-translate>@meeting.ClientName</bdi></p><p><time datetime="@meeting.StartsAt.ToString("o")" data-meeting-time>@meeting.StartsAt.ToString("yyyy-MM-dd HH:mm zzz")</time> · <bdi>@meeting.DurationMinutes min</bdi></p>
+<div class="meeting-actions"><partial name="_MeetingActions" model="new MeetingActionsVm(meeting.Id, meeting.Status, meeting.StartsAt, meeting.DurationMinutes)" />
+@if (meeting.Status is "pending" or "accepted" && meeting.StartsAt > now) { <form asp-action="CancelMeeting" asp-route-id="@meeting.Id" method="post" data-confirm="The client will be told that the meeting is cancelled." data-confirm-title="Cancel this meeting?" data-confirm-action="Cancel meeting">@Html.AntiForgeryToken()<button class="danger-action" type="submit">Cancel meeting</button></form> }</div>
+</article> }
+}
+<dialog class="meeting-time-dialog" id="propose-meeting" aria-labelledby="propose-title"><div class="meeting-dialog-heading"><h2 id="propose-title">Propose meeting</h2><button type="button" data-meeting-dialog-close aria-label="Close">×</button></div>
+<form asp-action="CreateMeeting" method="post">@Html.AntiForgeryToken()
+<label>Client<select name="ClientId" required autofocus><option value="">Choose client</option>@foreach (var (id, name) in Model.Clients) { <option value="@id" data-no-translate>@name</option> }</select></label>
+<label>Topic<input name="Topic" required maxlength="200" dir="auto" placeholder="Weekly check-in" /></label>
+<div class="history-fields"><label>Starts at<input name="StartsAt" type="datetime-local" required /></label><label>Duration (minutes)<input name="DurationMinutes" type="number" min="15" max="180" value="30" required /></label></div>
+<label>Meeting link (optional)<input name="MeetingUrl" type="url" maxlength="1000" placeholder="https://" /><small>Leave it empty to use the built-in video room.</small></label>
+<div class="meeting-dialog-actions"><button type="button" class="secondary-action" data-meeting-dialog-close>Cancel</button><button type="submit">Send to client</button></div></form></dialog>

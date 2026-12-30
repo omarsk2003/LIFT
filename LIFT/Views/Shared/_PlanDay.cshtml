@@ -1,0 +1,3 @@
+@model LIFT.Services.PlanDay
+<span>@Model.Name</span>@if (Model.Date is { } date) { <bdi class="plan-day-date">@date.ToString("yyyy-MM-dd")</bdi> }
+@if (Model.IsToday) { <span class="plan-day-today">Today</span> } else if (Model.Passed) { <small class="plan-day-passed">Passed</small> }

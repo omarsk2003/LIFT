@@ -1,0 +1,20 @@
+@model LIFT.Models.ClientFeedbackVm
+@{ ViewData["Title"] = "My feedback"; }
+<link rel="stylesheet" href="~/Shared/CSS/feedback.css" asp-append-version="true" />
+<header class="coach-hero"><p class="eyebrow">YOUR EXPERIENCE</p><h1>Tell us how it’s going.</h1><p>Share what is working and what we could improve. Every LIFT client can leave feedback.</p></header>
+<section class="panel feedback-form-panel">
+@if (Model.Existing is not null)
+{
+    <p class="feedback-status" role="status">@(Model.Existing.IsPublished ? "Your feedback is published on the LIFT landing page." : Model.Existing.PublicationConsent ? "Your feedback is awaiting the admin’s publication decision." : "Your feedback is private and will not be published.")</p>
+}
+<form asp-action="Feedback" method="post" class="feedback-form">
+    <div asp-validation-summary="All" role="alert"></div>
+    <fieldset class="rating-stars"><legend>Your rating</legend><div>@for (var rating = 5; rating >= 1; rating--) { <input type="radio" name="Form.Rating" id="rating-@rating" value="@rating" checked="@(Model.Form.Rating == rating)" required /><label for="rating-@rating" title="@rating / 5"><span class="messenger-sr">@rating / 5</span></label> }</div></fieldset>
+    <label asp-for="Form.Body">Your experience with LIFT</label>
+    <textarea asp-for="Form.Body" rows="7" minlength="20" maxlength="1200" required dir="auto" placeholder="What helped you? What would you like us to improve?"></textarea>
+    <p class="feedback-help">20–1,200 characters. Please leave out medical information or other private details.</p>
+    <label class="feedback-consent"><input asp-for="Form.PublicationConsent" /><span>I allow LIFT to publish this feedback, my rating, and my account name on the public website if selected by an admin.</span></label>
+    <p class="feedback-help">You can leave this unchecked to send private feedback. Updating your feedback removes it from the public page until it is reviewed again.</p>
+    <button type="submit">@(Model.Existing is null ? "Send feedback" : "Update feedback")</button>
+</form>
+</section>

@@ -1,0 +1,11 @@
+@model LIFT.Models.AdminAiTable
+<section class="ai-table" dir="@(Model.Arabic ? "rtl" : "ltr")" data-no-translate aria-label="@Model.Title">
+    <header><strong>@Model.Title</strong>@foreach (var condition in Model.Conditions) { <span>@condition</span> }</header>
+    <div class="ai-table-scroll" tabindex="0">
+        <table>
+            <thead><tr>@foreach (var column in Model.Columns) { <th scope="col">@column</th> }</tr></thead>
+            <tbody>@foreach (var row in Model.Rows) { <tr>@foreach (var value in row) { <td><bdi>@value</bdi></td> }</tr> }</tbody>
+        </table>
+    </div>
+    <footer>@(Model.Arabic ? $"{Model.Rows.Count} من {Model.Total} · المصدر: قاعدة بيانات LIFT" : $"Source: LIFT database · {Model.Rows.Count} of {Model.Total}")</footer>
+</section>

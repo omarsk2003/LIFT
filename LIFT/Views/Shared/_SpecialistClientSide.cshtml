@@ -1,0 +1,12 @@
+@model SpecialistClientSideVm
+<section class="account-head" aria-labelledby="client-name">
+<div class="account-photo">@if (Model.HasPhoto) { <img src="@Url.Action("ClientPhoto", new { id = Model.Client.Id })" alt="" width="96" height="96" /> } else { <span class="account-initial" aria-hidden="true">@Model.Client.Name[..1].ToUpperInvariant()</span> }</div>
+<div class="account-who"><h1 id="client-name"><bdi data-no-translate>@Model.Client.Name</bdi></h1><p><bdi data-no-translate>@Model.Client.Email</bdi></p>
+<p class="account-tags"><span class="ui-status" data-status="@(Model.Client.NeedsPlan ? "pending" : "active")">@Model.Client.StatusText</span></p></div>
+<div class="side-actions"><form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.Id" /><button type="submit">Message client</button></form>
+<a class="client-action-link" asp-action="Guidance">@(Model.Coach ? "Exercise coaching" : "Nutrition guidance")</a></div>
+</section>
+<nav class="profile-tabs" aria-label="Client sections"><a href="#client-week" data-profile-tab><partial name="_WorkspaceIcon" model='"progress"' /><span>Weekly report</span></a><a href="#client-log" data-profile-tab><partial name="_WorkspaceIcon" model='"calendar"' /><span>@(Model.Coach ? "Workout record" : "Food record")</span></a><a href="#client-plan" data-profile-tab><partial name="_WorkspaceIcon" model='"plan"' /><span>@(Model.Coach ? "Workout plan" : "Nutrition plan")</span>@if (Model.Pending > 0) { <b class="tab-count">@Model.Pending</b> }</a></nav>
+<dl class="side-facts"><div><dt>Goal</dt><dd>@(Model.Client.Goal ?? "Not provided")</dd></div>
+@foreach (var (label, value) in Model.Facts) { if (!string.IsNullOrWhiteSpace(value)) { <div><dt>@label</dt><dd><bdi>@value</bdi></dd></div> } }
+<div><dt>Published version</dt><dd>@(Model.PublishedVersion?.ToString() ?? "None")</dd></div></dl>

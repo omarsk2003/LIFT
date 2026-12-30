@@ -1,44 +1,32 @@
 @model NutritionistClientDetailVm
 @{ ViewData["Title"] = Model.Client.Name; }
-<header class="coach-hero"><p class="eyebrow"><a class="client-action-link" asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus · Published version: @(Model.PublishedVersion?.ToString() ?? "None")</p></header>
-<section class="panel"><h2>Food context</h2><dl class="workspace-facts"><div><dt>Allergy status</dt><dd>@(Model.FoodAllergyStatus switch { "has" => "Yes", "none" => "None", "unsure" => "Not sure", null => "Not confirmed", var other => other })</dd></div>
-@if (!string.IsNullOrWhiteSpace(Model.FoodAllergies)) { <div class="is-wide"><dt>Allergens</dt><dd>@Model.FoodAllergies</dd></div> }
-@if (!string.IsNullOrWhiteSpace(Model.AvoidedFoods)) { <div class="is-wide"><dt>Avoided foods</dt><dd>@Model.AvoidedFoods</dd></div> }
-@if (!string.IsNullOrWhiteSpace(Model.DietaryPreferences)) { <div class="is-wide"><dt>Preferences</dt><dd>@Model.DietaryPreferences</dd></div> }</dl></section>
-<div class="workspace-toolbar"><form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.ClientId" /><button class="secondary-action" type="submit">Message client</button></form>
-<a class="client-action-link" asp-action="Guidance">Nutrition guidance</a></div>
+<p class="page-back"><a asp-action="MyClients"><span aria-hidden="true" class="back-arrow"></span><span>My clients</span></a></p>
+@{ var facts = new List<(string Label, string? Value)> { ("Food allergies", Model.FoodAllergyStatus switch { "has" => "Yes", "none" => "None", "unsure" => "Not sure", null => "Not confirmed", var other => other }), ("Allergens", Model.FoodAllergies), ("Avoided foods", Model.AvoidedFoods), ("Preferences", Model.DietaryPreferences) };
+    var side = new SpecialistClientSideVm(false, new SpecialistClientRow(Model.Client.ClientId, Model.Client.Name, Model.Client.Email, Model.Client.Goal, Model.Client.PlanStatus, Model.Client.AssignedAt), ViewData["ClientHasPhoto"] is true, Model.PublishedVersion, Model.PendingAiPlans.Count, facts); }
+<div class="profile-frame client-frame" data-default-section="@(Model.PendingAiPlans.Count > 0 ? "client-plan" : "client-week")">
+<aside class="profile-side"><partial name="_SpecialistClientSide" model="side" /></aside>
+<div class="profile-main">
+@if (ViewData["ClientWeek"] is SpecialistWeekVm clientWeek) { <partial name="_SpecialistWeek" model="clientWeek" /> }
+@if (ViewData["ClientLog"] is ClientFoodHistoryVm clientLog) { <partial name="_ClientDayLog" model="clientLog" /> }
+<section class="profile-panel-section" id="client-plan" data-profile-panel><h2>Nutrition plan</h2><p class="account-hint">The client receives a new version only after your approval and their acceptance.</p>
 @if (Model.PendingAiPlans.Count > 0) {
-<section class="panel"><h2>AI plans awaiting review</h2>
+<div class="plan-reviews"><h3 class="profile-step-title">Waiting for your review</h3>
 @foreach (var plan in Model.PendingAiPlans) {
-<article id="ai-plan-@plan.Id" tabindex="-1" style="scroll-margin-top:100px"><h3>@(plan.Title ?? "Nutrition plan") · Version @plan.VersionNumber</h3>
-<p>@plan.Calories kcal · Protein @plan.ProteinGrams g · Carbs @plan.CarbsGrams g · Fat @plan.FatGrams g · @plan.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</p><p>@plan.Notes</p>
-@foreach (var meal in plan.Meals) { <p><strong>@meal.Name</strong> — @meal.Description</p> }
-<form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()
-<input type="hidden" name="PlanId" value="@plan.Id" />
-<input type="hidden" name="Version" value="@plan.ReviewVersion" />
-<label>Reason / question (required except approval)<textarea name="Reason" maxlength="1000"></textarea></label>
-@if (plan.ReviewVersion is not null) {
-<button class="secondary-action" type="submit" name="Decision" value="request_information">Request information</button>
-<button class="secondary-action" type="submit" name="Decision" value="request_changes">Request changes</button>
-<button class="secondary-action" type="submit" name="Decision" value="resume_review">Resume after client reply in Messages</button>
-}
-@if (plan.Status == "needs_review") { <p>Client information changed. Create and publish an updated plan using the editor below.</p> }
-else { <button type="submit" name="Decision" value="approve">@(plan.ReviewVersion is null ? "Approve legacy plan" : "Approve for client acceptance")</button> }
-<button class="danger-action" type="submit" name="Decision" value="reject">Reject</button></form></article>
-}</section>
-}
-@if (TempData["Success"] is string message) { <p role="status">@message</p> }
-<div asp-validation-summary="All"></div>
-<section class="panel"><h2>Nutrition plan</h2><form asp-action="SavePlan" method="post">
-    @Html.AntiForgeryToken()
-    <input asp-for="Form.ClientId" type="hidden" name="ClientId" />
-    <div class="workspace-fields"><label>Title <input asp-for="Form.Title" name="Title" /></label>
-    <label>Notes <textarea asp-for="Form.Notes" name="Notes"></textarea></label>
-    <label>Daily calories <input asp-for="Form.Calories" name="Calories" type="number" /></label>
-    <label>Protein (g) <input asp-for="Form.ProteinGrams" name="ProteinGrams" type="number" step="0.01" /></label>
-    <label>Carbs (g) <input asp-for="Form.CarbsGrams" name="CarbsGrams" type="number" step="0.01" /></label>
-    <label>Fat (g) <input asp-for="Form.FatGrams" name="FatGrams" type="number" step="0.01" /></label>
-    <label>Meals (one per line: name: details)<textarea asp-for="Form.MealsText" name="MealsText" maxlength="4000"></textarea></label></div>
-    <div class="workspace-form-actions"><button class="secondary-action" type="submit" name="Publish" value="false">Save draft</button>
-    <button type="submit" name="Publish" value="true">Save for review</button></div>
-</form></section>
+<article id="ai-plan-@plan.Id" tabindex="-1" class="plan-review"><header><h4><bdi>@(plan.Title ?? "Nutrition plan")</bdi></h4><span class="ui-pill"><span>Version</span> @plan.VersionNumber</span></header>
+<dl class="ui-card stat-strip"><div><dt>Daily calories</dt><dd>@plan.Calories <small>kcal</small></dd></div><div><dt>Protein</dt><dd>@plan.ProteinGrams?.ToString("0.#") <small>g</small></dd></div><div><dt>Carbs</dt><dd>@plan.CarbsGrams?.ToString("0.#") <small>g</small></dd></div><div><dt>Fat</dt><dd>@plan.FatGrams?.ToString("0.#") <small>g</small></dd></div></dl><p dir="auto">@plan.Notes</p>
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Meals"><table class="plan-review-table" dir="@(LIFT.Services.AiResponseLanguage.IsArabic(string.Join(" ", plan.Meals.Select(x => x.Name))) ? "rtl" : "ltr")">
+<thead><tr><th scope="col">Day</th><th scope="col">Meal</th><th scope="col">Details</th><th scope="col">Calories and macros</th></tr></thead>
+@foreach (var day in plan.Meals.Select(PlanReviewMeal.From).GroupBy(x => x.Day)) { var first = true;
+<tbody>@foreach (var meal in day) { <tr>@if (first) { first = false; <th scope="rowgroup" rowspan="@day.Count()" class="plan-review-day">@LIFT.Services.PlanDisplay.Day(day.Key, LIFT.Services.PlanDisplay.OneDay(plan.Meals.Select(PlanReviewMeal.From).Select(x => x.Day)))</th> }
+<td class="plan-review-name"><bdi>@meal.Name</bdi></td><td class="plan-review-text"><bdi>@meal.Details</bdi></td><td class="plan-review-macros"><bdi>@(meal.Macros?.Replace(" | ", "\n") ?? "—")</bdi></td></tr> }</tbody> }
+</table></div>
+<partial name="_SpecialistPlanReview" model="(plan.Id, plan.ReviewVersion, plan.Status)" /></article> }
+</div> }
+<form asp-action="SavePlan" method="post" class="specialist-form">@Html.AntiForgeryToken()<input asp-for="Form.ClientId" type="hidden" name="ClientId" />
+<fieldset><legend>Write or edit the plan</legend><div asp-validation-summary="All" role="alert" class="is-wide"></div>
+<label class="is-wide">Title<input asp-for="Form.Title" name="Title" dir="auto" /></label><label class="is-wide">Notes<textarea asp-for="Form.Notes" name="Notes" rows="3" dir="auto"></textarea></label>
+<label>Daily calories<input asp-for="Form.Calories" name="Calories" type="number" /></label><label>Protein (g)<input asp-for="Form.ProteinGrams" name="ProteinGrams" type="number" step="0.01" /></label>
+<label>Carbs (g)<input asp-for="Form.CarbsGrams" name="CarbsGrams" type="number" step="0.01" /></label><label>Fat (g)<input asp-for="Form.FatGrams" name="FatGrams" type="number" step="0.01" /></label>
+<div class="is-wide"><label>Meals<textarea asp-for="Form.MealsText" name="MealsText" class="plan-lines" maxlength="4000" rows="10" dir="auto" aria-describedby="plan-lines-help"></textarea></label><p class="profile-field-help" id="plan-lines-help">One meal per line: name: details.</p></div></fieldset>
+<div class="account-actions"><button type="submit" name="Publish" value="true">Save for review</button><button class="secondary-action" type="submit" name="Publish" value="false">Save draft</button></div></form></section>
+</div></div>

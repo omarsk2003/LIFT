@@ -1,0 +1,17 @@
+@model SpecialistOverviewVm
+@{ var waiting = Model.Clients.Count(x => x.NeedsPlan); }
+<header class="coach-hero"><h1><span>Welcome back,</span> <bdi data-no-translate>@Model.Name</bdi></h1><p>@(Model.Clients.Count == 0 ? "Your clients, messages and meetings in one place." : waiting == 0 ? "Every client has a published plan." : waiting == 1 ? "One client needs a plan from you." : "Some clients need a plan from you.")</p></header>
+<div class="coach-section-heading"><h2>Quick actions</h2></div>
+<section class="quick-grid" aria-label="Quick actions">
+    <a class="ui-card" asp-action="Guidance"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='Model.Coach ? "workout" : "nutrition"' /></span><strong>@(Model.Coach ? "Exercise coaching" : "Nutrition guidance")</strong><small>Videos and notes for your clients</small></a>
+    <a class="ui-card" asp-action="Messages"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"messages"' /></span><strong>Messages</strong><small><bdi>@Model.UnreadMessages</bdi> <span>unread</span></small></a>
+    <a class="ui-card" asp-action="Meetings"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"calendar"' /></span><strong>Meetings</strong><small><bdi>@Model.UpcomingMeetings</bdi> <span>upcoming</span></small></a>
+    <a class="ui-card" asp-action="Earnings"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"subscriptions"' /></span><strong>My earnings</strong><small>Payments and monthly statement</small></a>
+</section>
+<div class="coach-section-heading"><h2>Your clients</h2>@if (Model.Clients.Count > 0) { <a class="client-action-link" asp-action="MyClients">View all</a> }</div>
+@if (Model.Clients.Count == 0) { <div class="coach-empty"><p>No clients assigned yet. New assignments will appear here.</p></div> }
+else
+{
+    <dl class="ui-card stat-strip"><div><dt>Assigned clients</dt><dd>@Model.Clients.Count</dd></div><div><dt>Published plans</dt><dd>@Model.PublishedPlans</dd></div><div class="@(waiting > 0 ? "is-attention" : "")"><dt>Need a plan</dt><dd>@waiting</dd></div></dl>
+    <partial name="_SpecialistClientRows" model="Model.Clients.OrderByDescending(x => x.NeedsPlan).ThenBy(x => x.Name).Take(6).ToList()" />
+}

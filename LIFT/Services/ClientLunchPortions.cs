@@ -48,24 +48,28 @@ public static class ClientLunchPortions
     public static string? Answer(string text, Target? target, ClientKnowledge knowledge)
         => Answer(text, target, knowledge, out _);
 
-    public static string? Answer(string text, Target? target, ClientKnowledge knowledge, out ClientMealSuggestion? suggestion)
+    public static string? Answer(string text, Target? target, ClientKnowledge knowledge, out ClientMealSuggestion? suggestion,
+        bool allowUnspecifiedMeal = false)
     {
         suggestion = null;
         var mansaf = Regex.IsMatch(text, "منسف|mansaf", RegexOptions.IgnoreCase);
         var kabsa = Regex.IsMatch(text, "كبسة|كبسه|kabsa|kabsah", RegexOptions.IgnoreCase);
         var maqluba = Regex.IsMatch(text, "مقلوبة|مقلوبه|maqluba", RegexOptions.IgnoreCase);
-        if (new[] { mansaf, kabsa, maqluba }.Count(x => x) != 1 || !IsLunch(text)) return null;
+        var title = mansaf ? "منسف" : kabsa ? "كبسة" : "مقلوبة";
+        if (new[] { mansaf, kabsa, maqluba }.Count(x => x) != 1 ||
+            !IsLunch(text) && (!allowUnspecifiedMeal || Regex.IsMatch(text, "فطور|عشاء|العشا|breakfast|dinner", RegexOptions.IgnoreCase))) return null;
         if (Regex.IsMatch(text, "بدون (?:دجاج|لحم|رز|بروتين)|نباتي|سمك|تونة|تونه|ما في (?:رز|لحم|دجاج)")) return null;
         var chicken = Regex.IsMatch(text, "دجاج|جاج|chicken", RegexOptions.IgnoreCase);
         var meat = Regex.IsMatch(text, "لحم|meat|lamb", RegexOptions.IgnoreCase);
         if (chicken == meat && !mansaf) return null;
         if (target is null)
-            return "كم سعرة مخصصة لغداك بخطتك؟ احكيلي الرقم عشان أوزّع الرز والبروتين والخضار على هالهدف.";
+            return $"بخصوص {title}، ما عندي هدف معتمد للغداء أحسب عليه حصة شخصية. كم سعرة مخصصة لغداك بخطتك؟ احكيلي الرقم عشان أحسب الرز بالملاعق مع باقي المكونات.";
         if (target.Calories < 250 || target.Calories > 1800) return null;
         var items = BuildRiceDish(text, target.Calories, knowledge, out var question);
-        if (items is null) return question;
-        var title = mansaf ? "منسف" : kabsa ? "كبسة" : "مقلوبة";
-        return Format(target, [(title, items)], out suggestion);
+        if (items is null) return question is null ? null : $"بخصوص {title}، عشان أحدد كمية الرز بالملاعق: " + question;
+        var answer = Format(target, [(title, items)], out suggestion);
+        return (!IsLunch(text) ? "بافتراض إن هاي وجبة الغداء؛ إذا لوجبة ثانية احكيلي قبل اعتماد الكمية.\n" : "") +
+            $"**حصة {title}:**\n" + answer;
     }
 
     internal static List<Item>? BuildRiceDish(string text, int budget, ClientKnowledge knowledge, out string? question)
@@ -85,7 +89,8 @@ public static class ClientLunchPortions
             !Regex.IsMatch(text, "بلا سلط|بدون سلط|ما في سلط|مافي سلط|مش مع سلط|ما معها سلط");
         var eggplant = maqluba && Regex.IsMatch(text, "باذنجان|بتنجان|eggplant", RegexOptions.IgnoreCase);
         var cauliflower = maqluba && Regex.IsMatch(text, "زهر[هة]|قرنبيط|cauliflower", RegexOptions.IgnoreCase);
-        if (maqluba && !eggplant && !cauliflower)
+        var noVegetables = Regex.IsMatch(text, "بدون خضار|بلا خضار|دون خضار|رز ودجاج بس|rice and chicken only|no vegetables", RegexOptions.IgnoreCase);
+        if (maqluba && !eggplant && !cauliflower && !noVegetables)
         {
             question = "المقلوبة فيها باذنجان أو زهرة أو خضار ثانية؟ عشان أحسب السعرات حسب مكونات طبختكم.";
             return null;
@@ -100,7 +105,7 @@ public static class ClientLunchPortions
         {
             if (knowledge.GetFood(id) is { } food) items.Add(new(food, name, grams, measure));
         }
-        if (salad) Add(2709822, "السلطة بدون تتبيلة", 100, "حوالي كوب وثلث حسب نوع الخضار");
+        if (salad) Add(2709822, "السلطة بدون تتبيلة", 100, "حوالي صحن صغير حسب نوع الخضار");
         if (eggplant) Add(plainRice ? 2709929 : 2709930, "الباذنجان المطبوخ", 100, "حوالي حفنة من القطع المطبوخة");
         if (cauliflower) Add(plainRice ? 2709897 : 2709902, "الزهرة المطبوخة", 100, "حوالي حفنة من الزهرات");
         if (sauce) Add(2705417, "صلصة الجميد (تقدير بلبن مخفف)", 100, "حوالي 7 ملاعق كبيرة");

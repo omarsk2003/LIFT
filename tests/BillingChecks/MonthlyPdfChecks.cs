@@ -21,6 +21,8 @@ static class MonthlyPdfChecks
             "عميل تجريبي / Test client", "Premium", 69.99m, "USD", "paypal", $"MONTH-ROW-{i:D2}", 49m, 20.99m,
             "coach: Test Coach - 24.50 USD (35%); nutritionist: Test Nutritionist - 24.50 USD (35%)")).ToList(), totals, totals, month, 1, false);
         var renderer = new PlanPdfRenderer(new ConfigurationBuilder().Build(), NullLogger<PlanPdfRenderer>.Instance);
+        if (FinancePdfService.SpecialistHtml("Test Coach", month, specialist).Contains("Test client"))
+            throw new Exception("A specialist statement must not show earnings per client.");
         foreach (var item in new[] { (Name: "monthly-earnings-preview", Html: FinancePdfService.SpecialistHtml("الكوتش / Test Coach", month, specialist)),
             (Name: "monthly-admin-preview", Html: FinancePdfService.AdminHtml(month, admin)) })
         {

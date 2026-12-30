@@ -26,7 +26,19 @@ public static class AdminAiLiveDirectory
         var users = await query.OrderBy(x => x.FullName).ThenBy(x=>x.Id).Take(50).Select(x=>new {x.Id,x.FullName,x.Email,x.Status}).ToListAsync(ct);
         var ids = users.Select(x=>x.Id).ToArray();
         var rows = await (from s in db.Subscriptions.AsNoTracking() join p in db.SubscriptionPlans on s.PlanId equals p.Id where ids.Contains(s.ClientId) orderby s.StartsAt descending select new {s.ClientId,p.Name,s.Status}).ToListAsync(ct);
-        var answer = $"Live database results: {total} matching {role} accounts. Showing {users.Count}.\n" + string.Join("\n",users.Select(u => $"{u.FullName} ({u.Email}) — account: {u.Status}" + (role == "client" ? "; subscriptions: " + (rows.Any(r=>r.ClientId==u.Id) ? string.Join(", ",rows.Where(r=>r.ClientId==u.Id).Take(5).Select(r=>$"{r.Name} ({r.Status})")) : "no subscription recorded") : "")));
+        var arabic = AiResponseLanguage.IsArabic(question);
+        var roleName = role == "coach" ? "مدرب" : role == "nutritionist" ? "أخصائي تغذية" : "عميل";
+        string Status(string value) => !arabic ? value : value switch
+        {
+            "active" => "نشط", "pending" => "قيد الانتظار", "expired" => "منتهي",
+            "suspended" => "موقوف", "cancelled" => "ملغى", "blocked" => "محظور", _ => value
+        };
+        var answer = (arabic ? $"نتائج قاعدة البيانات: {total} حساب {roleName} مطابق. المعروض: {users.Count}.\n"
+            : $"Live database results: {total} matching {role} accounts. Showing {users.Count}.\n") +
+            string.Join("\n", users.Select(u => $"{u.FullName} ({u.Email}) — " + (arabic ? "حالة الحساب: " : "account: ") + Status(u.Status) +
+                (role == "client" ? (arabic ? "؛ الاشتراكات: " : "; subscriptions: ") +
+                    (rows.Any(r => r.ClientId == u.Id) ? string.Join(", ", rows.Where(r => r.ClientId == u.Id).Take(5).Select(r => $"{r.Name} ({Status(r.Status)})"))
+                        : arabic ? "لا يوجد اشتراك مسجل" : "no subscription recorded") : "")));
         return new() {Question=question,Answer=answer};
     }
 }

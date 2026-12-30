@@ -1,0 +1,2 @@
+@model string
+<span class="ui-status" data-status="@Model">@(Model switch { "active" => "Active", "suspended" => "Suspended", "blocked" => "Blocked", "pending" => "Pending", "rejected" => "Rejected", _ => Model })</span>

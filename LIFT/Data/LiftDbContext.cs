@@ -32,6 +32,9 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<PlanChangeRequest> PlanChangeRequests => Set<PlanChangeRequest>();
     public DbSet<PlanWorkflowEvent> PlanWorkflowEvents => Set<PlanWorkflowEvent>();
     public DbSet<LiftUser> Users => Set<LiftUser>();
+    public DbSet<ClientFeedback> ClientFeedback => Set<ClientFeedback>();
+    public DbSet<PlanDescription> PlanDescriptions => Set<PlanDescription>();
+    public DbSet<ExampleStory> ExampleStories => Set<ExampleStory>();
     public DbSet<GoogleLogin> GoogleLogins => Set<GoogleLogin>();
     public DbSet<ClientProfile> ClientProfiles => Set<ClientProfile>();
     public DbSet<SubscriptionPlan> SubscriptionPlans => Set<SubscriptionPlan>();
@@ -64,6 +67,7 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
     public DbSet<ClientAiSession> ClientAiSessions => Set<ClientAiSession>();
     public DbSet<ClientFoodEntry> ClientFoodEntries => Set<ClientFoodEntry>();
     public DbSet<ClientWorkoutEntry> ClientWorkoutEntries => Set<ClientWorkoutEntry>();
+    public DbSet<ClientPersonalDetails> ClientPersonalDetails => Set<ClientPersonalDetails>();
     public DbSet<TimedWorkoutState> TimedWorkoutSessions => Set<TimedWorkoutState>();
     public DbSet<ClientMealSuggestion> ClientMealSuggestions => Set<ClientMealSuggestion>();
     public DbSet<AiConversation> AiConversations => Set<AiConversation>();
@@ -79,6 +83,14 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.Entity<PlanDescription>(entity => { entity.ToTable("PlanDescriptions", "dbo"); entity.HasKey(x => x.PlanId); entity.Property(x => x.PlanId).ValueGeneratedNever(); entity.Property(x => x.Text).HasMaxLength(300); });
+        modelBuilder.Entity<ExampleStory>().ToTable("ExampleStories", "dbo");
+        modelBuilder.Entity<ClientFeedback>(entity =>
+        {
+            entity.ToTable("ClientFeedback", "dbo");
+            entity.HasIndex(x => x.ClientId).IsUnique();
+            entity.HasOne<LiftUser>().WithMany().HasForeignKey(x => x.ClientId).OnDelete(DeleteBehavior.NoAction);
+        });
         PlanWorkflowModel.Configure(modelBuilder);
         modelBuilder.Entity<TimedWorkoutState>(entity =>
         {
@@ -109,6 +121,12 @@ public sealed class LiftDbContext(DbContextOptions<LiftDbContext> options) : DbC
             entity.Property(x => x.Carbs).HasPrecision(8, 2);
             entity.Property(x => x.Fat).HasPrecision(8, 2);
             entity.HasOne<ClientProfile>().WithMany().HasForeignKey(x => x.ClientId);
+        });
+        modelBuilder.Entity<ClientPersonalDetails>(entity =>
+        {
+            entity.ToTable("ClientPersonalDetails", "dbo"); entity.HasKey(x => x.ClientId);
+            entity.Property(x => x.ClientId).ValueGeneratedNever();
+            entity.Property(x => x.Sex).HasColumnType("varchar(10)"); entity.Property(x => x.MedicalDietStatus).HasColumnType("varchar(10)");
         });
         modelBuilder.Entity<ClientWorkoutEntry>(entity =>
         {

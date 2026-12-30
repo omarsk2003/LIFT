@@ -154,7 +154,7 @@ internal static class Phase3Checks
         var access = new PlanWorkflowAccess(db, clock);
         var flow = new PlanWorkflowService(db, new PlanWorkflowGate(db, access, clock), clock);
         var generator = new PlanGenerationService(db, fake, schema, access, new PlanRequestService(db, access, clock), flow,
-            clock, NullLogger<PlanGenerationService>.Instance);
+            clock, NullLogger<PlanGenerationService>.Instance, new ClientKnowledge(Path.GetFullPath("LIFT/App_Data/Knowledge")));
         db.AiModels.AddRange(new AiModel { DisplayName = "Synthetic workout", ModelKey = "phase3-workout", Purpose = "workout_plan", Provider = "ollama", IsActive = true },
             new AiModel { DisplayName = "Synthetic nutrition", ModelKey = "phase3-nutrition", Purpose = "nutrition_plan", Provider = "ollama", IsActive = true });
         await db.SaveChangesAsync();
@@ -207,10 +207,10 @@ internal static class Phase3Checks
             "daily batches remap to exactly three meals on every weekly day");
         var failedWeek = await client("ai_nutritionist"); var failedWeeklyState = State("nutrition"); failedWeeklyState.Period = "weekly";
         await generator.PrepareAsync(failedWeek, failedWeeklyState, "Weekly meals", default);
-        fake.FailOnCall = fake.Calls + 3;
+        fake.FailFromCall = fake.Calls + 3;
         check(!(await generator.ConfirmAsync(failedWeek, Form(failedWeeklyState), failedWeeklyState, default)).Success,
             "failure in a later daily batch fails the complete weekly request");
-        fake.FailOnCall = null;
+        fake.FailFromCall = null;
         check(!await db.PlanVersions.AnyAsync(x => x.ClientId == failedWeek) &&
             !await db.Notifications.AnyAsync(x => x.TargetUrl != null && x.TargetUrl.Contains(failedWeek.ToString())),
             "partial weekly batches leave no persisted plans or review notifications");
@@ -259,7 +259,7 @@ internal static class Phase3Checks
         {
             var otherAccess = new PlanWorkflowAccess(other, clock);
             var peer = new PlanGenerationService(other, fake, schema, otherAccess, new PlanRequestService(other, otherAccess, clock),
-                new PlanWorkflowService(other, new PlanWorkflowGate(other, otherAccess), clock), clock, NullLogger<PlanGenerationService>.Instance);
+                new PlanWorkflowService(other, new PlanWorkflowGate(other, otherAccess), clock), clock, NullLogger<PlanGenerationService>.Instance, new ClientKnowledge(Path.GetFullPath("LIFT/App_Data/Knowledge")));
             calls = fake.Calls;
             check((await peer.ConfirmAsync(raceClient, Form(raceState), raceState, default)).Success && fake.Calls == calls,
                 "phase3 simultaneous confirmation sees existing claim without another model call");
@@ -305,6 +305,176 @@ internal static class Phase3Checks
         check((await chatFlow.GetAsync(chatClient, default)).DraftId is null &&
             (await db.PlanRequests.SingleAsync(x => x.ClientId == chatClient)).Status == "pending_review",
             "phase3 chat clears confirmation and exposes persisted request status");
+        ClientAiRoute General() => new() { Intent = "general", PlanType = "", Period = "", Sex = "", HealthyAdult = "",
+            MealText = "", Portion = "", InScope = true, NeedsWeb = false, NeedsLocation = false, SearchQuery = "", Context = "none" };
+        foreach (var text in new[] { "كيف الغي الطلب", "بدي ألغي طلب الخطة", "How do I cancel my plan request?" })
+        {
+            var reply = await chatFlow.HandleAsync(chatClient, chatProfile, chatModel, text, default, decision: General(), currentState: new ClientAiWorkflowState());
+            check(reply is not null && (reply.Contains("ما انلغى") || reply.Contains("still open")) &&
+                (await db.PlanRequests.AsNoTracking().SingleAsync(x => x.ClientId == chatClient)).Status == "pending_review", "chat never claims an open request was cancelled: " + text);
+        }
+        var languageClient = await client("premium");
+        foreach (var (text, isArabic) in new[] { ("اعمل خطة تغذية وتمارين حسب ملفي", true), ("Create a nutrition and workout plan from my profile", false) })
+            foreach (var known in new[] { false, true })
+            {
+                // The earlier note is in the other language: only the latest message may decide.
+                var languageState = new ClientAiWorkflowState { Intent = "plan", PlanType = "workout", Period = "weekly", PlanRequestNotes = isArabic ? "Earlier English request text" : "طلب سابق بالعربي",
+                    Sex = known ? "male" : null, AdultHealthy = known ? true : null };
+                var reply = await generator.PrepareAsync(languageClient, languageState, text, default, isArabic);
+                check(isArabic ? !System.Text.RegularExpressions.Regex.IsMatch(reply.Replace("Mifflin-St Jeor", ""), "[A-Za-z]{3,}") : !System.Text.RegularExpressions.Regex.IsMatch(reply, "[\u0600-\u06ff]"),
+                    $"plan reply uses one language (arabic: {isArabic}, confirmation: {known})");
+            }
+        // Wrong data reported while a confirmation is open must stop it, whatever intent the model guessed.
+        var fixClient = await client("premium");
+        var fixProfile = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == fixClient);
+        ClientAiRoute Guess(string intent) => new() { Intent = intent, PlanType = "", Period = "", Sex = "", HealthyAdult = "",
+            MealText = "", Portion = "", InScope = intent != "general", NeedsWeb = false, NeedsLocation = false, SearchQuery = "", Context = "none" };
+        async Task<ClientAiWorkflowState> Pending()
+        {
+            await chatFlow.HandleAsync(fixClient, fixProfile, chatModel, "اعمل خطة تمارين حسب ملفي", default, decision: Guess("plan"),
+                currentState: new ClientAiWorkflowState { Sex = "male", AdultHealthy = true });
+            return await chatFlow.GetAsync(fixClient, default);
+        }
+        foreach (var text in new[] { "بياناتي غلط", "المعلومات مش صحيحة", "وزني غلط", "في غلط بالمعلومات", "وزني 75 مش 80", "بدي أعدل طولي", "هاد غلط", "غلط",
+            "هدفي تغير", "نسيت أحكي عندي حساسية من البيض", "بياناتي غلط بدي خطة جديدة", "My data is wrong", "The weight is incorrect", "I want to change my goal", "that's wrong information" })
+            foreach (var guess in new[] { "general", "plan", "clarify" })
+            {
+                var old = await Pending();
+                var oldDraft = old.DraftId; // the handler edits this state in place
+                check(oldDraft is not null, "confirmation is open before the correction");
+                var reply = await chatFlow.HandleAsync(fixClient, fixProfile, chatModel, text, default, decision: Guess(guess), currentState: old);
+                var after = await chatFlow.GetAsync(fixClient, default);
+                check(after.DraftId is null && after.PlanPreparation is null && reply is not null && (reply.Contains("ملفي الشخصي") || reply.Contains("My profile page")),
+                    $"wrong data stops the confirmation and points to the profile ({guess}): {text}");
+                check(!(await chatFlow.ConfirmAsync(fixClient, new ClientAiConfirmForm { DraftId = oldDraft!.Value, ConfirmProfile = true }, default)).Success &&
+                    !await db.PlanRequests.AnyAsync(x => x.ClientId == fixClient), "the stopped confirmation cannot create a plan");
+            }
+        var resumed = await Pending();
+        await chatFlow.HandleAsync(fixClient, fixProfile, chatModel, "بياناتي غلط", default, decision: Guess("general"), currentState: resumed);
+        await chatFlow.HandleAsync(fixClient, fixProfile, chatModel, "عدلت بياناتي", default, decision: Guess("general"));
+        check((await chatFlow.GetAsync(fixClient, default)).DraftId is not null, "saying the profile was updated prepares a new confirmation");
+        var assistant = new ClientAiService(db, fake, null!, NullLogger<ClientAiService>.Instance, chatFlow, null!, null!, null!, null!, new PlanWorkflowSchema(null!), null!);
+        AiConversation Thread(string body, int minutes)
+        {
+            var thread = new AiConversation { Id = Guid.NewGuid(), ClientId = fixClient, Title = "draft scope", CreatedAt = DateTimeOffset.UtcNow.AddMinutes(minutes) };
+            db.AiConversations.Add(thread);
+            db.AiMessages.Add(new AiMessage { Id = Guid.NewGuid(), ConversationId = thread.Id, Role = "assistant", Body = body, CreatedAt = thread.CreatedAt });
+            return thread;
+        }
+        var preparing = Thread((await chatFlow.GetAsync(fixClient, default)).Preview!, -5); var unrelated = Thread("Hello", -1); await db.SaveChangesAsync();
+        check((await assistant.GetAsync(fixClient, default, preparing.Id)).Workflow.DraftId is not null, "the conversation that prepared a plan keeps its confirmation");
+        check((await assistant.GetAsync(fixClient, default, newChat: true)) is { Workflow.DraftId: null, Messages.Count: 0 } && (await assistant.GetAsync(fixClient, default, unrelated.Id)).Workflow.DraftId is null, "a new or unrelated conversation starts without it");
+        check((await chatFlow.GetAsync(fixClient, default)).DraftId is not null, "opening a new conversation does not discard the confirmation");
+        var stale = await chatFlow.GetAsync(fixClient, default);
+        await db.ClientProfiles.Where(x => x.UserId == fixClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.ProfileRevision, p => p.ProfileRevision + 1).SetProperty(p => p.StartingWeightKg, p => p.StartingWeightKg + 5));
+        db.ChangeTracker.Clear();
+        check(!(await chatFlow.ConfirmAsync(fixClient, new ClientAiConfirmForm { DraftId = stale.DraftId!.Value, ConfirmProfile = true }, default)).Success &&
+            !await db.PlanRequests.AnyAsync(x => x.ClientId == fixClient), "a confirmation prepared before a profile edit cannot create a plan");
+        var openReply = await chatFlow.HandleAsync(chatClient, chatProfile, chatModel, "بياناتي غلط", default, decision: Guess("general"), currentState: new ClientAiWorkflowState());
+        check(openReply!.Contains("إلغاء الطلب"), "wrong data with an open request explains cancelling it");
+        var planState = new ClientAiWorkflowState { Intent = "plan", PlanType = "workout", DraftId = Guid.NewGuid() };
+        foreach (var text in new[] { "بياناتي صح", "ما في غلط بالبيانات", "كم سعرة بالتفاح؟", "تمام", "Everything is correct" })
+            check(ClientAiRouting.ApplyRules(text, planState, Guess("clarify")).Intent == "clarify", "ordinary replies do not stop a confirmation as wrong data: " + text);
+        foreach (var text in new[] { "كيف تغير وزني؟", "How has my weight changed?", "وزني 75", "التمرين هاد غلط لأيام التدريب؟", "شو الغلط في أكلي" })
+            check(ClientAiRouting.ApplyRules(text, new(), General()).Intent == "general", "questions without a confirmation keep their meaning: " + text);
+        check(ClientAiRouting.ApplyRules("أنا حامل وبياناتي غلط", planState, Guess("general")) is { } medical && medical.Intent is "refer" , "medical referral still outranks data corrections");
+
+        // Plan facts come from the profile; the chat asks only for what it leaves open.
+        var factsClient = await client("ai_nutritionist");
+        var account = new ClientAccountService(db, new ClientAiWorkflowSchema(new TestEnvironment()), new Microsoft.AspNetCore.Identity.PasswordHasher<LiftUser>(), new TestEnvironment(), TimeProvider.System, NullLogger<ClientAccountService>.Instance);
+        async Task<(string Reply, ClientAiWorkflowState State)> AskPlan(ClientAiWorkflowState? from = null)
+        {
+            var person = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == factsClient);
+            var text = await chatFlow.HandleAsync(factsClient, person, chatModel, "اعمل خطة تغذية حسب ملفي", default, decision: Guess("plan"), currentState: from ?? new ClientAiWorkflowState());
+            return (text!, await chatFlow.GetAsync(factsClient, default));
+        }
+        var asked = await AskPlan();
+        check(asked.State.DraftId is null && asked.Reply.Contains("الجنس") && asked.Reply.Contains("حمية") && asked.Reply.Contains("ملفي الشخصي"), "a plan request names every missing profile fact");
+        await account.SavePlanDetailsAsync(factsClient, "female", null, default);
+        asked = await AskPlan();
+        check(asked.State.DraftId is null && !asked.Reply.Contains("الجنس") && asked.Reply.Contains("حمية"), "a saved fact is not asked again");
+        await account.SavePlanDetailsAsync(factsClient, "female", "none", default);
+        asked = await AskPlan(new ClientAiWorkflowState { Sex = "male" });
+        check(asked.State.DraftId is not null && asked.State.PlanPreparation!.Sex == "female" && asked.State.PlanPreparation.AdultHealthy == true && asked.Reply.Contains("أنثى"), "a complete profile goes straight to confirmation and overrides old chat answers");
+        await account.SavePlanDetailsAsync(factsClient, "male", "none", default);
+        check(!(await chatFlow.ConfirmAsync(factsClient, new ClientAiConfirmForm { DraftId = asked.State.DraftId!.Value, ConfirmProfile = true }, default)).Success &&
+            !await db.PlanRequests.AnyAsync(x => x.ClientId == factsClient), "changing a profile fact after the preview stops the old confirmation");
+        foreach (var status in new[] { "has", "unsure" })
+        {
+            await account.SavePlanDetailsAsync(factsClient, "male", status, default);
+            asked = await AskPlan(new ClientAiWorkflowState { AdultHealthy = true });
+            check(asked.State.DraftId is null && asked.Reply.Contains("أخصائي التغذية"), "a special diet answer sends calorie targets to the nutritionist: " + status);
+        }
+        await account.SavePlanDetailsAsync(factsClient, "male", "none", default);
+        var birth = await db.ClientProfiles.AsNoTracking().Where(x => x.UserId == factsClient).Select(x => x.BirthDate).SingleAsync();
+        await db.ClientProfiles.Where(x => x.UserId == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.BirthDate, DateOnly.FromDateTime(DateTime.UtcNow).AddYears(-17)));
+        asked = await AskPlan();
+        check(asked.State.DraftId is null, "a client under 18 never gets an automatic calorie estimate");
+        await db.ClientProfiles.Where(x => x.UserId == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.BirthDate, birth));
+
+        var summary = await account.GetAsync(factsClient, default);
+        check(summary.CompletePercent is > 0 and < 100 && summary.Missing.Any(x => x.Label == "Phone" && x.Step == 0) && summary.Missing.All(x => x.Label is not ("Sex" or "Special diet")), "the profile lists what is still missing");
+        var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<LiftUser>();
+        await db.Users.Where(x => x.Id == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.PasswordHash, hasher.HashPassword(new LiftUser(), "Old-test-pass1")));
+        var version = await db.Users.AsNoTracking().Where(x => x.Id == factsClient).Select(x => x.AuthVersion).SingleAsync();
+        ClientPasswordForm Passwords(string current, string next) => new() { CurrentPassword = current, NewPassword = next, ConfirmPassword = next };
+        check((await account.ChangePasswordAsync(factsClient, Passwords("wrong", "New-test-pass1"), default)).Error is not null &&
+            (await account.ChangePasswordAsync(factsClient, Passwords("Old-test-pass1", "Old-test-pass1"), default)).Error is not null, "a wrong or unchanged password is refused");
+        var passwordResult = await account.ChangePasswordAsync(factsClient, Passwords("Old-test-pass1", "New-test-pass1"), default);
+        var stored = await db.Users.AsNoTracking().SingleAsync(x => x.Id == factsClient);
+        check(passwordResult.Error is null && passwordResult.AuthVersion == version + 1 && stored.AuthVersion == version + 1 &&
+            hasher.VerifyHashedPassword(stored, stored.PasswordHash, "New-test-pass1") != Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed, "a new password is stored hashed and signs out other devices");
+        await db.Users.Where(x => x.Id == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.PasswordHash, ""));
+        check((await account.ChangePasswordAsync(factsClient, Passwords("", "New-test-pass1"), default)).Error!.Contains("Google"), "a Google account is sent to the reset email");
+        var root = Path.Combine(Path.GetTempPath(), "lift-photo-checks-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var photos = new ClientAccountService(db, new ClientAiWorkflowSchema(new TestEnvironment()), hasher, new TestEnvironment { ContentRootPath = root }, TimeProvider.System, NullLogger<ClientAccountService>.Instance);
+            Microsoft.AspNetCore.Http.FormFile Upload(byte[] bytes, string name) => new(new MemoryStream(bytes), 0, bytes.Length, "photo", name);
+            var jpeg = new byte[64]; jpeg[0] = 0xff; jpeg[1] = 0xd8; jpeg[2] = 0xff;
+            check(await photos.SavePhotoAsync(factsClient, Upload(System.Text.Encoding.UTF8.GetBytes("<script>alert(1)</script>"), "photo.jpg"), default) is not null &&
+                await photos.SavePhotoAsync(factsClient, Upload(new byte[ClientAccountService.MaxPhotoBytes + 1], "big.jpg"), default) is not null && photos.FindPhoto(factsClient) is null, "files that are not photos, or are too large, are refused");
+            check(await photos.SavePhotoAsync(factsClient, Upload(jpeg, "../../evil.html"), default) is null && await photos.SavePhotoAsync(factsClient, Upload(jpeg, "second.png"), default) is null &&
+                Directory.GetFiles(root, "*", SearchOption.AllDirectories) is [var only] && only.EndsWith(".jpg") && photos.FindPhoto(factsClient)!.Value.ContentType == "image/jpeg", "a new photo replaces the old one and ignores the uploaded name");
+            check(await photos.IsAssignedAsync(nutritionNotice.UserId, "nutritionist", factsClient, default) && !await photos.IsAssignedAsync(nutritionNotice.UserId, "coach", factsClient, default) &&
+                !await photos.IsAssignedAsync(Guid.NewGuid(), "nutritionist", factsClient, default), "only the assigned specialist can open a client photo");
+            var specialist = nutritionNotice.UserId;
+            check(await photos.SavePhotoAsync(specialist, Upload(jpeg, "me.jpg"), default, "nutritionist") is null && (await new NutritionistWorkspaceService(db).GetProfileAsync(specialist)).PhotoUrl!.StartsWith("/Nutritionist/Photo?v="), "a nutritionist can add an own photo");
+            check(await photos.FindSpecialistPhotoAsync(specialist, default) is not null && await photos.FindSpecialistPhotoAsync(factsClient, default) is null, "clients can open specialist photos but never another client's photo");
+            check((await new ClientInteractionService(db, null!).GetMessagesAsync(factsClient, null)).Assigned.Single(x => x.SpecialistId == specialist).PhotoUrl!.StartsWith("/Client/SpecialistPhoto/" + specialist), "the client sees the specialist's photo address");
+            var refused = false; try { await photos.SavePhotoAsync(specialist, Upload(jpeg, "me.jpg"), default, "coach"); } catch (InvalidOperationException) { refused = true; }
+            check(refused, "an account can only be changed under its own role");
+            await db.Users.Where(x => x.Id == specialist).ExecuteUpdateAsync(x => x.SetProperty(p => p.PasswordHash, hasher.HashPassword(new LiftUser(), "Old-test-pass1")));
+            check((await photos.ChangePasswordAsync(specialist, Passwords("wrong", "New-test-pass1"), default, "nutritionist")).Error is not null && (await photos.ChangePasswordAsync(specialist, Passwords("Old-test-pass1", "New-test-pass1"), default, "nutritionist")).Error is null, "a specialist changes the password with the current one");
+            db.ChangeTracker.Clear(); await photos.RemovePhotoAsync(specialist, default, "nutritionist");
+            check(photos.FindPhoto(specialist) is null && photos.FindPhoto(factsClient) is not null, "removing one photo leaves the others");
+            var directory = new AdminService(db, NullLogger<AdminService>.Instance, new TestEnvironment());
+            await db.Users.Where(x => x.Id == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.Status, "suspended"));
+            var suspended = await directory.GetDashboardAsync(null, 1, 1, 1, default, "suspended");
+            check(suspended.Clients.Any(x => x.Id == factsClient) && suspended.Clients.All(x => x.Status == "suspended") && (await directory.GetDashboardAsync(null, 1, 1, 1, default, "active")).Clients.All(x => x.Status == "active"), "the admin status filter covers every page of clients");
+            check((await directory.GetDashboardAsync(null, 1, 1, 1, default, role: "nutritionist")).Active is { Count: > 0 } found && found.All(x => x.Role == "nutritionist"), "the admin role filter returns only that role");
+            await db.Users.Where(x => x.Id == factsClient).ExecuteUpdateAsync(x => x.SetProperty(p => p.Status, "active"));
+            var adminNotices = new AdminNotificationService(db, TimeProvider.System);
+            var noticeAdmin = new LiftUser { Id = Guid.NewGuid(), FullName = "Notice Admin", Email = Guid.NewGuid().ToString("N") + "@notice.test", PasswordHash = "x", Role = "admin", Status = "active", CreatedAt = DateTimeOffset.UtcNow };
+            var applicant = new LiftUser { Id = Guid.NewGuid(), FullName = "Old Applicant", Email = Guid.NewGuid().ToString("N") + "@notice.test", PasswordHash = "x", Role = "coach", Status = "pending", CreatedAt = DateTimeOffset.UtcNow.AddDays(-90) };
+            db.Users.AddRange(noticeAdmin, applicant); await db.SaveChangesAsync();
+            var firstNotices = await adminNotices.ListAsync(noticeAdmin.Id, default);
+            var application = firstNotices.SingleOrDefault(x => x.Name == "Old Applicant");
+            check(application is { Waiting: true, Unread: true, Url: "/Admin/Specialists" } && firstNotices.Any(x => x.Group == "account"), "admin notifications list waiting requests of any age and recent clients");
+            check(await adminNotices.ReadAsync(noticeAdmin.Id, application!.Id, default) == "/Admin/Specialists" && await adminNotices.ReadAsync(noticeAdmin.Id, application.Id, default) == "/Admin/Specialists" &&
+                !(await adminNotices.ListAsync(noticeAdmin.Id, default)).Single(x => x.Id == application.Id).Unread && await db.Notifications.CountAsync(x => x.UserId == noticeAdmin.Id) == 1, "opening a notification marks it read once");
+            check((await adminNotices.ListAsync(Guid.NewGuid(), default)).All(x => x.Unread) && await adminNotices.ReadAsync(noticeAdmin.Id, Guid.NewGuid(), default) is null, "read state belongs to one admin and unknown notifications are refused");
+            await adminNotices.ReadAsync(noticeAdmin.Id, null, default);
+            check((await adminNotices.PageAsync(noticeAdmin.Id, "unread", 1, default)) is { Unread: 0, Items.Count: 0 }, "all notifications can be marked as read");
+            db.ChangeTracker.Clear(); await db.Users.Where(x => x.Id == applicant.Id).ExecuteUpdateAsync(x => x.SetProperty(p => p.Status, "rejected"));
+            await photos.RemovePhotoAsync(factsClient, default);
+            check(photos.FindPhoto(factsClient) is null && await db.Users.AsNoTracking().Where(x => x.Id == factsClient).Select(x => x.PhotoUrl).SingleAsync() is null, "removing a photo deletes the file");
+        }
+        finally { if (Directory.Exists(root)) Directory.Delete(root, true); }
+        db.ChangeTracker.Clear();
+
+        check(ClientAiRouting.ApplyRules("كيف الغي الاشتراك", new(), General()).Intent == "general" &&
+            ClientAiRouting.ApplyRules("الغي الطلب القديم واعمل خطة تغذية جديدة", new(), General()).Intent == "plan", "cancel wording does not capture subscriptions or new plan requests");
 
         var reviews = new PlanReviewService(db);
         var informationVersion = Convert.ToBase64String(foodComponent.Version);
@@ -365,6 +535,21 @@ internal static class Phase3Checks
         var profileService = new ClientService(db, TimeProvider.System);
         var updatedProfile = (await profileService.GetProfileAsync(coachClient)).Form;
         updatedProfile.FoodHabits = "A nutrition-only preference change";
+        var accountService = new ClientAccountService(db, new ClientAiWorkflowSchema(new TestEnvironment()), new Microsoft.AspNetCore.Identity.PasswordHasher<LiftUser>(), new TestEnvironment(), TimeProvider.System, NullLogger<ClientAccountService>.Instance);
+        var beforeInfo = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == coachClient);
+        var requestsBefore = await db.PlanRequests.AsNoTracking().Where(x => x.ClientId == coachClient).OrderBy(x => x.Id).Select(x => x.Status).ToListAsync();
+        await accountService.SavePersonalInfoAsync(coachClient, new() { FullName = "  Updated Name ", Phone = " +962 79 000 0000 " }, default);
+        var infoUser = await db.Users.AsNoTracking().SingleAsync(x => x.Id == coachClient);
+        var afterInfo = await db.ClientProfiles.AsNoTracking().SingleAsync(x => x.UserId == coachClient);
+        check(infoUser.FullName == "Updated Name" && infoUser.Phone == "+962 79 000 0000", "personal information saves trimmed name and phone");
+        check(afterInfo.ProfileRevision == beforeInfo.ProfileRevision && afterInfo.Goal == beforeInfo.Goal &&
+            requestsBefore.SequenceEqual(await db.PlanRequests.AsNoTracking().Where(x => x.ClientId == coachClient).OrderBy(x => x.Id).Select(x => x.Status).ToListAsync()), "personal information leaves the profile and plan requests unchanged");
+        foreach (var bad in new ClientPersonalInfoForm[] { new() { FullName = "" }, new() { FullName = "Name", Phone = "<b>call me</b>" } })
+        {
+            var refused = false;
+            try { await accountService.SavePersonalInfoAsync(coachClient, bad, default); } catch (System.ComponentModel.DataAnnotations.ValidationException) { refused = true; }
+            check(refused, "invalid personal information is refused");
+        }
         await profileService.SaveProfileAsync(coachClient, updatedProfile);
         check((await new CurrentPlanReader(db).GetAsync(coachClient)).Count == 1, "phase5 unrelated nutrition change preserves managed workout");
         updatedProfile.HeightCm++;
@@ -375,7 +560,7 @@ internal static class Phase3Checks
             "phase5 profile invalidation preserves historical publication timestamp");
     }
 
-    private sealed class TestEnvironment : IWebHostEnvironment
+    internal sealed class TestEnvironment : IWebHostEnvironment
     {
         public string ApplicationName { get; set; } = "WorkflowChecks";
         public string EnvironmentName { get; set; } = "Testing";
@@ -389,7 +574,7 @@ internal static class Phase3Checks
     {
         public int Calls { get; private set; }
         public bool FailNutrition { get; set; }
-        public int? FailOnCall { get; set; }
+        public int? FailFromCall { get; set; }
         public bool Block { get; set; }
         public TaskCompletionSource Started { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
         public TaskCompletionSource Release { get; private set; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -402,15 +587,9 @@ internal static class Phase3Checks
         {
             Calls++;
             if (Block) { Started.TrySetResult(); await Release.Task.WaitAsync(ct); }
-            if (model == "phase3-workout") return """{"title":"Daily walk","notes":"Review required","exercises":[{"day":1,"name":"Walk","sets":1,"reps":"easy","durationMinutes":10,"instructions":"Comfortable pace"}]}""";
-            if (FailNutrition || FailOnCall == Calls) return """{"title":"Invalid","notes":"","meals":[]}""";
-            using var payload = JsonDocument.Parse(messages.Last().Content);
-            var targets = payload.RootElement.GetProperty("Targets").Deserialize<NutritionTargets>()!;
-            var days = payload.RootElement.GetProperty("Days").GetInt32();
-            return JsonSerializer.Serialize(new { title = "Daily meals", notes = "Estimates for professional review", meals =
-                Enumerable.Range(1, days).SelectMany(day => Enumerable.Range(1, 3).Select(meal => new {
-                    day, name = "Meal " + meal, description = "Synthetic meal with stated portions", protein = targets.Protein / 3,
-                    carbs = targets.Carbs / 3, fat = targets.Fat / 3 })) });
+            if (model == "phase3-workout") return SchemaModel.Answer(format);
+            if (FailNutrition || Calls >= FailFromCall) return """{"title":"Invalid","notes":"","meals":[]}""";
+            return SchemaModel.Answer(format);
         }
     }
 }

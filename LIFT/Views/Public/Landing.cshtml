@@ -1,3 +1,17 @@
+@using Microsoft.EntityFrameworkCore
+@inject LIFT.Services.PlanDescriptions Descriptions
+@inject LIFT.Data.LiftDbContext PlanDb
+@{
+  var planText = await Descriptions.WrittenAsync();
+  var plans = await PlanDb.SubscriptionPlans.AsNoTracking().Where(x => x.IsActive && x.Code != "ai").OrderBy(x => x.MonthlyPrice).ThenBy(x => x.Id).ToListAsync();
+  (string[] Points, string Link, string Action) About(string code) => code switch
+  {
+    "free" => (["Activity and progress tracking", "General workout and food guidance"], "/Account/Register", "Start free"),
+    "ai_coach" => (["Personalized AI guidance", "Coach for training"], "/Public/HowItWorks?plan=coach", "See how it works"),
+    "ai_nutritionist" => (["Personalized AI guidance", "Nutritionist for food"], "/Public/HowItWorks?plan=nutrition", "See how it works"),
+    _ => (["Coach and nutritionist support", "Separate conversations for each area"], "/Public/HowItWorks?plan=premium", "See how it works")
+  };
+}
 @{ Layout = null; }
 <!doctype html>
 <html lang="en" data-theme="dark">
@@ -10,13 +24,14 @@
   <link rel="preload" href="/Public/LandingPage/assets/editorial-house.png" as="image">
   <link rel="preload" href="/Public/LandingPage/assets/editorial-athlete.png" as="image">
   <link rel="stylesheet" href="/Public/LandingPage/editorial-journey.css">
-  <link rel="stylesheet" href="/Public/LandingPage/editorial-extras.css">
+  <link rel="stylesheet" href="/Public/LandingPage/editorial-extras.css" asp-append-version="true">
   <link rel="stylesheet" href="/Public/public-shell.css">
   <link rel="stylesheet" href="/Public/LandingPage/landing-polish.css" asp-append-version="true">
+  <link rel="stylesheet" href="/Public/public-pro.css" asp-append-version="true">
   <script src="/Shared/JS/theme.js"></script>
-  <script src="/Public/public-navbar.js" defer></script>
-  <script src="/Public/public-footer.js" defer></script>
-  <script src="/Public/LandingPage/editorial-journey.js" defer></script>
+  <script src="/Public/public-navbar.js" asp-append-version="true" defer></script>
+  <script src="/Public/public-footer.js" asp-append-version="true" defer></script>
+  <script src="/Public/LandingPage/editorial-journey.js" asp-append-version="true" defer></script>
   <noscript><style>.journey{height:100svh}.accessible-story{display:grid;gap:1rem;padding:2rem 6vw 4rem}.accessible-story article{padding:1.5rem;background:#f3f4dc;border-radius:18px}.accessible-story p{line-height:1.6}.accessible-story a{color:#304d36}</style></noscript>
 </head>
 <body>
@@ -40,22 +55,22 @@
           <img class="athlete-pose pose-food" src="/Public/LandingPage/assets/editorial-food.png" alt="Preparing nutritious meal" loading="lazy">
         </div>
 
-        <div class="hero-left"><p class="eyebrow">LIFESTYLE & INTELLIGENT FITNESS</p><h1>A plan built<br>around <em>you.</em></h1><p>Training and nutrition that make room for the life you actually live.</p><a href="#inside" class="hero-link">Explore the journey </a></div>
+        <div class="hero-left"><p class="eyebrow">Lifestyle &amp; intelligent fitness</p><h1>A plan built<br>around <em>you.</em></h1><p>Training and nutrition that make room for the life you actually live.</p><a href="#inside" class="hero-link">Explore the journey </a></div>
         <div class="hero-right" aria-label="LIFT pillars"><div><span>Move<br><small>with purpose</small></span></div><div><span>Fuel<br><small>your day</small></span></div><div><span>Grow<br><small>at your pace</small></span></div></div>
-        <div class="scroll-hint">SCROLL TO STEP INSIDE </div>
+        <div class="scroll-hint">Scroll to step inside</div>
 
         <!-- Scene 03: Input -> Inside the Phone -> Output inside Phone -->
         <div class="plan-story" aria-label="Input to AI generation to output plan">
           <div class="plan-stream input-stream">
-            <div class="stream-badge"><span class="pulse-dot"></span> HER CONTEXT & INPUT</div>
+            <div class="stream-badge"><span class="pulse-dot"></span> Her day, in her words</div>
             <h2 class="stream-title">HER REALITY<br><em>ENTERS THE PHONE.</em></h2>
-            <p class="stream-desc">Goals, sudden schedule cuts, and food routines stream straight into her device.</p>
+            <p class="stream-desc">Her goal, a shorter day and what she likes to eat go straight into LIFT.</p>
 
             <div class="stream-cards-list">
               <div class="flow-card flow-card-1">
 
                 <div>
-                  <small>PRIMARY GOAL</small>
+                  <small>Primary goal</small>
                   <strong>Build Functional Strength</strong>
                 </div>
                 <span class="flow-check">✓</span>
@@ -63,15 +78,15 @@
               <div class="flow-card flow-card-2 highlight-shift">
 
                 <div>
-                  <small>TODAY'S TIME WINDOW</small>
+                  <small>Time today</small>
                   <strong><s>45 Min</s> <span class="time-urgent">25 Minutes Only</span></strong>
                 </div>
-                <span class="flow-tag">Recalibrating</span>
+                <span class="flow-tag">Changed</span>
               </div>
               <div class="flow-card flow-card-3">
 
                 <div>
-                  <small>DINNER PREFERENCE</small>
+                  <small>Dinner</small>
                   <strong>Quick Pantry Meal & High Protein</strong>
                 </div>
                 <span class="flow-check">✓</span>
@@ -94,7 +109,7 @@
                   <div class="screen-logo">LIFT<span>.</span>AI</div>
                   <div class="screen-status-pill">
 
-                    <span class="ai-status-text">AI Generating</span>
+                    <span class="ai-status-text">Preparing</span>
                   </div>
                 </div>
 
@@ -102,9 +117,9 @@
                 <div class="ai-compute-stage">
                   <div class="screen-receiving-badge">RECEIVING YOUR CONTEXT</div>
                   <div class="phone-incoming-chips">
-                    <div class="incoming-chip chip-1"> Strength Goal Ingested</div>
-                    <div class="incoming-chip chip-2"> 25-Min Compression Applied</div>
-                    <div class="incoming-chip chip-3"> 15-Min Dinner Constraint</div>
+                    <div class="incoming-chip chip-1"> Goal: strength</div>
+                    <div class="incoming-chip chip-2"> Time: 25 minutes</div>
+                    <div class="incoming-chip chip-3"> Dinner: 15 minutes</div>
                   </div>
 
                   <div class="ai-neural-mesh">
@@ -118,30 +133,30 @@
 
                   <div class="ai-generation-bars">
                     <div class="gen-bar"><span class="gen-progress"></span></div>
-                    <div class="gen-step-label">Generating workout & meal output...</div>
+                    <div class="gen-step-label">Preparing her workout and meal…</div>
                   </div>
                 </div>
 
                 <!-- Stage B Inside Phone: Final Generated Plan Result -->
                 <div class="screen-plan-card">
                   <div class="screen-plan-head">
-                    <span class="plan-badge">AI PLAN READY</span>
-                    <span class="plan-time">TODAY • 25 MIN</span>
+                    <span class="plan-badge">Plan ready</span>
+                    <span class="plan-time">Today · 25 min</span>
                   </div>
 
                   <div class="plan-item-preview">
-                    <div class="item-tag move-tag">MOVE</div>
+                    <div class="item-tag move-tag">Workout</div>
                     <div>
                       <strong>Full-Body Strength</strong>
-                      <small>3 Circuits • Mirror Coach Daniel</small>
+                      <small>3 rounds with coach Daniel</small>
                     </div>
                   </div>
 
                   <div class="plan-item-preview">
-                    <div class="item-tag fuel-tag">FUEL</div>
+                    <div class="item-tag fuel-tag">Meal</div>
                     <div>
                       <strong>Warm Chicken & Bean Bowl</strong>
-                      <small>15 Min • Cook with Dina</small>
+                      <small>15 min · cook with Dina</small>
                     </div>
                   </div>
 
@@ -158,7 +173,7 @@
         <!-- Scene 04: Coach video with a focused story beside it -->
         <div class="beat beat-coach" aria-label="Live 1-on-1 coaching session">
           <div class="beat-copy coach-copy">
-            <span class="beat-copy-kicker"><span class="beat-copy-rule"></span> 03 / TRAINING SUPPORT</span>
+            <span class="beat-copy-kicker"><span class="beat-copy-rule"></span> Training support</span>
             <h2>See the move.<br><em>Then make it yours.</em></h2>
             <p>Her coach demonstrates the exercise first. She watches the form, then follows it in her own space—with guidance that fits the time she has.</p>
             <div class="beat-copy-steps" aria-label="Coaching sequence"><span>Watch the form</span><span>Try the movement</span><span>Keep going</span></div>
@@ -173,10 +188,10 @@
               </div>
               <div class="mac-window-title">
 
-                <span>LIFT Connect — Live Form Guidance</span>
+                <span>LIFT Connect — live form guidance</span>
               </div>
               <div class="live-status-badge">
-                <span class="rec-red"></span> COACH SESSION
+                <span class="rec-red"></span> Coach session
               </div>
             </div>
 
@@ -244,7 +259,7 @@
         <!-- Scene 05: Nutrition video with a focused story beside it -->
         <div class="beat beat-nutrition" aria-label="Nutritionist video and preparation guide">
           <div class="beat-copy nutrition-copy">
-            <span class="beat-copy-kicker"><span class="beat-copy-rule"></span> 04 / NUTRITION SUPPORT</span>
+            <span class="beat-copy-kicker"><span class="beat-copy-rule"></span> Nutrition support</span>
             <h2>Food that works<br><em>in real life.</em></h2>
             <p>A short cooking guide helps turn her meal plan into dinner. Her nutritionist keeps the choice practical for her routine and the time she has.</p>
             <div class="beat-copy-steps" aria-label="Nutrition sequence"><span>See the recipe</span><span>Make the meal</span><span>Stay on track</span></div>
@@ -259,9 +274,9 @@
               </div>
               <div class="mac-window-title">
 
-                <span>LIFT Kitchen — 15-Min Dinner Prep Masterclass</span>
+                <span>LIFT Kitchen — dinner in 15 minutes</span>
               </div>
-              <div class="video-quality-tag">RECIPE GUIDE</div>
+              <div class="video-quality-tag">Recipe guide</div>
             </div>
 
             <!-- Video Player Stage with Realistic Video Controls -->
@@ -320,7 +335,7 @@
           </div>
         </div>
 
-        <div class="beat beat-finale"><p class="eyebrow">THE LIFE BEHIND THE PROGRESS</p><h2>ONE LIFE.<br>SUPPORT THAT<br><em>MOVES WITH IT.</em></h2><p>AI for the starting plan. A coach for training. A nutritionist for food. She stays at the center.</p><a href="/Account/Register">START YOUR JOURNEY </a><small>Illustrative Premium journey. Specialist support depends on your plan.</small></div>
+        <div class="beat beat-finale"><p class="eyebrow">The life behind the progress</p><h2>One life. <br>Support that <em>moves with it.</em></h2><p class="finale-description">AI to get you started. A coach for your training. A nutritionist for your meals. All built around you.</p><div class="finale-actions"><a href="/Account/Register">Start your journey</a><a class="is-quiet" href="#plans">See the plans</a></div><small>Illustrative Premium journey. Specialist support depends on your plan.</small></div>
         <div class="progress" aria-hidden="true"><span></span></div>
         <span class="scene-count" aria-hidden="true">01 / 06</span>
       </div>
@@ -334,29 +349,25 @@
     </section>
     <section class="journey-followup plan-section" id="plans" aria-labelledby="plans-title">
       <div class="followup-wrap">
-        <p class="followup-kicker">FIND YOUR FIT / 01</p>
-        <div class="followup-heading"><h2 id="plans-title">One starting point.<br><em>Four ways to grow.</em></h2><p>Start with the support you need today. Your training and nutrition experience can grow with you.</p></div>
+        <div class="followup-heading"><h2 id="plans-title">One starting point.<br><em>Four ways to grow.</em></h2><p>Start with the support you need today. You can change your plan later.</p></div>
         <div class="plan-grid">
-          <article><span>01 / FREE</span><h3>Build your foundation.</h3><p>Track workouts and meals, follow your activity, and use general guidance to build a routine.</p><ul><li>Activity and progress tracking</li><li>General workout and food guidance</li></ul><a href="/Account/Register">Start free </a></article>
-          <article><span>02 / AI + COACH</span><h3>Move with guidance.</h3><p>Get AI planning shaped around your routine and a coach to support your training.</p><ul><li>Personalized AI guidance</li><li>Coach for training</li></ul><a href="/Public/HowItWorks?plan=coach">Explore AI + Coach </a></article>
-          <article><span>03 / AI + NUTRITIONIST</span><h3>Make food work for you.</h3><p>Get AI planning and a nutritionist to help make your food plan practical.</p><ul><li>Personalized AI guidance</li><li>Nutritionist for food</li></ul><a href="/Public/HowItWorks?plan=nutrition">Explore AI + Nutritionist </a></article>
-          <article><span>04 / PREMIUM</span><h3>Bring both together.</h3><p>Get AI planning plus a coach for training and a nutritionist for food.</p><ul><li>Coach and nutritionist support</li><li>Separate conversations for each area</li></ul><a href="/Public/HowItWorks?plan=premium">Explore Premium </a></article>
+        @foreach (var plan in plans)
+        {
+          var about = About(plan.Code);
+          <article data-plan="@plan.Code"><h3>@plan.Name</h3>
+            <p class="plan-price">@if (plan.MonthlyPrice == 0) { <strong>Free</strong> } else { <strong><bdi>$@plan.MonthlyPrice.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)</bdi></strong><span>per month</span> }</p>
+            <p>@(planText.GetValueOrDefault(plan.Code) ?? (plan.Code == "free" ? "Track workouts and meals, follow your activity, and use general guidance to build a routine." : LIFT.Services.PlanDescriptions.BuiltIn(plan.Code)))</p>
+            <ul>@foreach (var point in about.Points) { <li>@point</li> }</ul><a href="@about.Link">@about.Action</a></article>
+        }
         </div>
       </div>
     </section>
     <section class="journey-followup feedback-section" id="feedback" aria-labelledby="feedback-title">
       <div class="followup-wrap">
-        <p class="followup-kicker">COMMUNITY STORIES / 02</p>
-        <div class="followup-heading"><h2 id="feedback-title">Stories behind<br><em>the progress.</em></h2><p>Explore how different kinds of support can fit into everyday life.</p></div>
-        <p class="feedback-disclaimer">Illustrative preview stories. Names, photos and results are examples until approved client feedback is available.</p>
-        <div class="feedback-grid">
-          <details><summary><img src="/Public/LandingPage/assets/real-life-progress.jpg" alt="Illustrative portrait" loading="lazy"><span class="feedback-meta">JORDAN LEE · AI + COACH</span><strong>“I finally found a training rhythm that fits my week.”</strong><span class="feedback-open">Read the story </span></summary><div class="feedback-detail"><p>The short sessions helped me stay consistent around work. My coach's exercise guidance made each workout easier to follow.</p><small>Illustrative example · 4 workouts each week over an 8-week routine</small></div></details>
-          <details><summary><img src="/Public/LandingPage/assets/real-life-nutrition.jpg" alt="Illustrative portrait" loading="lazy"><span class="feedback-meta">MAYA BROOKS · AI + NUTRITIONIST</span><strong>“Food planning became something I could actually keep up.”</strong><span class="feedback-open">Read the story </span></summary><div class="feedback-detail"><p>The meal preparation videos gave me practical ideas for busy evenings. I could ask my nutritionist about ingredients that fit my routine.</p><small>Illustrative example · Meal planning on 5 days each week</small></div></details>
-          <details><summary><img src="/Public/LandingPage/assets/real-life-time.jpg" alt="Illustrative portrait" loading="lazy"><span class="feedback-meta">ALEX MORGAN · PREMIUM</span><strong>“Seeing my progress together kept me moving forward.”</strong><span class="feedback-open">Read the story </span></summary><div class="feedback-detail"><p>Having training and nutrition support in one place helped me keep a steady routine and see how small changes added up.</p><small>Illustrative example · 3 months of consistent check-ins</small></div></details>
-        </div>
+        @await Component.InvokeAsync("PublishedFeedback")
       </div>
     </section>
-    <section class="journey-followup next-section" aria-label="Explore LIFT further"><div class="followup-wrap next-grid"><article><span>GET TO KNOW US</span><h2>Made for real life.</h2><p>Learn what guides LIFT and find answers to common questions.</p><a href="/Public/About">About LIFT </a></article><article><span>WE'RE HERE TO HELP</span><h2>Let’s talk.</h2><p>Questions about your plan or the support available? Reach the LIFT team.</p><a href="/Public/Contact">Contact us </a></article></div></section>
+    <section class="journey-followup next-section" aria-label="Explore LIFT further"><div class="followup-wrap next-grid"><article><h2>Made for real life.</h2><p>Learn what guides LIFT and find answers to common questions.</p><a href="/Public/About">About LIFT </a></article><article><h2>Let’s talk.</h2><p>Questions about your plan or the support available? Reach the LIFT team.</p><a href="/Public/Contact">Contact us </a></article></div></section>
   </main>
   <lift-footer></lift-footer>
 </body>

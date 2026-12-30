@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using LIFT.Models;
 using LIFT.Services;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -14,15 +15,111 @@ public sealed class ClientController(IClientService service, IClientInteractionS
 {
     private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
 
-    [HttpGet] public async Task<IActionResult> Index() => View(await service.GetDashboardAsync(CurrentId));
-    [HttpGet] public async Task<IActionResult> Profile() => View(await service.GetProfileAsync(CurrentId));
+    [HttpGet]
+    public async Task<IActionResult> Feedback([FromServices] ClientFeedbackService feedback, CancellationToken ct)
+    {
+        var existing = await feedback.ForClientAsync(CurrentId, ct);
+        return View(new ClientFeedbackVm { Existing = existing, Form = existing is null ? new() : new()
+            { Body = existing.Body, Rating = existing.Rating, PublicationConsent = existing.PublicationConsent } });
+    }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> SaveProfile(ClientProfileForm form)
+    public async Task<IActionResult> Feedback([Bind(Prefix = "Form")] ClientFeedbackForm form,
+        [FromServices] ClientFeedbackService feedback, CancellationToken ct)
     {
-        if (!ModelState.IsValid) return View("Profile", new ClientProfileVm { Email = User.FindFirstValue(ClaimTypes.Email) ?? "", Form = form });
+        form.Body = form.Body?.Trim() ?? "";
+        if (form.Body.Length < 20) ModelState.AddModelError("Form.Body", "Please write at least 20 characters.");
+        if (!ModelState.IsValid)
+            return View(new ClientFeedbackVm { Form = form, Existing = await feedback.ForClientAsync(CurrentId, ct) });
+        await feedback.SaveAsync(CurrentId, form, ct);
+        TempData["Success"] = "Your feedback was saved. Only feedback you allow and an admin selects appears on the public page.";
+        return RedirectToAction(nameof(Feedback));
+    }
+
+    [HttpGet] public async Task<IActionResult> Index()
+    {
+        var model = await service.GetDashboardAsync(CurrentId);
+        var plans = await service.GetPlansAsync(CurrentId);
+        model.Today = ClientToday.From(plans, ClientLocalDate.Today); model.Term = plans.Term;
+        return View(model);
+    }
+    [HttpGet]
+    public async Task<IActionResult> Profile([FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        var model = await service.GetProfileAsync(CurrentId);
+        model.Account = await account.GetAsync(CurrentId, ct);
+        var details = await account.PlanDetailsAsync(CurrentId, ct);
+        model.Form.Sex = details?.Sex; model.Form.MedicalDietStatus = details?.MedicalDietStatus;
+        return View(model);
+    }
+
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public IActionResult Photo([FromServices] ClientAccountService account) =>
+        account.FindPhoto(CurrentId) is { } photo ? PhysicalFile(photo.Path, photo.ContentType) : NotFound();
+
+    [HttpGet, ResponseCache(Duration = 3600, Location = ResponseCacheLocation.Client)]
+    public async Task<IActionResult> SpecialistPhoto(Guid id, [FromServices] ClientAccountService account, CancellationToken ct) =>
+        await account.FindSpecialistPhotoAsync(id, ct) is { } photo ? PhysicalFile(photo.Path, photo.ContentType) : NotFound();
+
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(6 * 1024 * 1024)]
+    public async Task<IActionResult> SavePhoto(IFormFile? photo, [FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        var error = await account.SavePhotoAsync(CurrentId, photo, ct);
+        TempData[error is null ? "Success" : "Error"] = error ?? "Profile photo saved.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> RemovePhoto([FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        await account.RemovePhotoAsync(CurrentId, ct);
+        TempData["Success"] = "Profile photo removed.";
+        return RedirectToAction(nameof(Profile));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken, Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("password-recovery")]
+    public async Task<IActionResult> ChangePassword(ClientPasswordForm form, [FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        var (error, version) = ModelState.IsValid ? await account.ChangePasswordAsync(CurrentId, form, ct)
+            : ("Enter your current password and the same new password twice, with at least 8 characters.", 0);
+        if (error is not null) { TempData["PasswordError"] = error; return RedirectToAction(nameof(Profile), null, null, "account-security"); }
+        await RefreshSignInAsync("auth_version", version.ToString());
+        TempData["Success"] = "Password changed. Other devices were signed out.";
+        return RedirectToAction(nameof(Profile), null, null, "account-security");
+    }
+
+    /// <summary>Replaces one value in the current sign-in cookie without changing how long it lasts.</summary>
+    private async Task RefreshSignInAsync(string type, string value)
+    {
+        var session = await HttpContext.AuthenticateAsync();
+        if (session.Principal?.Identity is not ClaimsIdentity identity) return;
+        if (identity.FindFirst(type) is { } old) identity.RemoveClaim(old);
+        identity.AddClaim(new Claim(type, value));
+        await HttpContext.SignInAsync(session.Principal, session.Properties);
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SavePersonalInfo(ClientPersonalInfoForm form, [FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        if (!ModelState.IsValid || form.FullName.Trim().Length < 2)
+        {
+            TempData["Error"] = "Check your name (at least 2 characters) and phone number, then save again.";
+            return RedirectToAction(nameof(Profile), null, null, "personal-information");
+        }
+        await account.SavePersonalInfoAsync(CurrentId, form, ct);
+        // The page header reads the name from the sign-in cookie.
+        await RefreshSignInAsync(ClaimTypes.Name, form.FullName.Trim());
+        TempData["Success"] = "Personal information saved.";
+        return RedirectToAction(nameof(Profile), null, null, "personal-information");
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> SaveProfile(ClientProfileForm form, [FromServices] ClientAccountService account, CancellationToken ct)
+    {
+        if (!ModelState.IsValid) return View("Profile", new ClientProfileVm { Email = User.FindFirstValue(ClaimTypes.Email) ?? "", Form = form, Account = await account.GetAsync(CurrentId, ct) });
         if (form.TrainingDays.Any(x => x is < 1 or > 7)) return BadRequest();
         await service.SaveProfileAsync(CurrentId, form);
+        await account.SavePlanDetailsAsync(CurrentId, form.Sex, form.MedicalDietStatus, ct);
         TempData["Success"] = "Profile saved.";
         return RedirectToAction(form.CompleteOnboarding ? nameof(AiAssistant) : nameof(Profile));
     }
@@ -130,6 +227,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     {
         var selected = day ?? workflow.Today;
         if (!ModelState.IsValid || selected.Year is < 1900 or > 9998 || selected > workflow.Today) return BadRequest();
+        ViewData["RecordViewers"] = await workflow.RecordViewerRolesAsync(CurrentId, ct);
         return View(await workflow.FoodHistoryAsync(CurrentId, selected, ct));
     }
 
@@ -177,7 +275,7 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         TempData["Success"] = "Workout entry removed.";
         return RedirectToAction(nameof(FoodHistory), new { day });
     }
-    [HttpGet] public async Task<IActionResult> Progress() { var model = await service.GetProgressAsync(CurrentId); model.WaterMlToday = (await service.GetPlansAsync(CurrentId)).WaterMlToday; return View(model); }
+    [HttpGet] public async Task<IActionResult> Progress() => View(await service.GetProgressAsync(CurrentId));
 
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> SaveProgress([Bind(Prefix = "Form")] ClientProgressForm form)
@@ -185,13 +283,12 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         if (!ModelState.IsValid)
         {
             var model = await service.GetProgressAsync(CurrentId);
-            model.WaterMlToday = (await service.GetPlansAsync(CurrentId)).WaterMlToday;
             model.Form = form;
             model.OpenProgressDialog = true;
             return View("Progress", model);
         }
         await service.SaveProgressAsync(CurrentId, form);
-        TempData["Success"] = form.Frequency == "weekly" ? "Weekly progress saved." : "Daily progress saved.";
+        TempData["Success"] = "Weekly progress saved.";
         return RedirectToAction(nameof(Progress));
     }
 
@@ -199,18 +296,20 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     public async Task<IActionResult> TogglePlanItem(Guid itemId, string kind)
     {
         if (!await service.TogglePlanItemAsync(CurrentId, itemId, kind)) return BadRequest("Plan item is unavailable.");
-        return RedirectToAction(kind == "workout" ? nameof(Workout) : nameof(Nutrition));
+        return RedirectToAction(kind == "workout" ? nameof(Workout) : nameof(Nutrition), null, null, "item-" + itemId);
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> LogWater(int milliliters)
     {
         if (!await service.LogWaterAsync(CurrentId, milliliters)) return BadRequest("Choose 50 to 2000 ml.");
+        TempData["Success"] = "Water added.";
         return RedirectToAction(nameof(Progress));
     }
     [HttpPost, ValidateAntiForgeryToken]
     public async Task<IActionResult> ResetWater()
     {
         await service.ResetWaterAsync(CurrentId);
+        TempData["Success"] = "Today's water cleared.";
         return RedirectToAction(nameof(Progress));
     }
 
@@ -238,6 +337,14 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     public async Task<IActionResult> MarkNotificationRead(Guid id)
     {
         if (!await service.MarkNotificationReadAsync(CurrentId, id)) return NotFound();
+        return RedirectToAction(nameof(Notifications));
+    }
+
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> MarkAllNotificationsRead()
+    {
+        await service.MarkAllNotificationsReadAsync(CurrentId);
+        TempData["Success"] = "All notifications marked as read.";
         return RedirectToAction(nameof(Notifications));
     }
 
@@ -287,6 +394,17 @@ public sealed class ClientController(IClientService service, IClientInteractionS
         => View("BillingHistory", await billing.GetHistoryAsync(CurrentId, page, cancellationToken, subscriptionPage));
 
     [HttpGet]
+    public async Task<IActionResult> DownloadPaymentReport([FromServices] BillingService billing,
+        [FromServices] PlanPdfRenderer renderer, CancellationToken cancellationToken)
+    {
+        var history = await billing.GetHistoryAsync(CurrentId, 1, cancellationToken, includeAll: true);
+        var profile = await service.GetProfileAsync(CurrentId);
+        var html = ClientPaymentReport.BuildHtml(history, User.Identity?.Name ?? "Client", profile.Email);
+        return File(await renderer.RenderHtmlAsync(html, cancellationToken), "application/pdf",
+            $"LIFT-Payment-History-{history.AsOf:yyyyMMdd}.pdf");
+    }
+
+    [HttpGet]
     public async Task<IActionResult> Invoice(Guid id, [FromServices] BillingService billing, CancellationToken cancellationToken)
     {
         var invoice = await billing.GetInvoiceAsync(CurrentId, id, cancellationToken);
@@ -330,9 +448,15 @@ public sealed class ClientController(IClientService service, IClientInteractionS
     }
 
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelSubscription(Guid subscriptionId, CancellationToken cancellationToken)
+    public async Task<IActionResult> CancelSubscription(Guid subscriptionId, string? reason, CancellationToken cancellationToken)
     {
-        var cancelled = await checkout.CancelSubscriptionAsync(CurrentId, subscriptionId, cancellationToken);
+        reason = reason?.Trim();
+        if (reason is null || reason.Length is < 3 or > 1000)
+        {
+            TempData["Error"] = "Please enter a cancellation reason between 3 and 1000 characters.";
+            return RedirectToAction(nameof(Subscription));
+        }
+        var cancelled = await checkout.CancelSubscriptionAsync(CurrentId, subscriptionId, reason, cancellationToken);
         TempData[cancelled ? "Success" : "Error"] = cancelled
             ? "Subscription cancelled. You are now on the Free plan."
             : "This subscription is no longer active. Refresh your membership page.";
@@ -354,6 +478,15 @@ public sealed class ClientController(IClientService service, IClientInteractionS
 
     [HttpGet] public async Task<IActionResult> AiAssistant(CancellationToken cancellationToken, Guid? conversationId = null, bool newChat = false)
         => View(await ai.GetAsync(CurrentId, cancellationToken, conversationId, newChat));
+
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(16384)]
+    public async Task<IActionResult> PageGuideFirstVisit(string page, [FromServices] ClientPageGuideService guides,
+        CancellationToken cancellationToken)
+    {
+        Response.Headers.CacheControl = "no-store";
+        if (!ClientPageGuideService.IsImportantPage(page)) return BadRequest();
+        return Json(new { show = await guides.TryShowFirstVisitAsync(CurrentId, page, cancellationToken) });
+    }
 
     [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(16384)]
     public async Task<IActionResult> PageHelp(string question, string pageContext, Guid? conversationId, CancellationToken cancellationToken)

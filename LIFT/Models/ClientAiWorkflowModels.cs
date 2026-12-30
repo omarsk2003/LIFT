@@ -50,6 +50,10 @@ public sealed class ClientMealSuggestion
 
 public sealed class ClientAiWorkflowState
 {
+    public Guid? MealAgentConversationId { get; set; }
+    public string? MealAgentRequest { get; set; }
+    public List<LIFT.Services.ClientMealAgent.Step> MealAgentSteps { get; set; } = [];
+    public bool MealAgentAwaitingDetails { get; set; }
     public string Intent { get; set; } = "general";
     public string? PlanType { get; set; }
     public string? Period { get; set; }

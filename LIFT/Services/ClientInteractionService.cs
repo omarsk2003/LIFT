@@ -20,7 +20,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
         where a.ClientId == clientId && a.Status == "active" && u.Status == "active" &&
             db.Subscriptions.Any(s => s.Id == a.SubscriptionId && s.Status == "active")
         select new ClientAssignedSpecialistVm(a.Id, a.SpecialistId, u.FullName,
-            a.SpecialistRole, p.Specialty)).ToListAsync();
+            a.SpecialistRole, p.Specialty, ClientAccountService.SpecialistPhotoUrl(a.SpecialistId, u.PhotoUrl))).ToListAsync();
 
     public async Task<ClientMessagesVm> GetMessagesAsync(Guid clientId, Guid? selectedId)
     {
@@ -33,7 +33,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
         var others = await (from p in db.ConversationParticipants.AsNoTracking()
             join u in db.Users.AsNoTracking() on p.UserId equals u.Id
             where conversationIds.Contains(p.ConversationId) && p.UserId != clientId
-            select new { p.ConversationId, u.Id, u.FullName, u.Role, u.Status }).ToListAsync();
+            select new { p.ConversationId, u.Id, u.FullName, u.Role, u.Status, u.PhotoUrl }).ToListAsync();
         var valid = conversations.Where(c =>
         {
             var people = others.Where(x => x.ConversationId == c.Id).ToList();
@@ -41,14 +41,17 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
             return c.Kind == "support" ? people[0].Role == "admin" :
                 people[0].Role == c.Kind && assigned.Any(a => a.SpecialistId == people[0].Id && a.Role == c.Kind);
         }).ToList();
+        var notStarted = assigned.Where(a => !valid.Any(c => c.Kind == a.Role && c.Status == "open" &&
+            others.Any(x => x.ConversationId == c.Id && x.Id == a.SpecialistId))).DistinctBy(a => a.SpecialistId).ToList();
         var validIds = valid.Select(x => x.Id).ToArray();
         var latest = await db.Messages.AsNoTracking().Where(x => validIds.Contains(x.ConversationId))
             .GroupBy(x => x.ConversationId).Select(g => new { Id = g.Key, At = g.Max(x => x.SentAt) }).ToListAsync();
         var threads = valid.Select(c => new ClientThreadVm(c.Id, c.Kind,
             others.Single(x => x.ConversationId == c.Id).FullName, c.Status,
-            latest.FirstOrDefault(x => x.Id == c.Id)?.At)).OrderByDescending(x => x.LastMessageAt).ToList();
+            latest.FirstOrDefault(x => x.Id == c.Id)?.At,
+            others.Where(x => x.ConversationId == c.Id && x.Role == c.Kind).Select(x => ClientAccountService.SpecialistPhotoUrl(x.Id, x.PhotoUrl)).SingleOrDefault())).OrderByDescending(x => x.LastMessageAt).ToList();
         var selected = selectedId.HasValue ? threads.FirstOrDefault(x => x.Id == selectedId.Value) : threads.FirstOrDefault();
-        if (selected is null) return new ClientMessagesVm { Threads = threads, Assigned = assigned };
+        if (selected is null) return new ClientMessagesVm { Threads = threads, Assigned = assigned, NotStarted = notStarted };
         var rows = await (from m in db.Messages.AsNoTracking()
             join u in db.Users.AsNoTracking() on m.SenderId equals u.Id
             where m.ConversationId == selected.Id orderby m.SentAt descending
@@ -56,7 +59,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
         var participant = await db.ConversationParticipants.SingleAsync(x => x.ConversationId == selected.Id && x.UserId == clientId);
         participant.LastReadAt = DateTimeOffset.UtcNow; await db.SaveChangesAsync();
         rows.Reverse();
-        return new ClientMessagesVm { Threads = threads, Selected = selected, Assigned = assigned,
+        return new ClientMessagesVm { Threads = threads, Selected = selected, Assigned = assigned, NotStarted = notStarted,
             Messages = rows.Select(x => new ClientMessageVm(x.Id, x.FullName, x.SenderId == clientId, x.Body, x.SentAt)).ToList() };
     }
 
@@ -169,7 +172,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
             join u in db.Users.AsNoTracking() on p.UserId equals u.Id
             where (u.Role == "coach" || u.Role == "nutritionist") && u.Status == "active" &&
                 p.ApprovedAt != null && p.AcceptingNewClients
-            select new { u.Id, u.FullName, u.Role, p.Specialty, p.Bio, p.ExperienceYears, p.Capacity }).ToListAsync();
+            select new { u.Id, u.FullName, u.Role, p.Specialty, p.Bio, p.ExperienceYears, p.Capacity, u.PhotoUrl }).ToListAsync();
         var activeCounts = await db.SpecialistAssignments.AsNoTracking().Where(x => x.Status == "active")
             .GroupBy(x => x.SpecialistId).Select(x => new { Id = x.Key, Count = x.Count() })
             .ToDictionaryAsync(x => x.Id, x => x.Count);
@@ -182,7 +185,7 @@ public sealed class ClientInteractionService(LiftDbContext db, IPaymentCheckoutS
                 .Select(x => new ClientPlanVm(x.Id, x.Code, x.Name, x.MonthlyPrice)).ToListAsync(),
             Assigned = await GetAssigned(clientId),
             Available = candidates.Select(x => new ClientAvailableSpecialistVm(x.Id, x.FullName, x.Role,
-                x.Specialty, x.Bio, x.ExperienceYears, x.Capacity - activeCounts.GetValueOrDefault(x.Id)))
+                x.Specialty, x.Bio, x.ExperienceYears, x.Capacity - activeCounts.GetValueOrDefault(x.Id), ClientAccountService.SpecialistPhotoUrl(x.Id, x.PhotoUrl)))
                 .Where(x => x.AvailableSlots > 0).ToList(),
             ChangeRequests = await db.SpecialistChangeRequests.AsNoTracking().Where(x => x.ClientId == clientId)
                 .OrderByDescending(x => x.RequestedAt).Take(20).ToListAsync() };

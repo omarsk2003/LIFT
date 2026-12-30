@@ -176,8 +176,10 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
             new(false, "Payment confirmed. Your chosen specialist is unavailable; support will complete your subscription.");
     }
 
-    public async Task<bool> CancelSubscriptionAsync(Guid clientId, Guid subscriptionId, CancellationToken ct)
+    public async Task<bool> CancelSubscriptionAsync(Guid clientId, Guid subscriptionId, string reason, CancellationToken ct)
     {
+        reason = reason?.Trim() ?? "";
+        if (reason.Length is < 3 or > 1000) return false;
         await billing.EnsureAsync(ct);
         await using var tx = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable, ct);
         var subscription = await db.Subscriptions.SingleOrDefaultAsync(x =>
@@ -191,6 +193,7 @@ public sealed class PaymentCheckoutService(LiftDbContext db, IPayPalGateway gate
         foreach (var item in assignments) { item.Status = "ended"; item.EndedAt = now; }
         subscription.Status = "cancelled";
         subscription.EndsAt = now;
+        await db.Database.ExecuteSqlInterpolatedAsync($"INSERT INTO dbo.SubscriptionCancellations (SubscriptionId, ClientId, Reason, CancelledAt) VALUES ({subscription.Id}, {clientId}, {reason}, {now})", ct);
         await db.SaveChangesAsync(ct);
         db.Subscriptions.Add(new Subscription { Id = Guid.NewGuid(), ClientId = clientId,
             PlanId = freeId, PriceAtStart = 0, Currency = "USD", Status = "active", StartsAt = now });

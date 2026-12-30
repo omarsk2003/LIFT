@@ -1,4 +1,4 @@
 @model NutritionMessagesVm
 @{ ViewData["Title"] = "Messages"; }
-<header class="coach-hero"><p class="eyebrow">COMMUNICATION</p><h1>Messages</h1><p>Talk with your clients and admin support.</p></header>
+<header class="coach-hero"><h1>Messages</h1><p>Talk with your clients and admin support.</p><div class="hero-actions"><form asp-action="OpenAdminThread" method="post">@Html.AntiForgeryToken()<button type="submit" class="secondary-action">Message admin support</button></form></div></header>
 <partial name="_SpecialistMessenger" model="Model" />

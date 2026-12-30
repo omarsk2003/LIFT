@@ -18,6 +18,7 @@ public sealed class AdminAiVm
     public string StatisticsFocus { get; set; } = "all";
     public AdminAiLookupVm? Lookup { get; set; }
     public AdminAiUsersVm? Users { get; set; }
+    public AdminAiTable? Table { get; set; }
 }
 
 public sealed class AdminAiConversation

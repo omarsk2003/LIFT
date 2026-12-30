@@ -27,6 +27,10 @@
 .how-page .step-body{min-height:175px;padding:clamp(1.4rem,2.3vw,2rem)}
 .how-page .step-body h3{color:var(--how-text);font-size:clamp(1.35rem,1.8vw,1.7rem);line-height:1.2}
 .how-page .step-body p{color:var(--how-muted);font-size:.91rem;line-height:1.7}
+.how-page .step-body .step-takeaway{margin:20px 0 0;padding:14px 0 0;border-top:1px solid var(--how-line);color:var(--how-accent);font-size:.82rem;font-weight:600;line-height:1.65}
+.how-page .step-body{display:flex;flex-direction:column}
+.how-page .step-body .step-takeaway{margin-top:auto}
+.how-page .step-body>p:not(.step-takeaway){margin-bottom:20px}
 .how-page .cta-panel{background:radial-gradient(circle at 10% 10%,color-mix(in srgb,var(--how-accent) 10%,transparent),transparent 40%),var(--how-surface);border:1px solid var(--how-line);border-radius:28px}
 .how-page .cta-panel h2{color:var(--how-text)}
 .how-page .cta-panel h2 em{color:var(--how-accent)}
@@ -38,3 +42,19 @@
 @media(max-width:1000px){.how-page .plan-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:650px){.how-page .how-shell{width:min(100% - 32px,480px)}.how-page .plan-grid,.how-page .steps-grid{grid-template-columns:1fr}.how-page .step-card:last-child:nth-child(odd){grid-column:auto;display:block}.how-page .step-card:last-child:nth-child(odd) .step-media{aspect-ratio:1.8;min-height:0}.how-page .plan-card{min-height:210px}.how-page .section-heading .selector-label{display:none}}
 @media(prefers-reduced-motion:reduce){.how-page .plan-card,.how-page .cta-panel a{transition:none}}
+
+/* Free uses portrait photography: give it a portrait frame instead of a wide crop. */
+.how-page .steps-grid[data-plan="free"] .step-card{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);align-items:stretch}
+.how-page .steps-grid[data-plan="free"] .step-media{aspect-ratio:auto;min-height:340px;overflow:hidden}
+.how-page .steps-grid[data-plan="free"] .step-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;filter:none}
+.how-page .steps-grid[data-plan="free"] .step-body{min-width:0;padding:24px}
+.how-page .steps-grid[data-plan="free"] .step-number{top:12px;left:12px;font-size:9px;padding:7px 9px}
+@media(min-width:651px) and (max-width:1100px){
+  .how-page .steps-grid[data-plan="free"]{grid-template-columns:1fr}
+  .how-page .steps-grid[data-plan="free"] .step-card{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+}
+@media(max-width:650px){
+  .how-page .steps-grid[data-plan="free"] .step-card{display:block}
+  .how-page .steps-grid[data-plan="free"] .step-media{aspect-ratio:auto;height:320px;min-height:0}
+  .how-page .steps-grid[data-plan="free"] .step-body{padding:24px}
+}

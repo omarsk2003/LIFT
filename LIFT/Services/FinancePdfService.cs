@@ -9,10 +9,10 @@ namespace LIFT.Services;
 public sealed class FinancePdfService(BillingService billing, FinancialReportsService finance,
     LiftDbContext db, PlanPdfRenderer renderer)
 {
-    public async Task<byte[]> SpecialistAsync(Guid specialistId, string month, Guid? clientId, CancellationToken ct)
+    public async Task<byte[]> SpecialistAsync(Guid specialistId, string month, CancellationToken ct)
     {
         month = RequireMonth(month);
-        var report = await billing.GetEarningsAsync(specialistId, 1, ct, month, clientId, includeAll: true);
+        var report = await billing.GetEarningsAsync(specialistId, 1, ct, month, includeAll: true);
         var name = await db.Users.AsNoTracking().Where(x => x.Id == specialistId).Select(x => x.FullName).SingleAsync(ct);
         return await renderer.RenderHtmlAsync(SpecialistHtml(name, month, report), ct);
     }
@@ -33,16 +33,13 @@ public sealed class FinancePdfService(BillingService billing, FinancialReportsSe
     {
         var summary = Table("Monthly earnings / الأرباح الشهرية", ["Currency", "Your earnings"],
             report.Totals.Select(x => new[] { H(x.Key), Money(x.Value, x.Key) }));
-        var clients = Table("By client / حسب العميل", ["Client / العميل", "Payments", "Your earnings / أرباحك"],
-            report.ByClient.Select(x => new[] { H(x.Label), x.Payments.ToString(CultureInfo.InvariantCulture), Money(x.Amount, x.Currency) }));
         var details = Table("All payment details / تفاصيل جميع الدفعات",
-            ["Date (UTC)", "Client / Plan", "Invoice", "Client paid", "Your share", "Your earnings"],
+            ["Date (UTC)", "Plan", "Invoice", "Payment", "Your share", "Your earnings"],
             report.Entries.Select(x => new[] { x.EarnedAt.UtcDateTime.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                H(x.ClientName) + "<br><small>" + H(x.PlanName) + "</small>", H(x.InvoiceNumber),
+                H(x.PlanName), H(x.InvoiceNumber),
                 Money(x.PaymentAmount, x.Currency), x.SharePercent.ToString("0.##", CultureInfo.InvariantCulture) + "%", Money(x.Amount, x.Currency) }));
-        var selection = report.ClientId.HasValue ? "Client filter: " + H(report.Clients.FirstOrDefault(x => x.Id == report.ClientId)?.Name ?? "No matching client") : "All clients / جميع العملاء";
         return Document("Monthly earnings statement / كشف الأرباح الشهري", month,
-            H(name) + "<br>" + selection, summary + clients + details,
+            H(name), summary + details,
             "Commissions use confirmed payments after discounts. This statement does not represent a bank transfer or payout.");
     }
 

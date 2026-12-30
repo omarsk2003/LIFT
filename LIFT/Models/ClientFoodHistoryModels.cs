@@ -27,6 +27,10 @@ public sealed class ClientWorkoutHistoryForm
 }
 public sealed record ClientFoodHistoryVm(DateOnly Day, DateOnly Today, IReadOnlyList<ClientFoodHistoryEntry> MonthEntries)
 {
+    /// <summary>What a coach may see: exercise only.</summary>
+    public ClientFoodHistoryVm WorkoutsOnly() => this with { MonthEntries = [], Activities = [] };
+    /// <summary>What a nutritionist may see: food only.</summary>
+    public ClientFoodHistoryVm FoodOnly() => this with { Workouts = [], WorkoutCompletions = [], Activities = [] };
     public IReadOnlyList<ClientFoodHistoryEntry> DayEntries => MonthEntries.Where(x => x.Food.Day == Day).ToArray();
     public IReadOnlyList<ClientWorkoutEntry> Workouts { get; init; } = [];
     public IReadOnlyList<ClientWorkoutEntry> DayWorkouts => Workouts.Where(x => x.Day == Day).ToArray();

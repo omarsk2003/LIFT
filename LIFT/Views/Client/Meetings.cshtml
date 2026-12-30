@@ -1,13 +1,14 @@
 @model List<ClientMeetingVm>
 @{ ViewData["Title"] = "Meetings"; }
 <header class="coach-hero"><p class="eyebrow">SCHEDULING</p><h1>Meetings</h1><p>Review proposed sessions and respond to your specialists.</p></header>
-@if (Model.Count == 0) { <p class="coach-empty">No meetings proposed yet.</p> }
-@foreach (var meeting in Model) { <article><h2>@meeting.Topic</h2>
-<p>@meeting.SpecialistName · @meeting.Role · <time datetime="@meeting.StartsAt.ToString("o")" data-meeting-time>@meeting.StartsAt.ToString("yyyy-MM-dd HH:mm zzz")</time> · @meeting.DurationMinutes min · @meeting.Status</p>
+@if (Model.Count == 0) { <div class="coach-empty"><p>No meetings proposed yet.</p><a class="client-action-link" asp-action="Messages">Message your specialist</a></div> }
+@foreach (var meeting in Model) { <article class="ui-card meeting-card"><header><h2 dir="auto">@meeting.Topic</h2><span class="ui-status" data-status="@meeting.Status">@meeting.Status</span></header>
+<p><bdi>@meeting.SpecialistName</bdi> · <span>@meeting.Role</span></p><p><time datetime="@meeting.StartsAt.ToString("o")" data-meeting-time>@meeting.StartsAt.ToString("yyyy-MM-dd HH:mm zzz")</time> · <bdi>@meeting.DurationMinutes min</bdi></p>
+<div class="meeting-actions">
 <partial name="_MeetingActions" model="new MeetingActionsVm(meeting.Id, meeting.Status, meeting.StartsAt, meeting.DurationMinutes)" />
 @if (meeting.Status == "pending" && meeting.StartsAt > DateTimeOffset.UtcNow) {
 <form asp-action="DecideMeeting" method="post">@Html.AntiForgeryToken()<input type="hidden" name="MeetingId" value="@meeting.Id" />
 <button name="Decision" value="accept" type="submit">Accept</button><button class="secondary-action" name="Decision" value="decline" type="submit">Decline</button></form> }
-@if (meeting.Status == "accepted" && meeting.StartsAt > DateTimeOffset.UtcNow) { <form asp-action="DecideMeeting" method="post">@Html.AntiForgeryToken()<input type="hidden" name="MeetingId" value="@meeting.Id" /><button class="danger-action" name="Decision" value="cancel" type="submit">Cancel</button></form> }
-</article> }
+@if (meeting.Status == "accepted" && meeting.StartsAt > DateTimeOffset.UtcNow) { <form asp-action="DecideMeeting" method="post" data-confirm="Your specialist will be told that the meeting is cancelled." data-confirm-title="Cancel this meeting?" data-confirm-action="Cancel meeting">@Html.AntiForgeryToken()<input type="hidden" name="MeetingId" value="@meeting.Id" /><button class="danger-action" name="Decision" value="cancel" type="submit">Cancel meeting</button></form> }
+</div></article> }
 @section Scripts { <script src="~/Shared/JS/meeting-times.js" asp-append-version="true" defer></script> }

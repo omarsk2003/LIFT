@@ -9,6 +9,9 @@ document.addEventListener("DOMContentLoaded", () => {
   let request;
   let version = 0;
 
+  const log = shell.querySelector(".conversation-content");
+  if (log) log.scrollTop = log.scrollHeight;
+
   const saveDraft = () => {
     const input = shell.querySelector("textarea[name=Body]");
     if (input) drafts.set(selected, input.value);

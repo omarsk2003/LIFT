@@ -33,7 +33,7 @@ if (args.Contains("--prepare-weekly") || args.Contains("--prepare-load"))
     var flow = new PlanWorkflowService(db, new PlanWorkflowGate(db, access, clock), clock);
     // Fixture setup exercises the actual preparation policy; no inference, plan, review or acceptance is fabricated here.
     var preparation = new PlanGenerationService(db, null!, new PlanWorkflowSchema(null!), access,
-        new PlanRequestService(db, access, clock), flow, clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<PlanGenerationService>.Instance);
+        new PlanRequestService(db, access, clock), flow, clock, Microsoft.Extensions.Logging.Abstractions.NullLogger<PlanGenerationService>.Instance, new ClientKnowledge(Path.GetFullPath("LIFT/App_Data/Knowledge")));
     foreach (var code in codesToPrepare)
     {
         var client = await db.Users.SingleAsync(x => x.Email == prefix + code + "@workflow.test" && x.Status == "active");

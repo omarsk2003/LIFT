@@ -62,3 +62,12 @@ BEGIN
  );
  CREATE INDEX IX_ClientWorkoutEntries_ClientDay ON dbo.ClientWorkoutEntries(ClientId, Day);
 END;
+IF OBJECT_ID(N'dbo.ClientPersonalDetails', N'U') IS NULL
+BEGIN
+ CREATE TABLE dbo.ClientPersonalDetails (
+  ClientId uniqueidentifier NOT NULL PRIMARY KEY REFERENCES dbo.ClientProfiles(UserId),
+  Sex varchar(10) NULL CHECK (Sex IN ('male','female')),
+  MedicalDietStatus varchar(10) NULL CHECK (MedicalDietStatus IN ('none','has','unsure')),
+  UpdatedAt datetimeoffset NOT NULL
+ );
+END;

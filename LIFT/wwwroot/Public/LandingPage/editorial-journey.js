@@ -161,7 +161,7 @@
     const poseAthleteOp = 1;
     root.style.setProperty('--pose-athlete-op', poseAthleteOp.toFixed(3));
     // Keep the hero illustration out of the plan, coach and nutrition scenes.
-    const characterSceneOp = 1 - ease(0.16, 0.20, p) + ease(0.92, 0.94, p);
+    const characterSceneOp = 1 - ease(0.16, 0.20, p);
     root.style.setProperty('--character-scene-op', clamp(characterSceneOp).toFixed(3));
 
     // Phone pose completely removed per request
@@ -212,7 +212,7 @@
     const planScreenOp = ease(0.395, 0.425, p);
     root.style.setProperty('--ai-compute-op', aiComputeOp.toFixed(3));
     root.style.setProperty('--plan-screen-op', planScreenOp.toFixed(3));
-    if (aiStatusText) aiStatusText.textContent = p >= 0.405 ? 'Plan Ready' : 'AI Generating';
+    if (aiStatusText) aiStatusText.textContent = p >= 0.405 ? 'Ready' : 'Preparing';
 
     // ----------------------------------------------------
     // 5. SCENE 04 & 05: DUAL FRAME COACH SYNC & DUAL FRAME KITCHEN
@@ -231,6 +231,11 @@
     const finaleOp = ease(0.92, 0.94, p);
     root.style.setProperty('--finale-opacity', finaleOp.toFixed(3));
     root.style.setProperty('--finale-scale', (0.96 + finaleOp * 0.04).toFixed(3));
+    const finale = root.querySelector('.beat-finale');
+    if (finale) {
+      finale.inert = finaleOp < 0.95;
+      finale.style.pointerEvents = finaleOp < 0.95 ? 'none' : 'auto';
+    }
 
     // Scene count indicator (Now 5 unified cohesive scenes)
     let currentScene = 1;

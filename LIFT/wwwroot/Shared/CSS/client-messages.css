@@ -62,10 +62,25 @@ html body .client-messenger .messenger-bubble strong{display:none}
 html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger form.messenger-composer{align-items:flex-end;gap:10px;padding:10px 14px;background:var(--admin-surface)}
 html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer textarea{min-height:48px;height:48px;max-height:140px;resize:none;border-radius:24px;padding:12px 18px;line-height:22px;field-sizing:content}
 html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer button{display:grid;place-items:center;width:48px;height:48px;min-height:48px;padding:0;border-radius:50%;font-size:0}
-html body .client-messenger .messenger-composer button::before{content:"";width:21px;height:21px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 20.5 21.5 12 3 3.5 3 10l12 2-12 2z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 20.5 21.5 12 3 3.5 3 10l12 2-12 2z'/%3E%3C/svg%3E") center/contain no-repeat}
+html body .client-messenger .messenger-composer button::before{content:"";flex:none;width:22px;height:22px;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5M5.5 11.5 12 5l6.5 6.5'/%3E%3C/svg%3E") center/contain no-repeat}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer button{display:flex;align-items:center;justify-content:center;gap:0;line-height:0;box-shadow:none;transition:transform .15s,opacity .15s}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer button:hover{transform:scale(1.06)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer:has(textarea:placeholder-shown) button{opacity:.45;transform:none}
+
+/* A specialist without a conversation yet: the same row, as a button. */
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger form.messenger-start{display:block;margin:0;padding:0;border:0;background:transparent;box-shadow:none}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-start button.messenger-thread{display:flex;width:100%;min-height:0;margin:0;border:0;border-radius:14px;background:transparent;box-shadow:none;color:var(--admin-ink);font:inherit;text-align:start;cursor:pointer}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-start button.messenger-thread:hover{background:var(--admin-tint)}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-start small>span:last-child{color:var(--admin-accent);font-weight:650}
+@media(prefers-reduced-motion:reduce){html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer button{transition:none}}
 
 @media(min-width:761px){
   html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger{height:max(420px,calc(100svh - 190px));min-height:0;grid-template-rows:minmax(0,1fr)}
   html body .client-messenger :is(.messenger-sidebar,.messenger-main){min-height:0}
   html body .client-messenger .messenger-messages{min-height:0;max-height:none}
 }
+
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-start button.messenger-thread{justify-content:flex-start;padding:.7rem .75rem}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger form.messenger-composer{flex-wrap:nowrap}
+html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger .messenger-composer textarea{flex:1 1 0;width:auto}
+@media(max-width:760px){html body:is(.client-workspace,.specialist-workspace) .admin-page .client-messenger{grid-template-columns:minmax(0,1fr)}}

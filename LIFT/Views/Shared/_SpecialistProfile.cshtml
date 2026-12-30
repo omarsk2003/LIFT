@@ -1,0 +1,23 @@
+@model NutritionistProfileVm
+<header class="coach-hero"><h1>My profile</h1><p>Clients see your photo, specialty and bio when they choose their specialist.</p></header>
+<div class="profile-frame">
+<aside class="profile-side"><section class="account-head" aria-labelledby="account-name"><partial name="_AccountPhoto" model="(Model.Name, Model.PhotoUrl)" />
+<div class="account-who"><h2 id="account-name"><bdi data-no-translate>@Model.Name</bdi></h2><p><bdi data-no-translate>@Model.Email</bdi></p>
+<p class="account-photo-actions"><button type="button" class="account-link" id="account-photo-pick-text">@(Model.PhotoUrl is null ? "Add photo" : "Change photo")</button>@if (Model.PhotoUrl is not null) { <button type="submit" class="account-link is-danger" form="account-photo-remove">Remove photo</button> }</p>
+<p class="account-error" id="account-photo-error" role="alert" hidden></p></div></section>
+<nav class="profile-tabs" aria-label="Profile sections"><a href="#public-profile" data-profile-tab><partial name="_WorkspaceIcon" model='"clients"' /><span>Public profile</span></a><a href="#client-availability" data-profile-tab><partial name="_WorkspaceIcon" model='"calendar"' /><span>Availability</span></a><a href="#account-security" data-profile-tab><partial name="_WorkspaceIcon" model='"lock"' /><span>Password and security</span></a></nav></aside>
+<div class="profile-main">
+<form asp-action="UpdateProfile" method="post" class="specialist-form" id="specialist-profile-form">@Html.AntiForgeryToken()
+<section class="profile-panel-section" id="public-profile" data-profile-panel><h2>Public profile</h2><p class="account-hint">Your phone number is not shown to clients.</p>
+<fieldset><label>Name<input name="Name" value="@Model.Name" required minlength="2" maxlength="120" autocomplete="name" /></label><label>Specialty<input name="Specialty" value="@Model.Specialty" required maxlength="120" /></label>
+<label>Experience (years)<input name="ExperienceYears" type="number" min="0" max="60" value="@Model.ExperienceYears" /></label><label>Phone<input name="Phone" type="tel" dir="ltr" value="@Model.Phone" maxlength="30" autocomplete="tel" placeholder="07XXXXXXXX" /></label>
+<label class="is-wide">Bio<textarea name="Bio" maxlength="1000" rows="5" dir="auto">@Model.Bio</textarea></label></fieldset>
+<div class="account-actions"><button type="submit" name="section" value="public-profile">Save profile</button></div></section>
+<section class="profile-panel-section" id="client-availability" data-profile-panel><h2>Availability</h2><p class="account-hint">Decide whether new clients can choose you, and how many you can take on.</p>
+<label class="switch-row"><span class="switch-text"><strong>Accept new clients</strong><small class="when-on">Clients can choose you while you have an open spot.</small><small class="when-off">New clients cannot choose you. Your current clients stay with you.</small></span><input name="AcceptingNewClients" type="checkbox" role="switch" value="true" checked="@Model.AcceptingNewClients" /><span class="switch" aria-hidden="true"></span></label>
+<fieldset class="capacity-picker"><legend>Client capacity</legend><div>@for (var spots = 1; spots <= 8; spots++) { <label class="@(spots <= Model.ActiveClients ? "is-taken" : "")"><input type="radio" name="Capacity" value="@spots" checked="@(Model.Capacity == spots)" required /><span>@spots</span></label> }</div>
+<p class="capacity-now"><span>Active clients now:</span> <strong>@Model.ActiveClients</strong> <span>Open spots:</span> <strong data-open-spots data-active="@Model.ActiveClients">@Math.Max(0, Model.Capacity - Model.ActiveClients)</strong></p></fieldset>
+<div class="account-actions"><button type="submit" name="section" value="client-availability">Save availability</button></div></section></form>
+<partial name="_AccountPassword" model="(Model.Email, Model.HasPassword)" />
+</div></div>
+<script src="~/Shared/JS/client-account.js" asp-append-version="true" defer></script>

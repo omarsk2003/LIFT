@@ -1,0 +1,12 @@
+@model (Guid PlanId, string? ReviewVersion, string Status)
+<form asp-action="ReviewAiPlan" method="post" class="plan-decision" data-plan-decision>@Html.AntiForgeryToken()
+<input type="hidden" name="PlanId" value="@Model.PlanId" /><input type="hidden" name="Version" value="@Model.ReviewVersion" />
+<label>Reason or question<textarea name="Reason" maxlength="1000" rows="3" dir="auto"></textarea></label><p class="profile-field-help">Needed for every decision except approval. The client sees it.</p>
+@if (Model.Status == "needs_review") { <p class="page-note">Client information changed. Write and send an updated plan with the editor below.</p> }
+<div class="decision-actions">
+@if (Model.Status != "needs_review") { <button type="submit" name="Decision" value="approve">@(Model.ReviewVersion is null ? "Approve plan" : "Approve and send to client")</button> }
+@if (Model.ReviewVersion is not null) {
+<button class="secondary-action" type="submit" name="Decision" value="request_changes" data-needs-reason>Request changes</button>
+<button class="secondary-action" type="submit" name="Decision" value="request_information" data-needs-reason>Ask for information</button>
+<button class="secondary-action" type="submit" name="Decision" value="resume_review" data-needs-reason>Resume after reply</button> }
+<button class="danger-action" type="submit" name="Decision" value="reject" data-needs-reason data-confirm="The client will not receive this plan, and your reason is saved with it." data-confirm-title="Reject this plan?" data-confirm-action="Reject plan">Reject</button></div></form>

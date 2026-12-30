@@ -1,0 +1,7 @@
+@model (string Name, string? PhotoUrl)
+<div class="account-photo">
+@if (Model.PhotoUrl is not null) { <img src="@Model.PhotoUrl" alt="Your profile photo" width="96" height="96" id="account-photo-image" /> } else { <span class="account-initial" aria-hidden="true">@Model.Name[..1].ToUpperInvariant()</span> }
+<button type="button" class="account-photo-edit" id="account-photo-pick" aria-label="@(Model.PhotoUrl is null ? "Add profile photo" : "Change profile photo")"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4Z" /><circle cx="12" cy="13" r="3.500" /></svg></button>
+<form asp-action="SavePhoto" method="post" enctype="multipart/form-data" id="account-photo-form" hidden>@Html.AntiForgeryToken()<input type="file" name="photo" id="account-photo-file" accept="image/jpeg,image/png,image/webp" aria-label="Profile photo" /></form>
+<form asp-action="RemovePhoto" method="post" id="account-photo-remove" hidden data-confirm="Your initial will be shown instead. You can add another photo any time." data-confirm-title="Remove your photo?" data-confirm-action="Remove photo">@Html.AntiForgeryToken()</form>
+</div>

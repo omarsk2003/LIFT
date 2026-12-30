@@ -15,10 +15,13 @@
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) dialog.close();
     });
   });
-  document.querySelectorAll("[data-meeting-time]").forEach(time => {
+  const renderTimes = () => document.querySelectorAll("[data-meeting-time]").forEach(time => {
     const value = new Date(time.dateTime);
-    if (!Number.isNaN(value.getTime())) time.textContent = value.toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+    const locale = window.LiftLanguage?.current === "ar" ? "ar-JO" : "en-GB";
+    if (!Number.isNaN(value.getTime())) time.textContent = value.toLocaleString(locale, { dateStyle: "medium", timeStyle: "short" });
   });
+  renderTimes();
+  window.addEventListener('lift:languagechange', renderTimes);
   document.querySelectorAll("[data-meeting-time-form]").forEach(form => {
     form.addEventListener("submit", event => {
       const local = form.querySelector("[data-meeting-local-time]");

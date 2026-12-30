@@ -40,6 +40,7 @@ public static class ClientMixedLunch
         var known = KnownMatches(text);
         // A normal request for just a main dish and salad still uses the existing single-dish calculation.
         if (known.Count(x => x.Name != "سلطة") >= 2) return true;
+        if (known.Length == 0 && (ClientPastryPortions.Matches(text) || ClientStuffedPortions.Matches(text))) return false;
         return Regex.IsMatch(text, "طبخنا|عملنا|عنا|في البيت") &&
             Regex.IsMatch(text, @"\sو[\p{L}]|\sو\s|،|\band\b") &&
             !Regex.IsMatch(text, @"(?:كبسة|كبسه|منسف|مقلوب[هة]).{0,45}(?:معها سلط|معه سلط|وفي سلط|ومعها سلط|وسلط[هة])") &&
@@ -245,7 +246,7 @@ public static class ClientMixedLunch
             : food.Id == 2707408 ? $"حوالي {grams / 17m:0.#} حبة فلافل صغيرة (17 غرام)"
             : food.Id == 2707402 ? $"حوالي {grams / 15m:0.#} ملعقة كبيرة"
             : food.Id == 2707616 ? $"حوالي {grams / 57m:0.#} رغيف عربي متوسط"
-            : food.Id == 2709822 ? $"حوالي {grams / 73m:0.#} كوب سلطة"
+            : food.Id == 2709822 ? grams <= 110 ? "حوالي صحن سلطة صغير" : "حوالي صحن سلطة وسط"
             : $"حوالي {grams / 100m:0.#} حصة/مغرفة إذا كانت الحصة 100 غرام";
         return new(food, name, grams, measure);
     }

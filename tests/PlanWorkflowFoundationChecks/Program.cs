@@ -14,7 +14,7 @@ void Check(bool condition, string name)
 
 Check(PlanWorkflowPolicy.Domains("free").Length == 0, "free has no new entitlement");
 var weeklyInput = new PlanGenerationInputs { Period = "weekly", TrainingDays = [1, 3, 5] };
-GeneratedExercise Exercise(int day) => new() { Day = day, Name = "Walk", Sets = 1, Reps = "easy", DurationMinutes = 10, Instructions = "Comfortable pace" };
+GeneratedExercise Exercise(int day) => new() { Day = day, Name = "Walk " + day, Sets = 1, Reps = "10", DurationMinutes = 10, Instructions = "Comfortable pace" };
 var weeklyDraft = new GeneratedPlanDraft { Domain = "workout", Title = "Weekly routine", Exercises = [Exercise(1), Exercise(3), Exercise(5)] };
 Check(PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly draft covers the selected training days");
 weeklyDraft.Exercises.Add(Exercise(2));
@@ -23,6 +23,20 @@ weeklyDraft.Exercises = [Exercise(1), Exercise(3)];
 Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly draft cannot omit a selected training day");
 weeklyDraft.Exercises.Add(null!);
 Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "weekly validation rejects null exercises without throwing");
+weeklyDraft.Exercises = [Exercise(1), Exercise(3), Exercise(5)];
+weeklyDraft.Exercises[1].Reps = "E1E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0E0";
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "garbled repetitions are rejected");
+weeklyDraft.Exercises[1].Reps = "";
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "missing repetitions are rejected");
+weeklyDraft.Exercises[1].Reps = "30 sec";
+Check(PlanGenerationService.Valid(weeklyDraft, weeklyInput), "timed holds are stated in seconds");
+var reviewMeal = PlanReviewMeal.From(new("Day 2 · فطور", "بيض وخبز\n730 kcal | P 36.5g · C 91.3g · F 24.3g"));
+Check(reviewMeal is { Day: "2", Name: "فطور", Details: "بيض وخبز", Macros: "730 kcal | P 36.5g · C 91.3g · F 24.3g" } &&
+    PlanReviewMeal.From(new("Lunch", "Rice\nSalad")) is { Day: null, Name: "Lunch", Details: "Rice\nSalad", Macros: null }, "review table splits generated meals and preserves manual meals");
+weeklyDraft.Exercises[1].Reps = "10"; weeklyDraft.Exercises[1].Name = weeklyDraft.Exercises[0].Name;
+Check(!PlanGenerationService.Valid(weeklyDraft, weeklyInput), "repeated exercises are rejected");
+await WeeklyWorkoutChecks.RunAsync(Check);
+PlanDisplayChecks.Run(Check);
 using (var services = Microsoft.Extensions.DependencyInjection.ServiceCollectionContainerBuilderExtensions.BuildServiceProvider(
     Microsoft.Extensions.DependencyInjection.MvcServiceCollectionExtensions.AddControllers(
         Microsoft.Extensions.DependencyInjection.LoggingServiceCollectionExtensions.AddLogging(new Microsoft.Extensions.DependencyInjection.ServiceCollection())).Services))
@@ -290,6 +304,13 @@ try
     Check(!await db.PlanActivations.AnyAsync(x => x.ClientId == failedClient), "failed generation creates no activation");
     Check(!(await Workflow(db).MarkReadyAsync(failedRequest.Id, failedRequest.Version)).Success, "failed generation cannot become ready");
     await Phase3Checks.RunAsync(db, Client, Check, Open);
+    await MealAgentIntegrationChecks.Run(db, nutritionClient, Check);
+    await AutomaticLoggingChecks.Run(db, nutritionClient, Check);
+    await AutomaticLoggingChecks.RunAccess(db, Client, coach, specialist, Check);
+    await SpecialistVideoChecks.RunAsync(db, Client, coach, specialist, Check);
+    await PlanCompletionChecks.RunAsync(db, Client, coach, specialist, Check);
+    await PlanTermChecks.RunAsync(db, nutritionClient, Check);
+    await ClientMessageChecks.RunAsync(db, await Client("premium"), coach, specialist, Check);
     var legacyClient = await Client("ai_coach"); var legacyPlan = await Plan(legacyClient, "workout");
     legacyPlan.PublishedAt = now.AddDays(-3); await db.SaveChangesAsync();
     var originalPlanJson = JsonSerializer.Serialize(legacyPlan);
@@ -319,6 +340,8 @@ try
     Check(await db.PlanRequests.AnyAsync(x => x.Id == first.Id), "refused rollback preserves workflow history");
     await Phase3Checks.CheckCalendarEditingAsync(db, await Client("free"), await Client("free"), Check);
     await TimedWorkoutResumeChecks.Run(db, Open, await Client("ai_coach"), await Client("free"), Check);
+    await ClientRequestedFixChecks.RunAsync(db, Open, await Client("premium"), await Client("free"), Check,
+        args.Contains("--real-timed"));
     var concurrentClients = new List<Guid>();
     for (var i = 0; i < 6; i++) concurrentClients.Add(await Client("premium"));
     var concurrentCreations = await Task.WhenAll(concurrentClients.Select(async owner =>

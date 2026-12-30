@@ -1,0 +1,11 @@
+@model List<SpecialistClientRow>
+<ul class="ui-card client-rows">
+@foreach (var client in Model)
+{
+    <li><span class="client-initial" aria-hidden="true">@client.Name[..1].ToUpperInvariant()</span>
+    <div class="client-who"><a asp-action="Client" asp-route-id="@client.Id"><strong data-no-translate>@client.Name</strong></a><small data-no-translate>@client.Email</small></div>
+    <span class="client-goal">@(client.Goal ?? "No goal yet")</span>
+    <span class="ui-status" data-status="@(client.NeedsPlan ? "pending" : "active")">@client.StatusText</span>
+    <span class="client-action-link" aria-hidden="true">View client</span></li>
+}
+</ul>

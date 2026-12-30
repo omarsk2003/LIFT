@@ -4,17 +4,6 @@
     const form = document.getElementById('progress-form');
     if (!dialog || !opener || !form) return;
 
-    const frequency = form.elements.namedItem('Form.Frequency');
-    const water = form.elements.namedItem('Form.WaterMl');
-    const updatePeriod = () => {
-        const weekly = frequency.value === 'weekly';
-        document.getElementById('daily-water-fields').hidden = weekly;
-        water.disabled = weekly;
-        document.getElementById('progress-date-label').textContent = weekly ? 'Week ending' : 'Date';
-        document.getElementById('progress-period-help').textContent = weekly
-            ? 'Review the seven days ending on the selected date.'
-            : 'Record your progress for the selected day.';
-    };
     const close = () => dialog.close();
     opener.addEventListener('click', () => dialog.showModal());
     document.getElementById('close-progress').addEventListener('click', close);
@@ -26,7 +15,10 @@
             event.clientY < bounds.top || event.clientY > bounds.bottom) close();
     });
     dialog.addEventListener('close', () => opener.focus());
-    frequency.addEventListener('change', updatePeriod);
-    updatePeriod();
     if (dialog.dataset.reopen === 'true') dialog.showModal();
 })();
+
+// Long lists open in place: the first rows are enough for most visits.
+document.querySelectorAll('[data-show-extra]').forEach(button => button.addEventListener('click', () => {
+    button.parentElement.classList.add('shows-all'); button.remove();
+}));

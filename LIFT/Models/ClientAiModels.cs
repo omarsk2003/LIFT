@@ -21,6 +21,7 @@ public sealed class ClientAiVm
     public List<ClientFoodEntry> FoodToday { get; set; } = [];
     public List<ClientWorkoutEntry> WorkoutToday { get; set; } = [];
     public List<PlanRequest> PlanRequests { get; set; } = [];
+    public LIFT.Services.PlanTerm? Term { get; set; }
 }
 
 public sealed class ClientAiChatForm : IValidatableObject
@@ -37,12 +38,21 @@ public sealed class ClientAiChatForm : IValidatableObject
 
 public class ClientAiContextBase
 {
-    [StringLength(2000)] public string Context { get; set; } = "";
+    [StringLength(2000), DisplayFormat(ConvertEmptyStringToNull = false)] public string Context { get; set; } = "";
 }
 
 public sealed class ClientAiPlanForm : ClientAiContextBase
 {
     [Required, RegularExpression("workout|nutrition")] public string PlanType { get; set; } = "";
+    [Required, RegularExpression("daily|weekly")] public string Period { get; set; } = "weekly";
+    [RegularExpression("male|female")] public string? Sex { get; set; }
+    public bool ConfirmHealthyAdult { get; set; }
+    public Guid? ConversationId { get; set; }
+
+    public string ToRequestMessage() =>
+        $"Create a {Period} {PlanType} plan using my saved profile. " +
+        (Sex is "male" or "female" ? $"Sex for calculation: {Sex}. " : "") +
+        (ConfirmHealthyAdult ? "I confirm I am an adult, healthy with no condition requiring a special diet, not pregnant or breastfeeding. " : "") + (Context ?? "")[..Math.Min(Context?.Length ?? 0, 1500)];
 }
 
 public sealed record ClientAiResult(bool Success, string? Error, Guid? ConversationId = null);

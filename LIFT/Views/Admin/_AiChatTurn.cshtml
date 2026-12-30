@@ -1,13 +1,18 @@
 @model LIFT.Models.AdminAiVm
-<article class="ai-chat-turn" data-ai-turn="@Model.TurnId" data-ai-error="@(Model.Error is not null ? "true" : "false")">
-@if (!string.IsNullOrWhiteSpace(Model.Question)) { <div class="ai-chat-message ai-chat-user"><span>You</span><p dir="auto">@Model.Question</p></div> }
-<div class="ai-chat-message ai-chat-assistant"><span>LIFT assistant</span>
+@functions {
+    // Replies are plain text; only **bold** is styled, after encoding.
+    Microsoft.AspNetCore.Html.IHtmlContent Reply(string text) => Html.Raw(System.Text.RegularExpressions.Regex.Replace(System.Text.Encodings.Web.HtmlEncoder.Default.Encode(text), @"\*\*(.+?)\*\*", "<strong>$1</strong>"));
+}
+<div class="ai-turn" data-ai-turn="@Model.TurnId" data-ai-error="@(Model.Error is not null ? "true" : "false")">
+@if (!string.IsNullOrWhiteSpace(Model.Question)) { <div class="ai-user"><span class="admin-visually-hidden">You</span><p dir="auto">@Model.Question</p></div> }
+<div class="ai-reply"><span class="ai-mark" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.200 6.800L21 12l-6.800 2.200L12 21l-2.200-6.800L3 12l6.800-2.200L12 3Z" /></svg></span><div class="ai-reply-body"><span class="admin-visually-hidden">LIFT assistant</span>
 @if (Model.Error is not null) { <p class="ai-chat-error" role="alert" dir="auto">@Model.Error</p> }
-@if (!string.IsNullOrWhiteSpace(Model.Answer)) { <p class="admin-ai-answer" dir="auto">@Model.Answer</p> }
+@if (!string.IsNullOrWhiteSpace(Model.Answer)) { <p class="admin-ai-answer" dir="auto">@Reply(Model.Answer)</p> }
+@if (Model.Table is { Rows.Count: > 0 }) { <partial name="_AiDataTable" model="Model.Table" /> }
 @if (Model.Users is not null) { <partial name="_AiUsersTable" model="Model.Users" /> }
 @if (Model.Lookup is not null) { <partial name="_AiPersonReport" model="Model.Lookup" /> }
 @if (Model.Statistics is not null) { <partial name="_AiStatistics" model="Model" /> }
-@if (Model.Draft is { } draft) { <section class="admin-ai-card"><h2>Review before creating</h2><dl><dt>Action</dt><dd>@draft.Action.Replace('_', ' ')</dd>
+@if (Model.Draft is { } draft) { <section class="admin-ai-card"><h2>Review before confirming</h2><dl><dt>Action</dt><dd>@draft.Action.Replace('_', ' ')</dd>
 @if (draft.FullName is not null) { <dt>Name</dt><dd>@draft.FullName</dd> }
 @if (draft.Email is not null) { <dt>Email</dt><dd>@draft.Email</dd> }
 @if (draft.Specialty is not null) { <dt>Specialty</dt><dd>@draft.Specialty</dd> }
@@ -21,5 +26,4 @@
 @if (draft.Action is "create_coach" or "create_nutritionist") { <label for="admin-ai-@Model.TurnId-certificate">Specialist certificate (PDF, up to 10 MB)</label><input id="admin-ai-@Model.TurnId-certificate" name="Certificate" type="file" accept="application/pdf,.pdf" required /> }
 <button type="submit">Confirm operation</button></form></section> }
 
-</div></article>
-
+</div></div></div>

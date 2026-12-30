@@ -14,7 +14,11 @@ if (builder.Environment.IsDevelopment())
         .AddEnvironmentVariables();
 }
 builder.Logging.AddProvider(new DailyFileLoggerProvider(Path.Combine(builder.Environment.ContentRootPath, "App_Data", "logs")));
-builder.Services.AddControllersWithViews();
+// Licensed pictures: only for local, educational use. Everywhere else the freely licensed set is shown.
+GymVisualPictures.Configure(builder.Environment.IsDevelopment() && builder.Configuration["ExercisePictures:Source"] == "gymvisual",
+    Path.Combine(builder.Environment.ContentRootPath, "App_Data", "Knowledge"));
+builder.Services.AddSingleton<SiteText>();
+builder.Services.AddControllersWithViews(options => options.Filters.Add<LocalizedUiResultFilter>());
 builder.Services.AddDbContext<LiftDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
 builder.Services.AddScoped<IPasswordHasher<LiftUser>, PasswordHasher<LiftUser>>();
@@ -44,6 +48,7 @@ builder.Services.AddScoped<AdminAiOperations>();
 builder.Services.AddSingleton<AdminAiDraftStore>();
 builder.Services.AddScoped<IAdminCatalogService, AdminCatalogService>();
 builder.Services.AddScoped<IAdminSupportService, AdminSupportService>();
+builder.Services.AddScoped<AdminNotificationService>();
 builder.Services.AddScoped<IAdminAccountsService, AdminAccountsService>();
 builder.Services.AddScoped<IAdminChangesService, AdminChangesService>();
 builder.Services.AddScoped<IPublicContactService, PublicContactService>();
@@ -55,12 +60,17 @@ builder.Services.AddScoped<ICoachService, CoachService>();
 builder.Services.AddScoped<ICoachVideoService, CoachVideoService>();
 builder.Services.AddScoped<INutritionVideoService, NutritionVideoService>();
 builder.Services.AddScoped<IClientService, ClientService>();
+builder.Services.AddScoped<ClientAccountService>();
 builder.Services.AddScoped<TimedWorkoutSessionStore>();
 builder.Services.AddScoped<IClientInteractionService, ClientInteractionService>();
 builder.Services.AddScoped<MeetingWorkflowService>();
 builder.Services.AddSingleton<MeetingWorkflowSchema>();
 builder.Services.AddScoped<IPaymentCheckoutService, PaymentCheckoutService>();
 builder.Services.AddSingleton<BillingSchema>();
+builder.Services.AddSingleton<ClientFeedbackSchema>();
+builder.Services.AddScoped<ClientFeedbackService>();
+builder.Services.AddSingleton<PlanDescriptionSchema>();
+builder.Services.AddScoped<PlanDescriptions>();
 builder.Services.AddScoped<BillingService>();
 builder.Services.AddScoped<FinancialReportsService>();
 builder.Services.AddScoped<FinancePdfService>();
@@ -95,10 +105,13 @@ builder.Services.AddScoped<PlanWorkflowLegacyImport>();
 builder.Services.AddScoped<PlanWorkflowSchema>();
 builder.Services.AddSingleton<ClientKnowledge>();
 builder.Services.AddScoped<TimedWorkoutService>();
+builder.Services.AddScoped<ClientPageGuideService>();
+builder.Services.AddSingleton<ClientPageGuideSchema>();
 builder.Services.AddSingleton<PlanPdfRenderer>();
 builder.Services.AddSingleton<IPlanPdfRenderer>(services => services.GetRequiredService<PlanPdfRenderer>());
 builder.Services.AddScoped<ClientAiPdfExport>();
 builder.Services.AddScoped<ClientAiWorkflow>();
+builder.Services.AddScoped<ClientMealAgent>();
 builder.Services.AddSingleton<ClientAiWorkflowSchema>();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<IOllamaClient, OllamaClient>(client =>
@@ -106,10 +119,18 @@ builder.Services.AddHttpClient<IOllamaClient, OllamaClient>(client =>
     client.BaseAddress = new Uri(builder.Configuration["Ollama:BaseUrl"] ?? "http://127.0.0.1:11434/");
     client.Timeout = TimeSpan.FromMinutes(4);
 });
-builder.Services.AddHttpClient<IOllamaWebSearch, OllamaWebSearch>(client =>
+builder.Services.AddHttpClient<OllamaWebSearch>(client =>
 {
     client.BaseAddress = new Uri("https://ollama.com/");
     client.Timeout = TimeSpan.FromSeconds(20);
+});
+builder.Services.AddHttpClient<IOllamaWebSearch, OpenWebSearch>(client => client.Timeout = TimeSpan.FromSeconds(15));
+builder.Services.AddHttpClient<IExercisePictures, RepDbPictures>(client => client.Timeout = TimeSpan.FromSeconds(6));
+builder.Services.AddHttpClient<IOpenReference, WikipediaReference>(client =>
+{
+    client.BaseAddress = new Uri("https://en.wikipedia.org/");
+    client.Timeout = TimeSpan.FromSeconds(10);
+    client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", WikipediaReference.UserAgent(builder.Configuration["WebSearch:WikipediaContact"]));
 });
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
@@ -214,7 +235,7 @@ app.Use(async (context, next) =>
         "/admin/messages/messages.html" => "/Admin/Support",
         "/admin/conversation/conversation.html" => "/Admin/Support",
         "/admin/subscriptions/subscriptions.html" => "/Admin/Subscriptions",
-        "/admin/homepagemanagement/home-page-management.html" => "/Admin/SiteAppearance",
+        "/admin/homepagemanagement/home-page-management.html" => "/Admin/Feedback",
         _ => null
     };
     if (legacyAdminDestination is not null)

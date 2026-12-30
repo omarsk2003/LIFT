@@ -6,9 +6,8 @@
     {key:'clients',page:'Clients',label:'Clients',pattern:/client|عميل|عملاء/i,selectors:['table','.admin-table-wrap','header','h1']},
     {key:'specialists',page:'Specialists',label:'Coaches and nutritionists',pattern:/specialist|coach|nutritionist|certificate|مختص|مدرب|اخصائي|شهادة/i,selectors:['table','header','h1']},
     {key:'changes',page:'AdminChanges',label:'Change requests',pattern:/change request|replacement|طلب تغيير|طلبات تغيير/i,selectors:['table','article','header','h1']},
-    {key:'admins',page:'AdminAccounts',label:'Admin accounts',pattern:/admin account|administrator|حسابات.*ادمن|مسؤول/i,selectors:['table','header','h1']},
+    // Hidden with the menu entry: {key:'admins',page:'AdminAccounts',label:'Admin accounts',pattern:/admin account|administrator|حسابات.*ادمن|مسؤول/i,selectors:['table','header','h1']},
     {key:'support',page:'Support',label:'Support messages',pattern:/support|message|inbox|complaint|دعم|رسائل|رسالة|شكوى/i,selectors:['table','article','header','h1']},
-    {key:'appearance',page:'SiteAppearance',label:'Site appearance',pattern:/appearance|branding|logo|theme|homepage|مظهر|شعار|الوان|ألوان/i,selectors:['form','header','h1']},
     {key:'profile',page:'Profile',label:'My profile',pattern:/my profile|my account|password|ملفي|حسابي|كلمة المرور/i,selectors:['form','header','h1']},
     {key:'overview',page:'Index',label:'Overview and statistics',pattern:/overview|dashboard|statistic|analytic|revenue|احصائ|إحصائ|ايراد|إيراد/i,selectors:['.overview-grid','header','h1']}
   ];

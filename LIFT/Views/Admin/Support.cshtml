@@ -1,89 +1,33 @@
 @model LIFT.Models.AdminSupportVm
-@{
-    Layout = null;
+@{ ViewData["Title"] = "Messages"; var open = Model.Contacts.Count(x => x.Status == "new"); }
+<header class="coach-hero"><h1>Messages</h1></header>
+<nav class="page-tabs" aria-label="Message sections"><a href="#conversations" data-profile-tab>Conversations</a><a href="#visitor-messages" data-profile-tab><span>Visitor messages</span>@if (open > 0) { <span class="tab-count">@open</span> }</a></nav>
+<section id="conversations" data-profile-panel>
+<p class="messenger-sr admin-thread-status" role="status" aria-live="polite"></p>
+<div class="client-messenger" data-admin-messages>
+ <aside class="messenger-sidebar" aria-label="Conversations"><div class="messenger-heading"><h2>Conversations</h2><span>@Model.Threads.Count</span></div>
+ <nav class="messenger-list" aria-label="Message threads">
+ @foreach (var thread in Model.Threads)
+ {
+  <a data-thread-link class="messenger-thread @(Model.Selected?.Id == thread.Id ? "active" : "")" aria-current="@(Model.Selected?.Id == thread.Id ? "page" : null)" asp-action="Support" asp-route-id="@thread.Id"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(thread.OtherName) ? "?" : thread.OtherName[..1]).ToUpperInvariant())</span><span><strong data-no-translate>@thread.OtherName</strong><small>@thread.Subject</small></span><time>@((thread.LastMessageAt ?? thread.CreatedAt).ToLocalTime().ToString("MMM d", System.Globalization.CultureInfo.InvariantCulture))</time></a>
+ }
+ @if (Model.Threads.Count == 0) { <p class="messenger-muted">No conversations yet.</p> }
+ </nav></aside>
+ <partial name="_SupportConversation" model="Model" />
+</div></section>
+<section id="visitor-messages" data-profile-panel>
+@if (Model.Contacts.Count == 0) { <div class="coach-empty"><p>No visitor messages yet. They arrive from the contact form on the home page.</p></div> }
+else
+{
+    <section class="ui-card notice-list">
+    @foreach (var contact in Model.Contacts)
+    {
+        <article class="@(contact.Status == "new" ? "is-unread" : "")"><span class="client-initial" aria-hidden="true">@contact.Name[..1].ToUpperInvariant()</span>
+        <div class="notice-text"><h3 data-no-translate>@contact.Name</h3><p dir="auto" data-no-translate>@contact.Body</p><small><a href="mailto:@contact.Email" data-no-translate><bdi>@contact.Email</bdi></a><bdi>@contact.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi><span class="ui-status" data-status="@(contact.Status == "new" ? "pending" : contact.Status == "closed" ? "off" : "active")">@(contact.Status == "new" ? "New" : contact.Status == "closed" ? "Closed" : "Reviewed")</span></small></div>
+        <div class="notice-actions">@if (contact.Status != "closed") { <form asp-action="SetContactStatus" method="post"><input type="hidden" name="Id" value="@contact.Id" />@if (contact.Status == "new") { <button name="Status" value="reviewed" type="submit" class="secondary-action">Mark reviewed</button> }<button name="Status" value="closed" type="submit" class="secondary-action">Close</button></form> }</div></article>
+    }
+    </section>
 }
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Support messages | LIFT Admin</title>
-    <link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" />
-    <link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" />
-    <link rel="stylesheet" href="~/Admin/Messages/messages.css" />
-    
-    <link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" />
-    <script src="~/Shared/JS/theme.js"></script>
-    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
-    <script src="~/Shared/JS/admin-shell.js" defer></script>
-<script src="~/Shared/JS/admin-messages.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head>
-<body>
-<div class="admin-shell">
-    <partial name="_AdminTopbar" />
-    <lift-admin-sidebar></lift-admin-sidebar>
-    <main class="admin-page">
-        <header class="page-heading"><div><p class="eyebrow">ADMIN / MESSAGES</p><h1>Conversations</h1><p>Latest support and specialist conversations from SQL Server.</p></div></header>
-        @if (TempData["Success"] is string success) { <p role="status">@success</p> }
-        @if (TempData["Error"] is string error) { <p role="alert">@error</p> }
-        <p class="admin-thread-status" role="status" aria-live="polite"></p>
-        <div class="messages-shell" data-admin-messages>
-            <section class="inbox-panel" aria-label="Conversations">
-                <h2>Inbox (@Model.Threads.Count)</h2>
-                @if (Model.Threads.Count == 0) { <p>No conversations yet.</p> }
-                <div class="message-list">
-                    @foreach (var thread in Model.Threads)
-                    {
-                        <a data-thread-link aria-current="@(Model.Selected?.Id == thread.Id ? "page" : null)" class="message-item @(Model.Selected?.Id == thread.Id ? "active" : "")" asp-controller="Admin" asp-action="Support" asp-route-id="@thread.Id">
-                            <strong>@thread.OtherName</strong><small>@thread.Kind · @thread.Status</small>
-                            <p>@thread.Subject</p><time>@((thread.LastMessageAt ?? thread.CreatedAt).ToLocalTime().ToString("yyyy-MM-dd HH:mm"))</time>
-                        </a>
-                    }
-                </div>
-            </section>
-            <partial name="_SupportConversation" model="Model" />
-        </div>
-        <section class="active-section" aria-labelledby="contact-title">
-            <h2 id="contact-title">Visitor contact messages</h2>
-            @if (Model.Contacts.Count == 0) { <p class="admin-empty">No visitor messages yet.</p> }
-            <div class="active-list">
-                @foreach (var contact in Model.Contacts)
-                {
-                    <article class="active-card" style="display:block">
-                        <strong>@contact.Name</strong> <small>@contact.Email · @contact.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") · @contact.Status</small>
-                        <p style="white-space:pre-wrap;overflow-wrap:anywhere">@contact.Body</p>
-                        @if (contact.Status != "closed")
-                        {
-                            <form asp-controller="Admin" asp-action="SetContactStatus" method="post">
-                                @Html.AntiForgeryToken()<input type="hidden" name="Id" value="@contact.Id" />
-                                @if (contact.Status == "new") { <button name="Status" value="reviewed" type="submit">Mark reviewed</button> }
-                                <button name="Status" value="closed" type="submit">Close</button>
-                            </form>
-                        }
-                    </article>
-                }
-            </div>
-        </section>
-    </main>
-</div>
-<partial name="_AdminLiftyLauncher" /></body>
-</html>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+</section>
+@section Head { <link rel="stylesheet" href="~/Shared/CSS/client-messages.css" asp-append-version="true" /> }
+@section Scripts { <script src="~/Shared/JS/admin-messages.js" asp-append-version="true"></script> }

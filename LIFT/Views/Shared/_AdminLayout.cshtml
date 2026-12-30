@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="theme-color" content="#0D1712" /><title>@ViewData["Title"] | LIFT Admin</title>
+<link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" /><link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" /><link rel="stylesheet" href="~/Shared/CSS/specialist-admin.css" asp-append-version="true" />
+<link rel="stylesheet" href="~/Shared/CSS/client-notifications.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/client-ui.css" asp-append-version="true" /><script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script><script src="~/Shared/JS/admin-shell.js" asp-append-version="true" defer></script>
+@await RenderSectionAsync("Head", required: false)
+<link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/workspace-pro.css" asp-append-version="true" />
+@await RenderSectionAsync("Styles", required: false)
+<script src="~/Shared/JS/section-tabs.js" asp-append-version="true" defer></script><script src="~/Shared/JS/workspace-confirm.js" asp-append-version="true" defer></script></head>
+<body class="specialist-workspace admin-workspace"><div class="admin-shell specialist-shell">
+<partial name="~/Views/Admin/_AdminTopbar.cshtml" />
+<lift-admin-sidebar data-role="admin"></lift-admin-sidebar>
+<main class="admin-page @(ViewData["PageClass"] ?? "specialist-page")" id="main">
+@if (TempData["Success"] is string success) { <p class="admin-notice" role="status">@success</p> }
+@if (TempData["Error"] is string error) { <p class="admin-notice admin-notice-error" role="alert">@error</p> }
+@RenderBody()
+</main></div>
+@await RenderSectionAsync("Scripts", required: false)</body></html>

@@ -7,6 +7,8 @@ const source = fs.readFileSync(path.join(__dirname, '../../LIFT/wwwroot/Shared/J
 class Element {
   constructor() { this.children = []; this.listeners = {}; this.attributes = {}; this.value = ''; this.textContent = ''; this.disabled = false; }
   append(...items) { this.children.push(...items); }
+  // As in a browser, the text of an element is the text of the nodes placed in it.
+  replaceChildren(...items) { this.parts = items; this.textContent = items.map(item => item.textContent).join(''); }
   addEventListener(name, callback) { this.listeners[name] = callback; }
   setAttribute(name, value) { this.attributes[name] = value; }
   removeAttribute(name) { delete this.attributes[name]; }
@@ -36,7 +38,7 @@ async function scenario(events, expectedSuccess, status = 200) {
     }) } };
   };
   const sandbox = {
-    document: { getElementById: id => nodes[id], querySelectorAll: () => [], createElement: () => new Element() },
+    document: { getElementById: id => nodes[id], querySelector: () => null, querySelectorAll: () => [], createElement: tag => Object.assign(new Element(), { tag }), createTextNode: textContent => ({ textContent }) },
     window: { fetch, ReadableStream, location: { assign: url => redirects.push(url) } }, fetch, TextDecoder,
     FormData: class { constructor() { assert.equal(message.disabled, false); captured = true; } }
   };
@@ -62,6 +64,15 @@ async function scenario(events, expectedSuccess, status = 200) {
   }
 }
 
+// Formatted replies: bold and links become elements, everything else stays text.
+{
+  const reply = Object.assign(new Element(), { textContent: '**About 880 kcal**\n- <b>chicken</b> 150 g\nhttps://en.wikipedia.org/?curid=1' });
+  vm.runInNewContext(source.slice(0, source.indexOf('(() => {')), { document: { querySelectorAll: () => [reply], createElement: tag => Object.assign(new Element(), { tag }), createTextNode: textContent => ({ textContent }) } });
+  assert.deepEqual(reply.parts.map(part => part.tag), ['strong', undefined, 'a']);
+  assert.equal(reply.textContent, 'About 880 kcal\n• <b>chicken</b> 150 g\nhttps://en.wikipedia.org/?curid=1');
+  assert.equal(reply.parts[2].rel, 'noopener noreferrer');
+}
+
 (async () => {
   const delta = 'event: delta\ndata: {"text":"مرحبا <script>"}\n\nevent: delta\ndata: {"text":" world"}\n\n';
   await scenario(delta + 'event: complete\ndata: {"success":true,"redirectUrl":"/Client/AiAssistant?conversationId=test"}\n\n', true);
@@ -73,3 +84,21 @@ async function scenario(events, expectedSuccess, status = 200) {
   await scenario('', false, 400);
   console.log('PASS HTTP failure restores composer without automatic resubmission');
 })().catch(error => { console.error(error); process.exitCode = 1; });
+
+// Enter sends the message; Shift+Enter, an unfinished word and a phone keyboard keep their new line.
+{
+  const form = new Element(), message = new Element(), attachment = new Element(), button = new Element(), fileName = new Element();
+  let sent = 0, phone = false;
+  attachment.files = []; form.dataset = {}; form.querySelector = () => button; form.requestSubmit = () => { sent++; };
+  const nodes = { 'ai-chat-form': form, 'ai-message': message, 'ai-attachment': attachment, 'ai-file-name': fileName, 'ai-thread': new Element() };
+  const document = { getElementById: id => nodes[id] ?? null, querySelector: () => null, querySelectorAll: () => [], addEventListener() {}, createElement: () => new Element(), createTextNode: text => ({ textContent: text }) };
+  const window = { matchMedia: () => ({ matches: phone }), addEventListener() {}, location: { hash: '' } };
+  vm.runInNewContext(source, { document, window, location: window.location, console, setTimeout, FormData: class {}, TextDecoder, MutationObserver: class { observe() {} } });
+  const press = extra => { let stopped = false; message.listeners.keydown({ key: 'Enter', preventDefault() { stopped = true; }, ...extra }); return stopped; };
+  assert.equal(press(), true); assert.equal(sent, 1);
+  assert.equal(press({ shiftKey: true }), false); assert.equal(press({ isComposing: true }), false); assert.equal(press({ key: 'a' }), false);
+  button.disabled = true; assert.equal(press(), true); button.disabled = false;
+  phone = true; assert.equal(press(), false);
+  assert.equal(sent, 1);
+  console.log('PASS Enter sends once, and Shift+Enter, composing, a busy form and a phone do not send');
+}

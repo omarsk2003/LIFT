@@ -1,0 +1,6 @@
+@model LIFT.Services.PlanTerm?
+@if (Model is not null) {
+    var today = LIFT.Services.ClientLocalDate.Today;
+    if (Model.Ended(today)) { <div class="plan-term is-ended" role="status"><span><strong>@(Model.Period == "daily" ? "This plan's day has ended." : "This plan's week has ended.")</strong> <span>You can keep using it until your next plan is ready.</span></span><a class="client-action-link" href="/Client/AiAssistant?newChat=true#new-plan">Ask Lifty for a new plan</a></div> }
+    else { <p class="plan-term"><span>Plan dates</span> <bdi>@Model.Start.ToString("yyyy-MM-dd") – @Model.LastDay.ToString("yyyy-MM-dd")</bdi> · <span>Days left</span> <strong>@Model.DaysLeft(today)</strong></p> }
+}

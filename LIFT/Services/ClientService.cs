@@ -31,11 +31,12 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
         var food = await db.ClientFoodEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day >= weekStart && x.Day <= today &&
             !db.ActivityLogs.Any(a => a.ClientId == id && a.Id == x.Id)).GroupBy(x => x.Day)
             .Select(g => new { Date = g.Key, Count = g.Count() }).ToListAsync();
-        var workouts = await db.ClientWorkoutEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day >= weekStart && x.Day <= today)
+        var workouts = await db.ClientWorkoutEntries.AsNoTracking().Where(x => x.ClientId == id && x.Day >= weekStart && x.Day <= today &&
+            !db.ActivityLogs.Any(a => a.ClientId == id && a.Id == x.Id))
             .GroupBy(x => x.Day).Select(g => new { Date = g.Key, Count = g.Count() }).ToListAsync();
         return new ClientDashboardVm { Name = user.FullName,
             ActivityCount = await db.ActivityLogs.CountAsync(x => x.ClientId == id) +
-                await db.ClientWorkoutEntries.CountAsync(x => x.ClientId == id) +
+                await db.ClientWorkoutEntries.CountAsync(x => x.ClientId == id && !db.ActivityLogs.Any(a => a.ClientId == id && a.Id == x.Id)) +
                 await db.ClientFoodEntries.CountAsync(x => x.ClientId == id && !db.ActivityLogs.Any(a => a.ClientId == id && a.Id == x.Id)),
             LatestWeightKg = measurements.FirstOrDefault()?.WeightKg,
             RecentMeasurements = measurements.OrderBy(x => x.RecordedAt).ToList(),
@@ -196,6 +197,7 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
         var plans = await (await CurrentPlanReader.QueryAsync(db, id, default)).Where(x => x.ClientId == id &&
             x.Status == "approved" && x.PublishedAt != null)
             .OrderByDescending(x => x.VersionNumber).ToListAsync();
+        if (plans.Count > 0) result.Term = await PlanTerm.CurrentAsync(db, id);
         var workout = plans.FirstOrDefault(x => x.PlanType == "workout");
         var nutrition = plans.FirstOrDefault(x => x.PlanType == "nutrition");
         result.WorkoutNeedsReview = reviewPlans.Any(x => x.PlanType == "workout" &&
@@ -243,25 +245,34 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
             x.Status == "approved" && x.PublishedAt != null).OrderByDescending(x => x.VersionNumber)
             .Select(x => (Guid?)x.Id).FirstOrDefaultAsync();
         if (latestId is null) return false;
-        var label = kind == "workout"
-            ? await db.WorkoutPlanItems.AsNoTracking().Where(x => x.Id == itemId && x.PlanVersionId == latestId.Value)
-                .Select(x => x.ExerciseName).SingleOrDefaultAsync()
-            : await db.NutritionPlanMeals.AsNoTracking().Where(x => x.Id == itemId && x.PlanVersionId == latestId.Value)
-                .Select(x => x.MealName).SingleOrDefaultAsync();
+        var exercise = kind == "workout" ? await db.WorkoutPlanItems.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == itemId && x.PlanVersionId == latestId.Value) : null;
+        var meal = kind == "meal" ? await db.NutritionPlanMeals.AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Id == itemId && x.PlanVersionId == latestId.Value) : null;
+        var label = exercise?.ExerciseName ?? meal?.MealName;
         if (label is null) return false;
-        var today = ClientLocalDate.From(clock.GetUtcNow());
+        var now = clock.GetUtcNow();
+        var today = ClientLocalDate.From(now);
         var existing = await db.ActivityLogs.SingleOrDefaultAsync(x => x.ClientId == id && x.ActivityDate == today &&
             x.ActivityType == kind && x.PlanItemId == itemId);
-        if (existing is null) db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
-            PlanItemId = itemId, ActivityType = kind, ActivityDate = today, Label = label,
-            CompletedAt = clock.GetUtcNow() });
+        // The calendar record shares the completion's ID, so both are one entry and are undone together.
+        if (existing is null)
+        {
+            var completion = new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
+                PlanItemId = itemId, ActivityType = kind, ActivityDate = today, Label = label, CompletedAt = now };
+            db.ActivityLogs.Add(completion);
+            if (meal is not null)
+                db.ClientFoodEntries.Add(PlanReviewMeal.From(new(meal.MealName, meal.Description)).ToEntry(completion.Id, id, today, now));
+            if (exercise is not null && ClientWorkoutLog.FromPlan(exercise, id, today, now) is { } performed)
+            {
+                performed.Id = completion.Id;
+                db.ClientWorkoutEntries.Add(performed);
+            }
+        }
         else
         {
-            if (kind == "meal")
-            {
-                var detail = await db.ClientFoodEntries.SingleOrDefaultAsync(x => x.Id == existing.Id && x.ClientId == id);
-                if (detail is not null) db.ClientFoodEntries.Remove(detail);
-            }
+            if (await db.ClientFoodEntries.SingleOrDefaultAsync(x => x.Id == existing.Id && x.ClientId == id) is { } food) db.ClientFoodEntries.Remove(food);
+            if (await db.ClientWorkoutEntries.SingleOrDefaultAsync(x => x.Id == existing.Id && x.ClientId == id) is { } performed) db.ClientWorkoutEntries.Remove(performed);
             db.ActivityLogs.Remove(existing);
         }
         await db.SaveChangesAsync();
@@ -299,9 +310,7 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
     {
         System.ComponentModel.DataAnnotations.Validator.ValidateObject(form, new(form), validateAllProperties: true);
         var now = clock.GetUtcNow();
-        var period = form.Frequency == "weekly"
-            ? $"Weekly progress ({form.ProgressDate.AddDays(-6):yyyy-MM-dd} – {form.ProgressDate:yyyy-MM-dd})"
-            : "Daily progress";
+        var period = $"Weekly progress ({form.ProgressDate.AddDays(-6):yyyy-MM-dd} – {form.ProgressDate:yyyy-MM-dd})";
         db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
             ActivityType = "other", ActivityDate = form.ProgressDate, CompletedAt = now,
             Label = string.IsNullOrWhiteSpace(form.Notes) ? period : $"{period}: {form.Notes.Trim()}" });
@@ -310,15 +319,6 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
                 WeightKg = form.WeightKg.Value, BodyFatPercent = form.BodyFatPercent,
                 MusclePercent = form.MusclePercent,
                 RecordedAt = new DateTimeOffset(form.ProgressDate.ToDateTime(TimeOnly.FromDateTime(now.UtcDateTime)), TimeSpan.Zero) });
-        if (form.WaterMl.HasValue)
-        {
-            var previous = await db.ActivityLogs.Where(x => x.ClientId == id && x.ActivityDate == form.ProgressDate &&
-                x.ActivityType == "other" && x.Label != null && x.Label.StartsWith("Water: ")).ToListAsync();
-            db.ActivityLogs.RemoveRange(previous);
-            db.ActivityLogs.Add(new ClientActivityLog { Id = Guid.NewGuid(), ClientId = id,
-                ActivityType = "other", ActivityDate = form.ProgressDate, CompletedAt = now,
-                Label = $"Water: {form.WaterMl.Value}" });
-        }
         await db.SaveChangesAsync();
     }
 
@@ -344,6 +344,13 @@ public sealed class ClientService(LiftDbContext db, TimeProvider clock) : IClien
         Items = await db.Notifications.AsNoTracking().Where(x => x.UserId == id)
             .OrderByDescending(x => x.CreatedAt).Take(100).ToListAsync()
     };
+
+    public async Task MarkAllNotificationsReadAsync(Guid id)
+    {
+        var now = clock.GetUtcNow();
+        foreach (var item in await db.Notifications.Where(x => x.UserId == id && x.ReadAt == null).ToListAsync()) item.ReadAt = now;
+        await db.SaveChangesAsync();
+    }
 
     public async Task<bool> MarkNotificationReadAsync(Guid id, Guid notificationId)
     {

@@ -52,6 +52,15 @@
   object-fit: contain;
 }
 
+.ai-exercise-demo .ai-exercise-animation {
+  width: 180px;
+  height: 180px;
+  padding: .5rem;
+  box-sizing: content-box;
+  background: #fff;
+  border-radius: .5rem;
+}
+
 .ai-exercise-demo small {
   overflow-wrap: anywhere;
 }
@@ -238,3 +247,42 @@ html body.client-workspace .ai-page .ai-side-close{align-self:flex-end;flex:none
   html body.client-workspace .ai-page .ai-toolbar{justify-content:flex-start}
   html body.client-workspace .ai-page .ai-thread .ai-message-user .ai-bubble{max-width:88%}
 }
+
+/* Guided plan requests: structured choices, optional notes, no prompt syntax. */
+#ai-plan-dialog form.ai-plan-actions{display:block}
+#ai-plan-dialog select{display:block;width:100%;min-height:44px;padding:10px 12px;border:1px solid var(--admin-border);border-radius:10px;background:var(--admin-raised);color:var(--admin-ink);font:inherit}
+#ai-plan-dialog .ai-plan-nutrition-inputs{min-width:0;margin:20px 0;padding:16px;border:1px solid var(--admin-border);border-radius:12px}
+#ai-plan-dialog .ai-plan-nutrition-inputs legend{padding:0 6px;font-weight:700;font-size:14px}
+#ai-plan-dialog label.ai-plan-health-confirm{display:flex;align-items:flex-start;gap:12px;font-size:14px;line-height:1.7;cursor:pointer}
+#ai-plan-dialog .ai-plan-health-confirm input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:4px 0 0;padding:0;accent-color:var(--admin-accent)}
+#ai-plan-dialog .ai-composer-actions{display:flex;flex-wrap:wrap;gap:10px}
+#ai-plan-dialog .ai-composer-actions button{white-space:normal}
+
+
+html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:12px 16px;width:100%;margin:12px 0;padding:12px 16px;border:1px solid var(--border);border-radius:14px;background:var(--admin-raised);color:var(--text-primary);font:inherit;font-size:14px;text-align:start;cursor:pointer}
+html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar:hover{border-color:var(--admin-accent)}
+html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar:focus-visible{outline:3px solid var(--admin-accent);outline-offset:2px}
+html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar strong,html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar small{display:block}
+html body.client-workspace .ai-page .ai-layout .ai-chat>button.ai-confirm-bar small{margin-top:2px;font-size:13px;opacity:.8}
+html body.client-workspace .ai-page .ai-layout .ai-chat>button .ai-confirm-bar-action{flex:0 0 auto;padding:8px 14px;border-radius:10px;background:var(--admin-accent);color:var(--admin-raised);font-weight:700}
+.ai-confirm-dialog .ai-dialog-close{float:inline-end}
+.ai-confirm-dialog h2{margin:0 0 12px;font-size:20px}
+.ai-confirm-dialog .ai-composer-actions{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.ai-confirm-dialog label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:10px;line-height:1.7;cursor:pointer}
+.ai-confirm-dialog input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:4px 0 0;padding:0;accent-color:var(--admin-accent)}
+
+/* Plan requests live in the plan dialog, one closed line each. */
+html body.client-workspace .ai-page .ai-requests{margin-top:22px;padding-top:18px;border-top:1px solid var(--admin-border)}
+html body.client-workspace .ai-page .ai-requests h3{margin:0 0 10px;font-size:16px}
+html body.client-workspace .ai-page .ai-requests .ai-request{margin:0 0 8px;padding:0;border:0;background:transparent}
+html body.client-workspace .ai-page .ai-requests summary{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;padding:11px 14px;font-size:14px;cursor:pointer}
+html body.client-workspace .ai-page .ai-requests summary time{margin-inline-start:auto;color:var(--admin-muted);font-size:13px}
+html body.client-workspace .ai-page .ai-requests summary span{color:var(--admin-muted)}
+html body.client-workspace .ai-page .ai-requests .ai-request>:not(summary){margin:12px 4px 16px}
+html body.client-workspace .ai-page .ai-requests .ai-request form{display:grid;gap:10px;padding:0;border:0;background:transparent;box-shadow:none}
+html body.client-workspace .ai-page .ai-requests .ai-request form button{justify-self:start;margin:0}
+html body.client-workspace .ai-page .ai-requests .ai-request textarea{min-height:70px}
+html body.client-workspace .ai-page .ai-toolbar .ai-status-pill::before{content:"";flex:none;width:8px;height:8px;margin-inline-end:8px;border-radius:50%;background:#d98a1f}
+html body.client-workspace .ai-page .ai-renew{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px 16px;width:fit-content;max-width:100%;margin:18px auto 0;padding:12px 18px;border:1px solid var(--admin-border);border-radius:16px;background:var(--admin-surface)}
+html body.client-workspace .ai-page .ai-renew p{margin:0}
+html body.client-workspace .ai-page .ai-renew .ai-button{width:auto;min-height:40px;margin:0;padding:8px 18px;border-radius:999px}

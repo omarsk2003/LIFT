@@ -1,106 +1,41 @@
 @model LIFT.Models.AdminCatalogVm
+@inject LIFT.Services.PlanDescriptions Descriptions
+@using System.Globalization
 @{
-    Layout = null;
+    ViewData["Title"] = "Subscriptions"; var written = await Descriptions.WrittenAsync(); var paidPlans = Model.Plans.Where(x => x.Code != "free").ToArray();
 }
-<!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Subscriptions | LIFT Admin</title>
-    <link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" />
-    <link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" />
-    <link rel="stylesheet" href="~/Admin/Subscriptions/subscriptions.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/theme.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" />
-    <link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-cycle.css" asp-append-version="true" />
-    <script src="~/Shared/JS/theme.js"></script>
-    <script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
-    <script src="~/Shared/JS/admin-shell.js" defer></script>
-<link rel="stylesheet" href="~/Shared/CSS/admin-athar.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/lifty-launcher.css" asp-append-version="true" /><link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head>
-<body>
-<div class="admin-shell">
-    <partial name="_AdminTopbar" />
-    <lift-admin-sidebar></lift-admin-sidebar>
-    <main class="admin-page">
-        <header class="page-heading"><div><p class="eyebrow">ADMIN / SUBSCRIPTIONS</p><h1>Plans and promo codes</h1><p>Manage pricing and availability for new subscriptions. Existing subscriptions keep their current access and original price.</p></div></header>
-        @if (TempData["Success"] is string success) { <p role="status">@success</p> }
-        @if (TempData["Error"] is string error) { <p role="alert">@error</p> }
-        <section aria-labelledby="plans-title">
-            <h2 id="plans-title">Monthly plans</h2>
-            <div class="prices-list admin-plan-table" id="prices-list"><div class="admin-plan-table-head"><span>Plan</span><span>Code</span><span>Monthly price</span><span>Status</span><span>Action</span></div>
-                @foreach (var plan in Model.Plans.Where(x => x.Code != "ai"))
-                {
-                    <article class="price-card">
-                        <h3>@plan.Name</h3><p>@plan.Code</p>
-                        <strong class="price-amount">@plan.MonthlyPrice.ToString("0.00") USD</strong>
-                        <span class="admin-plan-state @(plan.IsActive ? "active" : "inactive")">@(plan.IsActive ? "Active" : "Inactive")</span>
-                        @if (plan.Code != "free")
-                        {
-                            <div class="admin-plan-actions"><button class="admin-edit-trigger" type="button" data-admin-dialog-open="plan-price-@plan.Id">Edit price</button><button class="admin-edit-trigger" type="button" data-admin-dialog-open="plan-status-@plan.Id">@(plan.IsActive ? "Deactivate" : "Activate")</button></div>
-                            <dialog class="admin-edit-dialog" id="plan-status-@plan.Id" aria-labelledby="plan-status-title-@plan.Id"><div class="admin-dialog-heading"><h2 id="plan-status-title-@plan.Id">@(plan.IsActive ? "Deactivate" : "Activate") @plan.Name?</h2><button type="button" data-admin-dialog-close aria-label="Close">×</button></div><p>@(plan.IsActive ? "This plan will no longer be available for new subscriptions. Existing subscribers keep their access." : "This plan will become available for new subscriptions at its current price.")</p><form asp-action="SetPlanStatus" method="post" class="admin-dialog-form">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" /><input type="hidden" name="IsActive" value="@(!plan.IsActive ? "true" : "false")" /><div class="admin-dialog-actions"><button type="button" data-admin-dialog-close>Cancel</button><button type="submit">@(plan.IsActive ? "Deactivate plan" : "Activate plan")</button></div></form></dialog>
-                            <dialog class="admin-edit-dialog" id="plan-price-@plan.Id" aria-labelledby="plan-price-title-@plan.Id">
-                                <div class="admin-dialog-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2 id="plan-price-title-@plan.Id">Edit @plan.Name</h2></div><button type="button" data-admin-dialog-close aria-label="Close">×</button></div>
-                                <p>Update the monthly price. Existing subscriptions keep their original price.</p>
-                                <form asp-controller="Admin" asp-action="UpdatePlanPrice" method="post" class="admin-dialog-form">
-                                    @Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" />
-                                    <label>Monthly price (USD)<input name="MonthlyPrice" type="number" min="0.01" max="99999999.99" step="0.01" value="@plan.MonthlyPrice.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
-                                    <div class="admin-dialog-actions"><button type="button" data-admin-dialog-close>Cancel</button><button type="submit">Save price</button></div>
-                                </form>
-                            </dialog>
-                        }
-                     else { <span class="admin-plan-note">Always available</span> }
-                    </article>
-                }
-            </div>
-        </section>
-        <section aria-labelledby="promos-title">
-            <div class="admin-promo-heading"><h2 id="promos-title">Promo codes</h2><button type="button" class="admin-primary-action" data-admin-dialog-open="promo-add-dialog">Add promo code</button></div>
-            <p>Optional start and end times use ISO 8601 with a time-zone offset, for example 2026-12-01T09:00:00+03:00.</p>
-            <div class="admin-promo-filters"><label>Search promo codes<input id="promo-search" type="search" placeholder="Code name" /></label><label>Start date<select id="promo-order"><option value="newest">Latest first</option><option value="oldest">Oldest first</option></select></label><label>Subscription<select id="promo-plan-filter"><option value="all">All subscriptions</option><option value="all-paid">All paid plans</option>@foreach (var plan in Model.Plans.Where(x => x.Code != "free")) { <option value="@plan.Id">@plan.Name</option> }</select></label></div>
-            <dialog class="admin-edit-dialog" id="promo-add-dialog" aria-labelledby="promo-add-title"><div class="admin-dialog-heading"><h2 id="promo-add-title">Add promo code</h2><button type="button" data-admin-dialog-close aria-label="Close">×</button></div><form asp-controller="Admin" asp-action="SavePromo" method="post" class="admin-dialog-form">
-                @Html.AntiForgeryToken()
-                <label>Code <input name="Code" minlength="3" maxlength="50" pattern="[A-Za-z0-9_-]+" required /></label>
-                <label>Discount % <input name="DiscountPercent" type="number" min="0.01" max="99.99" step="0.01" required /></label>
-                <label>Applies to <select name="PlanId"><option value="">All paid plans</option>@foreach (var plan in Model.Plans.Where(x => x.Code != "free" && x.IsActive)) { <option value="@plan.Id">@plan.Name</option> }</select></label>
-                <label>Starts (optional) <input name="StartsAt" type="text" placeholder="2026-12-01T09:00:00+03:00" /></label>
-                <label>Ends (optional) <input name="EndsAt" type="text" placeholder="2026-12-31T23:59:00+03:00" /></label>
-                <div class="admin-dialog-actions"><button type="button" data-admin-dialog-close>Cancel</button><button type="submit">Add promo code</button></div>
-            </form></dialog>
-            <div id="promo-list">
-                @foreach (var promo in Model.Promos)
-                {
-                    <article class="promo-row" data-promo-code="@promo.Code" data-promo-plan="@(promo.PlanId?.ToString() ?? "all-paid")" data-promo-start="@(promo.StartsAt?.ToUnixTimeMilliseconds() ?? 0)">
-                        <div class="promo-identity"><strong>@promo.Code</strong><small>@promo.PlanScope</small></div>
-                        <strong class="promo-discount">@promo.DiscountPercent.ToString("0.##")% off</strong>
-                        <small>@(promo.StartsAt?.ToString("yyyy-MM-dd HH:mm zzz") ?? "Starts immediately") → @(promo.EndsAt?.ToString("yyyy-MM-dd HH:mm zzz") ?? "No end date")</small>
-                        <span class="promo-state @(promo.IsActive ? "active" : "inactive")">@(promo.IsActive ? "Active" : "Inactive")</span>
-                        <div class="admin-promo-actions"><form asp-controller="Admin" asp-action="TogglePromo" method="post">
-                            @Html.AntiForgeryToken()<input type="hidden" name="Id" value="@promo.Id" />
-                            <button type="submit">@(promo.IsActive ? "Deactivate" : "Activate")</button>
-                        </form><button type="button" data-admin-dialog-open="promo-edit-@promo.Id">Edit</button></div>
-                        <dialog class="admin-edit-dialog" id="promo-edit-@promo.Id" aria-labelledby="promo-edit-title-@promo.Id">
-                            <div class="admin-dialog-heading"><div><p class="eyebrow">PROMO CODE</p><h2 id="promo-edit-title-@promo.Id">Edit @promo.Code</h2></div><button type="button" data-admin-dialog-close aria-label="Close">×</button></div>
-                            <form asp-controller="Admin" asp-action="SavePromo" method="post" class="admin-dialog-form">
-                                @Html.AntiForgeryToken()<input type="hidden" name="Id" value="@promo.Id" />
-                                <label>Code <input name="Code" value="@promo.Code" required maxlength="50" /></label>
-                                <label>Discount % <input name="DiscountPercent" type="number" min="0.01" max="99.99" step="0.01" value="@promo.DiscountPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label>
-                                <label>Applies to <select name="PlanId"><option value="">All paid plans</option>@foreach (var plan in Model.Plans.Where(x => x.Code != "free" && x.IsActive)) { <option value="@plan.Id" selected="@(promo.PlanId == plan.Id)">@plan.Name</option> }</select></label>
-                                <label>Starts (optional) <input name="StartsAt" type="text" value="@promo.StartsAt?.ToString("yyyy-MM-ddTHH:mm:sszzz")" placeholder="2026-12-01T09:00:00+03:00" /></label>
-                                <label>Ends (optional) <input name="EndsAt" type="text" value="@promo.EndsAt?.ToString("yyyy-MM-ddTHH:mm:sszzz")" placeholder="2026-12-31T23:59:00+03:00" /></label>
-                                <div class="admin-dialog-actions"><button type="button" data-admin-dialog-close>Cancel</button><button type="submit">Save changes</button></div>
-                            </form>
-                        </dialog>
-                    </article>
-                }
-            </div>
-        </section>
-    </main>
-</div>
-<partial name="_AdminLiftyLauncher" /></body>
-</html>
-
-
-
-
+<header class="coach-hero"><h1>Plans and promo codes</h1><p>Changes apply to new subscriptions. Current subscribers keep their price and access.</p></header>
+<div class="coach-section-heading"><h2>Monthly plans</h2></div>
+<section class="plan-cards" aria-label="Monthly plans">
+@foreach (var plan in Model.Plans.Where(x => x.Code != "ai"))
+{
+    var description = written.GetValueOrDefault(plan.Code) ?? LIFT.Services.PlanDescriptions.BuiltIn(plan.Code);
+    <div class="ui-card plan-card"><header><h3>@plan.Name</h3><span class="ui-status" data-status="@(plan.IsActive ? "active" : "off")">@(plan.IsActive ? "Available" : "Not available")</span></header>
+    <p class="ui-figure"><strong><bdi>$@plan.MonthlyPrice.ToString("0.00", CultureInfo.InvariantCulture)</bdi></strong><span>per month</span></p><p>@description</p>
+    <div class="card-actions"><button type="button" class="secondary-action" data-admin-dialog-open="plan-price-@plan.Id">Edit plan</button>
+    @if (plan.Code != "free") { <form asp-action="SetPlanStatus" method="post" data-confirm="@(plan.IsActive ? "New clients will not be able to choose this plan. Current subscribers keep their access." : "New clients will be able to choose this plan at its current price.")" data-confirm-title="@(plan.IsActive ? "Stop offering this plan?" : "Offer this plan again?")" data-confirm-action="@(plan.IsActive ? "Stop offering" : "Offer plan")"><input type="hidden" name="PlanId" value="@plan.Id" /><input type="hidden" name="IsActive" value="@(plan.IsActive ? "false" : "true")" /><button type="submit" class="secondary-action @(plan.IsActive ? "is-danger" : "")">@(plan.IsActive ? "Stop offering" : "Offer plan")</button></form> }</div></div>
+    <dialog class="guide-dialog" id="plan-price-@plan.Id" aria-labelledby="plan-price-title-@plan.Id"><div class="guide-dialog-head"><h2 id="plan-price-title-@plan.Id"><span>Edit</span> <span>@plan.Name</span></h2><button type="button" class="secondary-action" data-admin-dialog-close aria-label="Close">✕</button></div>
+    <form asp-action="UpdatePlan" method="post"><input type="hidden" name="PlanId" value="@plan.Id" />
+    @if (plan.Code != "free") { <label>Monthly price (USD)<input name="MonthlyPrice" type="number" min="0.01" max="99999999.99" step="0.01" value="@plan.MonthlyPrice.ToString(CultureInfo.InvariantCulture)" required /></label><small>Current subscribers keep their price.</small> }
+    <label>Description<textarea name="Description" rows="3" maxlength="300" dir="auto" required>@description</textarea></label><small>Clients see this text under the plan.</small>
+    <div class="guide-dialog-actions"><button type="button" class="secondary-action" data-admin-dialog-close>Cancel</button><button type="submit">Save changes</button></div></form></dialog>
+}
+</section>
+<div class="coach-section-heading"><h2>Promo codes</h2><button type="button" data-admin-dialog-open="promo-add-dialog">Add promo code</button></div>
+@if (Model.Promos.Count == 0) { <div class="coach-empty"><p>No promo codes yet.</p></div> }
+else
+{
+    <div class="filter-bar"><label><span>Search promo codes</span><input id="promo-search" type="search" placeholder="Code name" /></label><label><span>Subscription</span><select id="promo-plan-filter"><option value="all">All subscriptions</option><option value="all-paid">All paid plans</option>@foreach (var plan in paidPlans) { <option value="@plan.Id">@plan.Name</option> }</select></label><label><span>Start date</span><select id="promo-order"><option value="newest">Latest first</option><option value="oldest">Oldest first</option></select></label></div>
+    <div class="record-wrap"><table class="record-table"><thead><tr><th scope="col">Code</th><th scope="col">Discount</th><th scope="col">Applies to</th><th scope="col">Starts</th><th scope="col">Ends</th><th scope="col">Status</th><th scope="col"><span class="messenger-sr">Actions</span></th></tr></thead><tbody id="promo-list">
+    @foreach (var promo in Model.Promos)
+    {
+        <tr data-promo-code="@promo.Code" data-promo-plan="@(promo.PlanId?.ToString() ?? "all-paid")" data-promo-start="@(promo.StartsAt?.ToUnixTimeMilliseconds() ?? 0)"><td class="record-main"><strong data-no-translate><bdi>@promo.Code</bdi></strong></td><td data-label="Discount"><bdi>@promo.DiscountPercent.ToString("0.##", CultureInfo.InvariantCulture)%</bdi></td><td data-label="Applies to">@(promo.PlanId is null ? "All paid plans" : Model.Plans.FirstOrDefault(x => x.Id == promo.PlanId)?.Name ?? promo.PlanScope)</td>
+        <td data-label="Starts">@if (promo.StartsAt is { } starts) { <bdi>@starts.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi> } else { <span>Right away</span> }</td><td data-label="Ends">@if (promo.EndsAt is { } ends) { <bdi>@ends.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi> } else { <span>No end date</span> }</td>
+        <td data-label="Status"><span class="ui-status" data-status="@(!promo.IsActive ? "off" : promo.EndsAt < DateTimeOffset.UtcNow ? "failed" : "active")">@(!promo.IsActive ? "Off" : promo.EndsAt < DateTimeOffset.UtcNow ? "Ended" : "Active")</span></td>
+        <td class="record-actions"><button type="button" class="secondary-action" data-admin-dialog-open="promo-edit-@promo.Id">Edit</button><form asp-action="TogglePromo" method="post"><input type="hidden" name="Id" value="@promo.Id" /><button type="submit" class="secondary-action">@(promo.IsActive ? "Turn off" : "Turn on")</button></form></td></tr>
+    }
+    </tbody></table></div>
+    <p class="quiet-line" id="promo-none" hidden>No promo code matches this view.</p>
+}
+<partial name="_PromoDialog" model="((LIFT.Models.AdminPromoVm?)null, Model.Plans)" />
+@foreach (var promo in Model.Promos) { <partial name="_PromoDialog" model="(promo, Model.Plans)" /> }

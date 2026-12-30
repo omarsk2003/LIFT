@@ -9,13 +9,17 @@
   const filter = () => {
     const query = input.value.trim().toLowerCase();
     const words = query.split(/\s+/);
-    links.forEach(link => { link.hidden = !query || !words.every(word => link.dataset.keywords.includes(word)); });
+    links.forEach(link => {
+      const searchable = `${link.dataset.keywords} ${link.textContent}`.toLowerCase();
+      link.hidden = !query || !words.every(word => searchable.includes(word));
+    });
     results.querySelector('p').hidden = links.some(link => !link.hidden);
     results.hidden = !query;
     input.setAttribute('aria-expanded', String(!!query));
   };
   input.addEventListener('input', filter);
   input.addEventListener('focus', filter);
+  window.addEventListener('lift:languagechange', () => { if (input.value) filter(); });
   form.addEventListener('submit', event => {
     event.preventDefault();
     filter();
@@ -55,6 +59,7 @@
     return node;
   };
   document.querySelectorAll('.client-workspace .admin-page details').forEach((details, index) => {
+    if (details.closest('.plan-preview')) return;
     const summary = details.querySelector(':scope > summary');
     if (!summary) return;
     const label = summary.cloneNode(true);
@@ -66,7 +71,7 @@
     trigger.type = 'button';
     trigger.setAttribute('aria-haspopup', 'dialog');
     const dialog = make('dialog', 'lift-popup');
-    const heading = make('h2', '', title);
+    const heading = make('h2', '', details.dataset.popupTitle || title);
     heading.id = `lift-popup-title-${index}`;
     dialog.setAttribute('aria-labelledby', heading.id);
     const close = make('button', 'lift-popup-close', '×');
@@ -79,7 +84,7 @@
     body.append(...details.childNodes);
     dialog.append(head, body);
     if (!body.querySelector('button[type="submit"], button:not([type])')) {
-      const done = make('button', 'lift-popup-done', 'Done');
+      const done = make('button', `lift-popup-done${details.dataset.popupDone ? '' : ' secondary-action'}`, details.dataset.popupDone || 'Close');
       done.type = 'button';
       done.addEventListener('click', () => dialog.close());
       dialog.append(done);
@@ -87,9 +92,15 @@
     host.append(trigger, dialog);
     details.replaceWith(host);
 
-    const open = () => { if (!dialog.open) dialog.showModal(); };
+    const open = () => {
+      if (dialog.open) return;
+      dialog.showModal();
+      // With a keyboard, start in the first field; on a phone that would cover the dialog with the on-screen keyboard.
+      if (matchMedia('(pointer: fine)').matches) body.querySelector('input:not([type=hidden]), select, textarea')?.focus();
+    };
     trigger.addEventListener('click', open);
     close.addEventListener('click', () => dialog.close());
+    dialog.querySelectorAll('[data-popup-close]').forEach(button => button.addEventListener('click', () => dialog.close()));
     dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
     dialog.addEventListener('invalid', open, true); // never hide a validation message
   });

@@ -58,6 +58,36 @@ lift-navbar .public-login { display:inline-flex;align-items:center;min-height:44
 :root[data-theme="light"] .hero-link:hover{background:var(--brand-hover)}
 :root[data-theme="dark"] lift-navbar .masthead .logo{color:var(--text-primary)}
 
+/* Finale copy stays readable over the house in either theme. */
+.journey .beat-finale{left:clamp(20px,5vw,96px);width:min(480px,35vw);padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;color:#f5f7ee;text-shadow:0 2px 18px #07140db3;transform-origin:left center}
+.journey .beat-finale .eyebrow{margin:0 0 20px;color:#d5f36b;font-size:10px;line-height:1.6;font-weight:700;letter-spacing:.16em}
+.journey .beat-finale h2{margin:0;font-size:clamp(32px,3.1vw,58px);font-weight:700;line-height:1.08;letter-spacing:-.045em;color:#f5f7ee;text-wrap:balance}
+.journey .beat-finale h2 em{color:#d5f36b;font-style:normal}
+.journey .beat-finale .finale-description{max-width:34ch;margin:22px 0 0;color:#e0e8dc;font-size:clamp(14px,1vw,17px);line-height:1.7}
+.journey .beat-finale>a{display:inline-flex;justify-content:space-between;gap:24px;min-height:52px;margin-top:26px;padding:15px 22px;font-size:12px;letter-spacing:.04em;background:#d5f36b;color:#14210e;box-shadow:none}
+.journey .beat-finale>a span{font-size:20px;line-height:1}
+.journey .beat-finale>a:focus-visible{outline:3px solid #f5f7ee;outline-offset:5px}
+.journey .beat-finale>small{margin-top:16px;color:#c5d1c1;font-size:10px;line-height:1.6;opacity:1}
+@media(max-width:900px){
+  .journey .beat-finale{left:24px;width:38vw;padding:0}
+  .journey .beat-finale h2{font-size:clamp(28px,4vw,38px)}
+}
+@media(max-width:600px){
+  .journey .beat-finale{top:auto;bottom:72px;left:16px;width:calc(100% - 32px);max-width:420px;padding:0;border-radius:0;transform:scale(var(--finale-scale));transform-origin:left bottom}
+  .journey .beat-finale .eyebrow{margin-bottom:12px;font-size:9px}
+  .journey .beat-finale h2{font-size:clamp(28px,8vw,36px)}
+  .journey .beat-finale .finale-description{max-width:none;margin-top:14px;font-size:13px;line-height:1.55}
+  .journey .beat-finale>a{margin-top:18px;min-height:48px;padding:12px 18px}
+  .journey .beat-finale>small{margin-top:12px;font-size:9px}
+}
+@media(min-width:601px) and (max-height:700px){
+  .journey .beat-finale{top:55%;padding:0}
+  .journey .beat-finale h2{font-size:32px}
+  .journey .beat-finale .eyebrow{margin-bottom:12px}
+  .journey .beat-finale .finale-description{margin-top:14px;font-size:13px}
+  .journey .beat-finale>a{margin-top:16px;min-height:46px;padding-block:12px}
+}
+
 /* ---------- Plan cards: a photo for each path, one clear action ---------- */
 .plan-section .followup-heading{margin-bottom:clamp(1.75rem,3vw,3rem)}
 .plan-section .plan-grid{gap:18px}
@@ -93,3 +123,31 @@ lift-navbar .public-login { display:inline-flex;align-items:center;min-height:44
 @media(min-width:560px) and (max-width:1100px){
   .plan-section .plan-grid,.feedback-section .feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Client experiences: put the words first and keep every review visible. */
+.feedback-section .followup-heading{margin-bottom:32px;align-items:center}
+.feedback-section .followup-heading h2{font-size:clamp(36px,4.8vw,68px);line-height:1.04;letter-spacing:-.045em}
+.feedback-section .feedback-grid{align-items:stretch;gap:20px}
+.feedback-section .client-review{display:flex;flex-direction:column;min-width:0;padding:28px;border:1px solid var(--section-line);border-radius:24px;background:var(--section-surface);box-shadow:0 12px 32px #07140d08}
+.feedback-section .review-plan{align-self:flex-start;padding:7px 12px;border:1px solid var(--section-line);border-radius:999px;color:var(--section-accent);font-size:11px;font-weight:700;letter-spacing:.02em}
+.feedback-section .review-quote{display:block;height:52px;margin-top:20px;color:var(--section-accent);font-family:Georgia,serif;font-size:76px;line-height:1}
+.feedback-section blockquote{margin:0 0 18px}
+.feedback-section blockquote p{margin:0;color:var(--section-text);font-size:clamp(20px,1.7vw,25px);font-weight:600;line-height:1.4;letter-spacing:-.025em}
+.feedback-section .review-body{margin:0 0 28px;color:var(--section-muted);font-size:14px;line-height:1.8}
+.feedback-section .client-review .review-author{display:flex;align-items:center;gap:12px;margin-top:auto;padding:20px 0 0;border-top:1px solid var(--section-line);background:transparent;color:var(--section-text);text-align:left}
+.feedback-section .review-avatar{display:grid;place-items:center;flex-shrink:0;width:44px;height:44px;border:1px solid var(--section-line);border-radius:50%;background:var(--section-bg);color:var(--section-accent);font-size:13px;font-weight:800}
+.feedback-section .review-author strong{display:block;margin-bottom:4px;font-size:14px}
+.feedback-section .review-author div>span{display:block;color:var(--section-muted);font-size:11px;line-height:1.5}
+.feedback-section .feedback-disclaimer{max-width:none;margin:22px 0 0;font-size:12px;line-height:1.6;text-align:center}
+.feedback-section .client-review blockquote p{font-size:19px;white-space:pre-wrap;overflow-wrap:anywhere}
+.feedback-empty{padding:32px;border:1px solid var(--section-line);border-radius:24px;background:var(--section-surface)}
+.feedback-empty h3{margin:0 0 12px;font-size:24px}.feedback-empty p{margin:0;color:var(--section-muted);line-height:1.7}
+.feedback-submit-link{display:inline-flex;align-items:center;gap:24px;margin-top:24px;padding:14px 22px;border:1px solid var(--section-accent);border-radius:999px;color:var(--section-accent);font-weight:700;text-decoration:none}
+.feedback-submit-link:focus-visible{outline:3px solid var(--section-accent);outline-offset:4px}
+.journey .beat-finale>a::after{content:"";position:absolute;inset:0;z-index:1}
+.journey .beat-finale{z-index:15}
+@media(min-width:701px) and (max-width:1100px){.feedback-section .feedback-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.feedback-section .client-review:last-child{grid-column:1/-1}}
+@media(max-width:700px){.feedback-section .feedback-grid{grid-template-columns:1fr}.feedback-section .client-review{padding:24px}.feedback-section .followup-heading{gap:20px}}
+
+/* Example notice sits between the heading and the cards. */
+.feedback-section .feedback-disclaimer{max-width:none;margin:0 0 20px;text-align:start}

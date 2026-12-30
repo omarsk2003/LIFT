@@ -1,0 +1,14 @@
+@model ClientAccountVm
+<section class="account-head" aria-labelledby="account-name">
+<partial name="_AccountPhoto" model="(Model.FullName, Model.PhotoUrl)" />
+<div class="account-who"><h2 id="account-name"><bdi data-no-translate>@Model.FullName</bdi></h2><p><bdi data-no-translate>@Model.Email</bdi></p>
+<p class="account-tags"><span class="account-tag">@Model.PlanName</span><span class="account-since"><span>Member since</span> <span>@Model.MemberSince.ToString("dd MMM") @Model.MemberSince.Year</span></span></p>
+<p class="account-photo-actions"><button type="button" class="account-link" id="account-photo-pick-text">@(Model.PhotoUrl is null ? "Add photo" : "Change photo")</button>
+@if (Model.PhotoUrl is not null) { <button type="submit" class="account-link is-danger" form="account-photo-remove">Remove photo</button> }</p>
+<p class="account-error" id="account-photo-error" role="alert" hidden></p></div>
+<div class="account-progress"><div class="account-progress-title"><strong>Profile completeness</strong><bdi>@Model.CompletePercent%</bdi></div>
+<div class="account-bar" role="progressbar" aria-valuenow="@Model.CompletePercent" aria-valuemin="0" aria-valuemax="100" aria-label="Profile completeness"><span style="width:@Model.CompletePercent%"></span></div>
+@if (Model.Missing.Count == 0) { <p>Everything LIFT needs is filled in.</p> } else { <p>Still missing. Select one to fill it in:</p>
+<ul class="account-missing">@foreach (var item in Model.Missing) { <li><button type="button" data-missing-step="@item.Step" data-missing-name="@item.Label">@item.Label</button></li> }</ul> }</div>
+</section>
+<nav class="profile-tabs" aria-label="Profile sections"><a href="#plan-profile" data-profile-tab><partial name="_WorkspaceIcon" model='"plan"' /><span>Plan profile</span></a><a href="#personal-information" data-profile-tab><partial name="_WorkspaceIcon" model='"clients"' /><span>Personal information</span></a><a href="#account-security" data-profile-tab><partial name="_WorkspaceIcon" model='"lock"' /><span>Password and security</span></a></nav>

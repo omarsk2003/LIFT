@@ -1,0 +1,31 @@
+.lift-language-switch{position:fixed;inset-inline-end:18px;bottom:20px;z-index:1000;display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border:1px solid #7d947c;border-radius:999px;background:#15281f;color:#fff;font:600 14px/1.5 system-ui,sans-serif;box-shadow:0 4px 16px #0003;cursor:pointer;min-height:44px}
+.lift-language-switch:focus-visible{outline:3px solid #b9e66d;outline-offset:3px}
+.client-workspace .lift-language-switch{inset-inline:auto;left:18px;right:auto}
+html[lang=ar] body{font-family:Tahoma,Arial,system-ui,sans-serif}
+html[dir=rtl] :is(input[type=email],input[type=url],input[type=password],input[type=tel]){direction:ltr;text-align:start}
+html[dir=rtl] :is(th,td){text-align:start}
+html[dir=rtl] :is(.about-copy,.faq-heading,.contact-heading,.beat-copy,.hero-left,.stream-desc,.stream-title){text-align:start}
+html[dir=rtl] :is(h1,h2,h3,.eyebrow,.section-pill,.hero-word){letter-spacing:normal}
+html[dir=rtl] .hero-left{direction:rtl;z-index:7}
+@media(min-width:761px) and (max-width:1100px){html[dir=rtl] .hero-left{width:min(260px,30vw)}}
+html[lang=ar] .lift-auth :is(.password-toggle,.eye)::after{content:"إظهار"}
+html[lang=ar] .lift-auth :is(.password-toggle,.eye)[aria-pressed=true]::after{content:"إخفاء"}
+html[lang=ar][data-theme=dark] :is(.landing-theme-toggle,.lift-auth [data-theme-toggle])::after{content:"فاتح"}
+html[lang=ar][data-theme=light] :is(.landing-theme-toggle,.lift-auth [data-theme-toggle])::after{content:"داكن"}
+html[dir=rtl] :is(.device-hardware,.meeting-video-deck,.dashboard-weight-chart){direction:ltr}
+.ai-exercise-demo [lang=ar]{direction:inherit}
+@media(max-width:600px){.lift-language-switch{bottom:12px;inset-inline-end:12px;padding:8px 12px}}
+@media(max-width:760px){html[dir=rtl] lift-admin-sidebar{left:auto;right:0}}
+:root body .admin-shell .admin-sidebar button.lift-side-language{border:0;background:transparent;color:var(--admin-muted,var(--text-secondary));box-shadow:none;font-family:inherit;text-align:start;cursor:pointer}
+:root body .admin-shell .admin-sidebar button.lift-side-language:hover{background:var(--surface-hover,var(--admin-raised));color:var(--admin-ink,var(--text-primary))}
+:root body .admin-shell lift-admin-sidebar[data-expanded="true"] button.lift-side-language{justify-content:flex-start;width:100%}
+html body lift-navbar .masthead button.lift-header-language{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:44px;margin:0;padding:0 14px;border:1px solid var(--border,#38503A);border-radius:12px;background:transparent;color:var(--text-primary,#F0F5EA);box-shadow:none;font:600 14px/1.5 system-ui,sans-serif;white-space:nowrap;cursor:pointer}
+html body lift-navbar .masthead button.lift-header-language:hover{border-color:var(--brand,#A9C876);background:color-mix(in srgb,var(--brand,#A9C876) 12%,transparent)}
+html body lift-navbar .masthead nav button.lift-header-language{width:100%;margin-top:8px}
+/* Arabic: the mobile menu opens from the side its button is on. */
+@media(max-width:760px){html[dir=rtl][data-theme] body .admin-shell.admin-shell lift-admin-sidebar[data-expanded="true"] .admin-sidebar{left:auto;right:0}}
+html[dir=rtl] body .admin-shell .admin-page.admin-ai-page{padding-right:0;padding-left:14px}
+@media(max-width:760px){html[dir=rtl] body .admin-shell .admin-page.admin-ai-page{padding:0 8px 8px}}
+/* Arabic: the floating rail keeps its gap from the edge it stands on. */
+@media(min-width:761px){html[dir=rtl] body .admin-shell lift-admin-sidebar .admin-sidebar{margin-left:0;margin-right:14px}}
+@media(min-width:761px) and (max-width:1100px){html[dir=rtl] body .admin-shell lift-admin-sidebar[data-expanded="true"] .admin-sidebar{margin-right:0}}

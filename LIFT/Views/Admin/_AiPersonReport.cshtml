@@ -7,7 +7,6 @@
     {
         <div class="ai-person-identity"><strong>@person.Name</strong><span>@person.Email</span><small>@person.Role</small></div>
     }
-    <p>@Model.Message</p>
     @if (Model.Matches.Count > 0)
     {
         <div class="ai-person-matches">
@@ -22,9 +21,9 @@
         <div class="ai-certificate-list">
         @foreach (var certificate in Model.Certificates)
         {
-            <article class="ai-certificate-card"><div><span class="ai-pdf-badge">PDF</span><h3>@certificate.OriginalFileName</h3><p>Uploaded @certificate.UploadedAt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</p></div>
+            <div class="ai-certificate-card"><div><span class="ai-pdf-badge">PDF</span><h3>@certificate.OriginalFileName</h3><p>Uploaded @certificate.UploadedAt.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)</p></div>
                 <div class="ai-certificate-actions"><a asp-action="Certificate" asp-route-id="@certificate.Id" target="_blank" rel="noopener">Open PDF</a><a asp-action="Certificate" asp-route-id="@certificate.Id" asp-route-download="true">Download PDF</a></div>
-            </article>
+            </div>
         }
         </div>
     }

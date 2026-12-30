@@ -38,7 +38,7 @@
   async function playLiftFinale(){
     if(reduce) return;
     overlay.classList.add("on");
-    await overlay.animate({opacity:[0,1]},{duration:350,fill:"forwards"}).finished;
+    await overlay.animate({opacity:[0,1]},{duration:180,fill:"forwards"}).finished;
 
     const letters = ["L","I","F","T","."];
     const sz = Math.min(96,(innerWidth-48)/6.2), gap = sz*.22, total = 5*sz+4*gap;
@@ -57,13 +57,13 @@
       return g;
     });
     const ease = "cubic-bezier(.65,0,.35,1)";
-    await Promise.all(ghosts.map((g,i)=> g.animate({transform:[g._from,g._row]},{duration:800,delay:i*90,easing:ease,fill:"forwards"}).finished));
-    await new Promise(r=>setTimeout(r,450));
+    await Promise.all(ghosts.map((g,i)=> g.animate({transform:[g._from,g._row]},{duration:420,delay:i*40,easing:ease,fill:"forwards"}).finished));
+    await new Promise(r=>setTimeout(r,120));
 
-    word.animate([{opacity:0,letterSpacing:".6em"},{opacity:1,letterSpacing:"-.02em"}],{duration:900,delay:250,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+    word.animate([{opacity:0,letterSpacing:".6em"},{opacity:1,letterSpacing:"-.02em"}],{duration:380,delay:100,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
     await Promise.all(ghosts.map((g,i)=>
-      g.animate([{transform:g._row,opacity:1},{transform:g._mid,opacity:0}],{duration:700,delay:i*40,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished));
-    await new Promise(r=>setTimeout(r,800));
+      g.animate([{transform:g._row,opacity:1},{transform:g._mid,opacity:0}],{duration:300,delay:i*20,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished));
+    await new Promise(r=>setTimeout(r,220));
   }
 
 

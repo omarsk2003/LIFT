@@ -31,7 +31,8 @@ public sealed class CoachVideoUploadForm
     [Required, StringLength(600)] public string Mistakes { get; set; } = "";
     public bool ShareWithAll { get; set; } = true;
     public List<Guid> ClientIds { get; set; } = [];
-    [Required] public IFormFile? Video { get; set; }
+    public IFormFile? Video { get; set; }
+    [StringLength(300)] public string? VideoUrl { get; set; }
 }
 
 public sealed class CoachVideoLibraryVm

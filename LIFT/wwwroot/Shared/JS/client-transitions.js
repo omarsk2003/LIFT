@@ -55,7 +55,7 @@
     }, { threshold: 0, rootMargin: '0px 0px -20px 0px' });
     const collect = () => {
       main.querySelectorAll('.coach-metric > strong, .dashboard-week-totals strong').forEach(count);
-      const candidates = [...main.querySelectorAll('.dashboard-weight-chart, .progress-line-chart, [role="progressbar"], .progress-bar-fill, .progress-fill')];
+      const candidates = [...main.querySelectorAll('.trend-chart, [role="progressbar"], .progress-bar-fill, .progress-fill')];
       candidates.filter(element => !element.closest('dialog')).forEach(element => {
         if (seen.has(element)) return;
         seen.add(element);

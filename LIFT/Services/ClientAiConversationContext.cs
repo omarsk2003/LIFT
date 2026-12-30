@@ -40,6 +40,19 @@ public static class ClientAiConversationContext
         return result.ToString();
     }
 
+    // The model reads these records as text: escaping Arabic would triple its size and push real records out.
+    private static readonly JsonSerializerOptions Readable = new() { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    /// <summary>Everything one chat request may send to the model, by <see cref="EstimateTokens"/>.</summary>
+    public const int RequestLimit = 14500;
+
+    /// <summary>Splits the room that is left between record groups. Each keeps its usual size when all of them fit.</summary>
+    public static int[] ShareBudget(int available, params int[] usual)
+    {
+        var total = usual.Sum();
+        return total <= available ? usual : usual.Select(x => (int)((long)x * Math.Max(0, available) / total)).ToArray();
+    }
+
     public static string BoundedRecords(string json, int budget = 4500)
     {
         var data = JsonNode.Parse(json);
@@ -51,14 +64,14 @@ public static class ClientAiConversationContext
             else if (node is JsonObject obj)
                 foreach (var child in obj) foreach (var item in Arrays(child.Value)) yield return item;
         }
-        while (EstimateTokens(wrapper.ToJsonString()) > budget)
+        while (EstimateTokens(wrapper.ToJsonString(Readable)) > budget)
         {
             wrapper["ContextTruncated"] = true;
-            var largest = Arrays(data).Where(x => x.Count > 0).OrderByDescending(x => x.ToJsonString().Length).FirstOrDefault();
+            var largest = Arrays(data).Where(x => x.Count > 0).OrderByDescending(x => x.ToJsonString(Readable).Length).FirstOrDefault();
             if (largest is null) return "{\"ContextTruncated\":true,\"Records\":null,\"Caveat\":\"Records exceeded the context budget; ask for a narrower question.\"}";
             largest.RemoveAt(largest.Count - 1);
         }
-        return wrapper.ToJsonString();
+        return wrapper.ToJsonString(Readable);
     }
 
     public static IReadOnlyList<OllamaChatMessage> History(IReadOnlyList<AiMessage> history, int budget = 5000)

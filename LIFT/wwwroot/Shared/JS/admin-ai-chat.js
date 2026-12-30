@@ -16,10 +16,18 @@ document.addEventListener("DOMContentLoaded", () => {
   history.replaceState(null, "", conversationUrl(location.href));
   document.querySelectorAll("[data-ai-prompt]").forEach(button => {
     button.addEventListener("click", () => {
-      input.value = button.dataset.aiPrompt;
-      input.focus({ preventScroll: true });
+      // Ask in the language the admin is reading.
+      input.value = (button.querySelector("strong") || button).textContent.trim();
+      composer.requestSubmit();
     });
   });
+  const fit = () => { input.style.height = "auto"; input.style.height = Math.min(input.scrollHeight, 160) + "px"; };
+  input.addEventListener("input", fit);
+  const side = document.querySelector("[data-ai-side]");
+  const toggleSide = open => { workspace.classList.toggle("side-open", open); side.setAttribute("aria-expanded", String(open)); };
+  side?.addEventListener("click", () => toggleSide(!workspace.classList.contains("side-open")));
+  document.addEventListener("click", event => { if (!event.target.closest(".ai-side, [data-ai-side]")) toggleSide(false); });
+  document.addEventListener("keydown", event => { if (event.key === "Escape" && workspace.classList.contains("side-open")) { toggleSide(false); side.focus(); } });
   let busy = false;
   let readingHistory = false;
   const preserveReadingPosition = () => { if (busy) readingHistory = true; };
@@ -40,15 +48,15 @@ document.addEventListener("DOMContentLoaded", () => {
     let received;
     if (form === composer) {
       pendingMessage = document.createElement("div");
-      pendingMessage.className = "ai-chat-message ai-chat-user ai-chat-pending";
-      const label = document.createElement("span"); label.textContent = "You";
+      pendingMessage.className = "ai-user";
+      const label = document.createElement("span"); label.className = "admin-visually-hidden"; label.textContent = "You";
       const body = document.createElement("p"); body.dir = "auto"; body.textContent = input.value;
       pendingMessage.append(label, body);
-      log.querySelector(".ai-chat-welcome")?.remove();
+      log.querySelector(".ai-welcome")?.remove();
       log.append(pendingMessage);
     }
     waiting.className = "ai-chat-thinking";
-    waiting.textContent = "LIFT assistant is typing…";
+    waiting.textContent = "Looking in the database…";
     log.append(waiting);
     log.scrollTop = log.scrollHeight;
     status.textContent = "Waiting for the assistant…";
@@ -59,15 +67,14 @@ document.addEventListener("DOMContentLoaded", () => {
       const doc = new DOMParser().parseFromString(await response.text(), "text/html");
       const turn = doc.querySelector("[data-ai-turn]");
       if (!turn) throw new Error("Response unavailable");
-      log.querySelector(".ai-chat-welcome")?.remove();
+      log.querySelector(".ai-welcome")?.remove();
       received = document.importNode(turn, true);
       log.append(received);
       pendingMessage?.remove();
       const error = turn.dataset.aiError === "true";
-      if (!error && form === composer) input.value = "";
+      if (!error && form === composer) { input.value = ""; fit(); }
       if (!error && form?.id === "ai-quick-form") {
-        form.reset(); form.hidden = true;
-        document.querySelectorAll("[data-ai-task]").forEach(button => button.setAttribute("aria-expanded", "false"));
+        form.reset();
       }
       if (form?.action.includes("ConfirmAi")) {
         form.querySelectorAll("input[type=password]").forEach(field => field.value = "");
@@ -99,6 +106,8 @@ document.addEventListener("DOMContentLoaded", () => {
     if (!form) return;
     event.preventDefault();
     if (busy || !form.reportValidity()) return;
+    form.closest("dialog")?.close();
+    toggleSide(false);
     send(form.action, { method: "POST", body: new FormData(form) }, form);
   });
   log.addEventListener("click", event => {

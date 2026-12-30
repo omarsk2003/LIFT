@@ -1,11 +1,26 @@
 @model ClientPlansVm
-@{ ViewData["Title"] = "Nutrition"; }
-<header class="coach-hero"><p class="eyebrow">NUTRITION</p><h1>Nutrition plan</h1><p>@Model.PlanName · Your nutritionist's published plan and guidance.</p></header>
-<p><a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a></p>
+@{ ViewData["Title"] = "Nutrition";
+    var videos = Model.NutritionVideos.Select(x => PlanVideo.From(x.MealName, x.YouTubeUrl, Url.Action("NutritionVideo", "Client", new { id = x.Id }))).ToArray();
+    var names = Model.Meals.Select(x => PlanReviewMeal.From(new NutritionMealVm(x.Name, x.Description)).Name).ToArray(); }
+<header class="coach-hero"><p class="eyebrow">NUTRITION</p><h1>Nutrition plan</h1><p>@Model.PlanName · Your nutritionist's published plan and guidance.</p><div class="hero-actions"><a class="client-action-link" asp-action="FoodHistory">Food &amp; workout calendar</a></div></header>
 
 @if (Model.NutritionNeedsReview) { <p>Your profile changed. Your nutritionist is reviewing an updated nutrition plan.</p> }
 @if (Model.NutritionVersion is null && !Model.NutritionNeedsReview) { <p class="coach-empty">No published nutrition plan is available for your current subscription.</p> }
-@if (Model.NutritionVersion is not null) { <p>@Model.NutritionTitle · Version @Model.NutritionVersion</p>
-<section class="panel" aria-label="Daily target"><dl class="workspace-facts"><div><dt>Daily calories</dt><dd>@Model.Calories kcal</dd></div><div><dt>Protein</dt><dd>@Model.ProteinGrams g</dd></div><div><dt>Carbs</dt><dd>@Model.CarbsGrams g</dd></div><div><dt>Fat</dt><dd>@Model.FatGrams g</dd></div></dl></section>
-@foreach (var meal in Model.Meals) { <article><h2>@meal.Name</h2><p>@meal.Description</p>@{ var videoId = PlanVideoCatalog.Find(meal.Name); } @if (videoId is not null) { <iframe title="@(meal.Name) demonstration" loading="lazy" src="https://www.youtube-nocookie.com/embed/@videoId" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" style="display:block;width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:14px;margin:18px 0"></iframe><a class="client-action-link" href="https://www.youtube.com/watch?v=@videoId" target="_blank" rel="noopener">Watch on YouTube</a> }<form asp-action="TogglePlanItem" method="post">@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@meal.Id" /><input type="hidden" name="kind" value="meal" /><button type="submit" class="@(meal.DoneToday ? "secondary-action" : "")">@(meal.DoneToday ? "Remove from today's log" : "Log meal today")</button></form></article> } }
-@if (Model.NutritionGuidance.Count > 0) { <section><h2>Guidance from your nutritionist</h2>@foreach (var note in Model.NutritionGuidance) { <article><small>@note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small><h3>@note.Title</h3><p>@note.Body</p></article> }</section> }
+@if (Model.NutritionVersion is not null) { <div class="plan-bar"><strong><bdi>@Model.NutritionTitle</bdi></strong><span class="ui-pill"><span>Version</span> @Model.NutritionVersion</span>@await Html.PartialAsync("_PlanTerm", Model.Term)</div>
+<section class="panel plan-targets" aria-label="Daily target"><dl class="workspace-facts"><div><dt>Daily calories</dt><dd>@Model.Calories kcal</dd></div><div><dt>Protein</dt><dd>@Model.ProteinGrams?.ToString("0.#") g</dd></div><div><dt>Carbs</dt><dd>@Model.CarbsGrams?.ToString("0.#") g</dd></div><div><dt>Fat</dt><dd>@Model.FatGrams?.ToString("0.#") g</dd></div></dl></section>
+var rows = Model.Meals.Select(x => (Item: x, Parts: PlanReviewMeal.From(new NutritionMealVm(x.Name, x.Description)))).ToArray();
+var oneDay = Model.Term?.Period == "daily" || Model.Term is null && LIFT.Services.PlanDisplay.OneDay(rows.Select(x => x.Parts.Day));
+var today = LIFT.Services.ClientLocalDate.Today;
+var showDay = rows.Any(x => x.Parts.Day is not null); var showMacros = rows.Any(x => x.Parts.Macros is not null);
+<div class="coach-table-wrap plan-review-wrap client-plan-wrap"><table class="plan-review-table client-plan-table">
+<thead><tr>@if (showDay) { <th scope="col">Day</th> }<th scope="col">Meal</th><th scope="col">Details</th>@if (showMacros) { <th scope="col">Calories and macros</th> }<th scope="col">Video</th><th scope="col">Today</th></tr></thead>
+@foreach (var day in rows.GroupBy(x => x.Parts.Day).OrderBy(x => LIFT.Services.PlanDisplay.FromToday(x.Key, oneDay, today))) { var first = showDay;
+<tbody class="@(oneDay || day.Key is null || LIFT.Services.PlanDisplay.Number(today).ToString() == day.Key ? "is-today" : "")">@foreach (var (meal, parts) in day) { <tr id="item-@meal.Id">@if (first) { first = false; <th scope="rowgroup" rowspan="@day.Count()" class="plan-review-day">@await Html.PartialAsync("_PlanDay", LIFT.Services.PlanDisplay.Dated(day.Key, oneDay, today, Model.Term))</th> }
+<td class="plan-review-name"><bdi>@parts.Name</bdi></td><td class="plan-review-text"><bdi>@parts.Details</bdi></td>@if (showMacros) { <td class="plan-review-macros"><bdi data-no-translate>@(parts.Macros?.Replace(" | ", "\n") ?? "—")</bdi></td> }
+<td class="plan-video">@await Html.PartialAsync("_PlanVideo", PlanVideo.For(parts.Name, videos))</td>
+<td class="plan-today"><form asp-action="TogglePlanItem" method="post">@Html.AntiForgeryToken()<input type="hidden" name="itemId" value="@meal.Id" /><input type="hidden" name="kind" value="meal" /><button type="submit" class="@(meal.DoneToday ? "secondary-action" : "")">@(meal.DoneToday ? "Remove from log" : "Log meal")</button></form>@if (meal.DoneToday) { <a class="plan-saved" asp-action="FoodHistory"><span aria-hidden="true">✓</span> <span>Saved in your calendar</span></a> }</td></tr> }</tbody> }
+</table></div> }
+@{ var otherVideos = videos.Where(v => (v.YouTubeId ?? v.FileUrl) is not null && !names.Any(n => PlanVideo.Matches(v.Name, n))).ToArray(); }
+@if (otherVideos.Length > 0) { <section class="plan-more-videos"><h2>More videos from your nutritionist</h2><ul>@foreach (var video in otherVideos) { <li><bdi>@video.Name</bdi> @await Html.PartialAsync("_PlanVideo", video)</li> }</ul></section> }
+<partial name="_PlanVideoDialog" />
+@if (Model.NutritionGuidance.Count > 0) { <section class="plan-guidance"><h2>Guidance from your nutritionist</h2>@foreach (var note in Model.NutritionGuidance) { <article><small>@note.Topic · @note.CreatedAt.ToLocalTime().ToString("yyyy-MM-dd")</small><h3 dir="auto">@note.Title</h3><p dir="auto">@note.Body</p></article> }</section> }

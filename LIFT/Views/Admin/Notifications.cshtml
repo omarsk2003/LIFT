@@ -1,0 +1,26 @@
+@model AdminNotificationsVm
+@{
+    ViewData["Title"] = "Notifications"; var today = LIFT.Services.ClientLocalDate.Today;
+    string Day(DateTimeOffset at) { var day = LIFT.Services.ClientLocalDate.From(at); return day >= today ? "Today" : day == today.AddDays(-1) ? "Yesterday" : day > today.AddDays(-7) ? "Earlier this week" : "Older"; }
+    string Icon(string type) => type switch { "admin_application" => "plan", "admin_change" => "clients", "admin_payment" => "subscriptions", "admin_client" => "clients", "admin_feedback" => "ai", _ => "messages" };
+    (string Key, string Label, int Count)[] filters = [("all", "All", Model.Total), ("unread", "Unread", Model.Unread), ("review", "To review", Model.Counts["review"]), ("message", "Messages", Model.Counts["message"]), ("payment", "Payments", Model.Counts["payment"]), ("account", "New clients", Model.Counts["account"])];
+    var route = Model.Filter == "all" ? new Dictionary<string, string>() : new Dictionary<string, string> { ["filter"] = Model.Filter };
+}
+<header class="coach-hero"><h1>Notifications</h1><p>Requests, messages, payments and new clients from the last 30 days.</p>
+@if (Model.Unread > 0) { <div class="hero-actions"><form asp-action="ReadNotifications" method="post"><button type="submit" class="secondary-action">Mark all as read</button></form></div> }</header>
+<nav class="page-tabs is-filters" aria-label="Filter notifications">@foreach (var filter in filters) { <a asp-action="Notifications" asp-route-filter="@(filter.Key == "all" ? null : filter.Key)" aria-current="@(Model.Filter == filter.Key ? "true" : null)"><span>@filter.Label</span> <bdi class="tab-number">@filter.Count</bdi></a> }</nav>
+@if (Model.Items.Count == 0) { <div class="coach-empty"><p>@(Model.Filter == "unread" ? "You have read everything." : "Nothing here in the last 30 days.")</p>@if (Model.Filter != "all") { <a class="client-action-link" asp-action="Notifications">Show all notifications</a> }</div> }
+@foreach (var group in Model.Items.GroupBy(x => Day(x.At)))
+{
+    <h2 class="notice-day">@group.Key</h2>
+    <div class="ui-card notice-list">
+    @foreach (var item in group)
+    {
+        <article class="@(item.Unread ? "is-unread" : "")"><span class="ui-icon @(item.Waiting ? "is-waiting" : "")" aria-hidden="true"><partial name="_WorkspaceIcon" model="Icon(item.Type)" /></span>
+        <div class="notice-text"><h3><span>@item.Title</span>@if (item.Unread) { <span class="notice-new">New</span> }</h3><p><strong><bdi data-no-translate>@item.Name</bdi></strong> <span>@item.Text</span></p><small><bdi>@item.At.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi>@if (item.Waiting) { <span class="ui-status" data-status="pending">Waiting for you</span> }</small></div>
+        <div class="notice-actions"><form asp-action="OpenNotification" asp-route-id="@item.Id" method="post"><button type="submit" class="secondary-action">View</button></form>
+        @if (item.Unread) { <form asp-action="ReadNotifications" method="post"><input type="hidden" name="id" value="@item.Id" /><input type="hidden" name="filter" value="@Model.Filter" /><input type="hidden" name="page" value="@Model.Page" /><button type="submit" class="secondary-action">Mark read</button></form> }</div></article>
+    }
+    </div>
+}
+<partial name="_Pager" model='("Notifications", Model.Page, Model.Pages, route)' />

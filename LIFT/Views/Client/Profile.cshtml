@@ -1,44 +1,68 @@
 @model ClientProfileVm
 @{ ViewData["Title"] = "My profile"; var dayNames = new[] { "", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun" }; var goals = new[] { "Build strength", "Lose weight", "Improve fitness", "Build muscle", "Maintain health", "Other" }; }
 <style>[hidden]{display:none!important}</style>
-<header class="coach-hero"><p class="eyebrow">PERSONALIZATION</p><h1>Tell LIFT about yourself</h1><p>Save your progress and edit these answers later. Profile version @Model.ProfileRevision.</p></header>
+<header class="coach-hero"><p class="eyebrow">PERSONALIZATION</p><h1>My profile</h1><p>Your account, and the answers your plans are built from.</p></header>
 <div asp-validation-summary="All" role="alert"></div>
-<form asp-action="SaveProfile" method="post" class="panel client-profile-form" id="profile-wizard" novalidate>
+<div class="profile-frame">
+@if (Model.Account is not null) { <aside class="profile-side"><partial name="_ClientAccount" model="Model.Account" /></aside> }
+<div class="profile-main">
+<section class="profile-panel-section" id="plan-profile" data-profile-panel><h2>Plan profile</h2><p class="account-hint">The AI assistant builds your workout and nutrition plans from these answers.</p>
+<form asp-action="SaveProfile" method="post" class="client-profile-form" id="profile-wizard" novalidate>
 @Html.AntiForgeryToken()<input type="hidden" name="CompleteOnboarding" id="complete-onboarding" value="false" />
+<nav class="profile-steps" aria-label="Profile steps">@{ var stepNames = new[] { "Goal", "Your body", "Lifestyle and health", "Review" }; }@for (var i = 1; i <= 4; i++) { <button type="button" data-go-step="@i"><bdi>@i</bdi><span>@stepNames[i - 1]</span></button> }</nav>
 <p id="profile-step-label" aria-live="polite">Step 1 of 4</p>
-<section data-step="1"><h2>Your goal</h2>
+<section data-step="1"><h3 class="profile-step-title">Your goal</h3>
 <label>Primary goal <select name="Goal" required><option value="">Choose one</option>@foreach (var goal in goals) { <option value="@goal" selected="@(Model.Form.Goal == goal)">@goal</option> }@if (!string.IsNullOrWhiteSpace(Model.Form.Goal) && !goals.Contains(Model.Form.Goal)) { <option value="@Model.Form.Goal" selected>@Model.Form.Goal</option> }</select></label>
 <label>What matters most? <textarea name="GoalNote" maxlength="500">@Model.Form.GoalNote</textarea></label>
 </section>
-<section data-step="2" hidden><h2>Your starting point</h2>
-<label>Birth date <input name="BirthDate" type="date" value="@Model.Form.BirthDate?.ToString("yyyy-MM-dd")" /></label>
-<label>Starting weight (kg) <input name="StartingWeightKg" type="number" min="20" max="500" step="0.01" value="@Model.Form.StartingWeightKg" /></label>
-<label>Height (cm) <input name="HeightCm" type="number" min="80" max="250" step="0.01" value="@Model.Form.HeightCm" /></label>
-<label>Fitness level <select name="FitnessLevel" required><option value="">Choose one</option>@foreach (var level in new[] { "Beginner", "Intermediate", "Advanced" }) { <option value="@level" selected="@(Model.Form.FitnessLevel == level)">@level</option> }</select></label>
-<label>Activity level <select name="ActivityLevel" required><option value="">Choose one</option>@foreach (var level in new[] { "Low", "Moderate", "High" }) { <option value="@level" selected="@(Model.Form.ActivityLevel == level)">@level</option> }</select></label>
+<section data-step="2" hidden><h3 class="profile-step-title">Your starting point</h3>
+<div class="profile-group">
+<div class="profile-cell"><label>Birth date <input name="BirthDate" type="date" value="@Model.Form.BirthDate?.ToString("yyyy-MM-dd")" /></label></div>
+<div class="profile-cell"><label>Sex <select name="Sex" aria-describedby="help-Sex"><option value="">Choose one</option><option value="male" selected="@(Model.Form.Sex == "male")">Male</option><option value="female" selected="@(Model.Form.Sex == "female")">Female</option></select></label><p class="profile-field-help" id="help-Sex">The calorie equation needs this.</p></div>
+<div class="profile-cell"><label>Starting weight (kg) <input name="StartingWeightKg" type="number" min="20" max="500" step="0.01" value="@Model.Form.StartingWeightKg" /></label></div>
+<div class="profile-cell"><label>Height (cm) <input name="HeightCm" type="number" min="80" max="250" step="0.01" value="@Model.Form.HeightCm" /></label></div>
+<div class="profile-cell"><label>Fitness level <select name="FitnessLevel" required><option value="">Choose one</option>@foreach (var level in new[] { "Beginner", "Intermediate", "Advanced" }) { <option value="@level" selected="@(Model.Form.FitnessLevel == level)">@level</option> }</select></label></div>
+<div class="profile-cell"><label>Activity level <select name="ActivityLevel" required><option value="">Choose one</option>@foreach (var level in new[] { "Low", "Moderate", "High" }) { <option value="@level" selected="@(Model.Form.ActivityLevel == level)">@level</option> }</select></label></div>
+</div>
 </section>
-<section data-step="3" hidden><h2>Your real life</h2>
-<label>Workout location <select name="TrainingLocation"><option value="">Choose one</option>@foreach (var place in new[] { "Home", "Gym", "Outdoors", "Mixed" }) { <option value="@place" selected="@(Model.Form.TrainingLocation == place)">@place</option> }</select></label>
+<section data-step="3" hidden><h3 class="profile-step-title">Your real life</h3>
+<div class="profile-group"><h4>Training</h4>
+<div class="profile-cell"><label>Workout location <select name="TrainingLocation"><option value="">Choose one</option>@foreach (var place in new[] { "Home", "Gym", "Outdoors", "Mixed" }) { <option value="@place" selected="@(Model.Form.TrainingLocation == place)">@place</option> }</select></label></div>
+<div class="profile-cell"><label>Preferred training time <select name="PreferredTrainingTime"><option value="">Choose one</option>@foreach (var time in new[] { "Morning", "Afternoon", "Evening", "Flexible" }) { <option value="@time" selected="@(Model.Form.PreferredTrainingTime == time)">@time</option> }</select></label></div>
 <fieldset><legend>Available workout days</legend>@for (byte day = 1; day <= 7; day++) { <label><input type="checkbox" name="TrainingDays" value="@day" checked="@Model.Form.TrainingDays.Contains(day)" />@dayNames[day]</label> }</fieldset>
-<label>Typical available time (minutes) <input name="SessionMinutes" type="number" min="5" max="300" value="@Model.Form.SessionMinutes" /></label>
-<label>Preferred training time <select name="PreferredTrainingTime"><option value="">Choose one</option>@foreach (var time in new[] { "Morning", "Afternoon", "Evening", "Flexible" }) { <option value="@time" selected="@(Model.Form.PreferredTrainingTime == time)">@time</option> }</select></label>
-<label>Typical sleep (hours) <input name="SleepHours" type="number" min="0" max="24" step="0.1" value="@Model.Form.SleepHours" /></label>
-<label>Cooking frequency <input name="CookingStyle" maxlength="40" value="@Model.Form.CookingStyle" /></label>
-<label>Work or school schedule <textarea name="ScheduleNotes" maxlength="500">@Model.Form.ScheduleNotes</textarea></label>
-<label>Health or movement limitations <select name="HealthLimitationsStatus" data-conditional="health"><option value="none" selected="@(Model.Form.HealthLimitationsStatus == "none")">None</option><option value="has" selected="@(Model.Form.HealthLimitationsStatus == "has")">I have a limitation or injury</option><option value="unsure" selected="@(Model.Form.HealthLimitationsStatus == "unsure")">I am not sure</option></select></label>
-<div id="health-details"><label>Injury or limitation details <textarea name="InjuryDetails" maxlength="1000">@Model.Form.InjuryDetails</textarea></label><label>Movements you cannot do <textarea name="RestrictedMovements" maxlength="500">@Model.Form.RestrictedMovements</textarea></label><label>Instructions from a health professional, if any <textarea name="HealthInstructions" maxlength="500">@Model.Form.HealthInstructions</textarea></label></div>
-<label>Other health considerations <textarea name="HealthNotes" maxlength="1000">@Model.Form.HealthNotes</textarea></label>
-<label>Food habits <textarea name="FoodHabits" maxlength="500">@Model.Form.FoodHabits</textarea></label>
-<label>Dietary preferences <textarea name="DietaryPreferences" maxlength="500">@Model.Form.DietaryPreferences</textarea></label>
-<label>Foods you avoid (not allergies) <textarea name="AvoidedFoods" maxlength="500">@Model.Form.AvoidedFoods</textarea></label>
-<label>Food allergies <select name="FoodAllergyStatus" data-conditional="allergy"><option value="none" selected="@(Model.Form.FoodAllergyStatus == "none")">None</option><option value="has" selected="@(Model.Form.FoodAllergyStatus == "has")">I have food allergies</option><option value="unsure" selected="@(Model.Form.FoodAllergyStatus == "unsure")">I am not sure</option></select></label>
-<div id="allergy-details"><label>Foods or ingredients you are allergic to <textarea name="FoodAllergies" maxlength="500">@Model.Form.FoodAllergies</textarea></label></div>
+<div class="profile-cell"><label>Typical available time (minutes) <input name="SessionMinutes" type="number" min="5" max="300" value="@Model.Form.SessionMinutes" /></label></div>
+</div>
+<div class="profile-group"><h4>Daily routine</h4>
+<div class="profile-cell"><label>Typical sleep (hours) <input name="SleepHours" type="number" min="0" max="24" step="0.1" value="@Model.Form.SleepHours" /></label></div>
+<div class="profile-cell"><label>How often do you cook? <input name="CookingStyle" aria-describedby="help-CookingStyle" maxlength="40" value="@Model.Form.CookingStyle" /></label><p class="profile-field-help" id="help-CookingStyle">For example: daily, twice a week, or mostly ready-made meals.</p></div>
+<div class="profile-cell is-wide"><label>What are your work or study hours? <textarea name="ScheduleNotes" aria-describedby="help-ScheduleNotes" maxlength="500">@Model.Form.ScheduleNotes</textarea></label><p class="profile-field-help" id="help-ScheduleNotes">For example: Sunday to Thursday, 9 am to 5 pm.</p></div>
+</div>
+<div class="profile-group"><h4>Health</h4>
+<fieldset class="profile-choice-group" aria-describedby="help-HealthLimitationsStatus"><legend>Does an injury or health condition limit your movement?</legend><p class="profile-field-help" id="help-HealthLimitationsStatus">Choose one answer. Add details if you have an injury or movement limitation.</p><label class="profile-choice"><input type="radio" name="HealthLimitationsStatus" value="none" checked="@(Model.Form.HealthLimitationsStatus == "none")" data-conditional="health" /><span>No injuries or movement limitations</span></label>
+<label class="profile-choice"><input type="radio" name="HealthLimitationsStatus" value="has" checked="@(Model.Form.HealthLimitationsStatus == "has")" data-conditional="health" /><span>Yes, I have an injury or movement limitation</span></label>
+<label class="profile-choice"><input type="radio" name="HealthLimitationsStatus" value="unsure" checked="@(Model.Form.HealthLimitationsStatus == "unsure")" data-conditional="health" /><span>I am not sure and would like guidance</span></label></fieldset>
+<div class="profile-details" id="health-details"><label>Injury or limitation details <textarea name="InjuryDetails" maxlength="1000">@Model.Form.InjuryDetails</textarea></label><label>Movements you cannot do <textarea name="RestrictedMovements" maxlength="500">@Model.Form.RestrictedMovements</textarea></label><label>Instructions from a health professional, if any <textarea name="HealthInstructions" maxlength="500">@Model.Form.HealthInstructions</textarea></label></div>
+<fieldset class="profile-choice-group" aria-describedby="help-MedicalDietStatus"><legend data-male="Are you on a medical diet?">Are you pregnant, breastfeeding, or on a medical diet?</legend><p class="profile-field-help" id="help-MedicalDietStatus">If so, your nutritionist sets your calorie targets instead of the AI.</p><label class="profile-choice"><input type="radio" name="MedicalDietStatus" value="none" checked="@(Model.Form.MedicalDietStatus == "none")" /><span data-male="No, I am not on a medical diet">No, none of these</span></label>
+<label class="profile-choice"><input type="radio" name="MedicalDietStatus" value="has" checked="@(Model.Form.MedicalDietStatus == "has")" /><span data-male="Yes, I am on a medical diet">Yes, one of these applies to me</span></label>
+<label class="profile-choice"><input type="radio" name="MedicalDietStatus" value="unsure" checked="@(Model.Form.MedicalDietStatus == "unsure")" /><span>I am not sure</span></label></fieldset>
+<div class="profile-cell is-wide"><label>Anything else about your health we should know? <textarea name="HealthNotes" aria-describedby="help-HealthNotes" maxlength="1000">@Model.Form.HealthNotes</textarea></label><p class="profile-field-help" id="help-HealthNotes">Add anything that may affect your food or exercise plan. Leave blank if none.</p></div>
+</div>
+<div class="profile-group"><h4>Food</h4>
+<div class="profile-cell"><label>What does a typical day of eating look like? <textarea name="FoodHabits" aria-describedby="help-FoodHabits" maxlength="500">@Model.Form.FoodHabits</textarea></label><p class="profile-field-help" id="help-FoodHabits">For example: three meals a day, skipping breakfast, or eating late.</p></div>
+<div class="profile-cell"><label>What type of food do you prefer? <textarea name="DietaryPreferences" aria-describedby="help-DietaryPreferences" maxlength="500">@Model.Form.DietaryPreferences</textarea></label><p class="profile-field-help" id="help-DietaryPreferences">For example: vegetarian, home-cooked meals, or no preference.</p></div>
+<div class="profile-cell is-wide"><label>Which foods do you dislike or choose to avoid? <textarea name="AvoidedFoods" aria-describedby="help-AvoidedFoods" maxlength="500">@Model.Form.AvoidedFoods</textarea></label><p class="profile-field-help" id="help-AvoidedFoods">Food preferences only. Report food allergies separately below.</p></div>
+<fieldset class="profile-choice-group" aria-describedby="help-FoodAllergyStatus"><legend>Do you have any food allergies?</legend><p class="profile-field-help" id="help-FoodAllergyStatus">An allergy is different from disliking a food. Add the food or ingredient if you have an allergy.</p><label class="profile-choice"><input type="radio" name="FoodAllergyStatus" value="none" checked="@(Model.Form.FoodAllergyStatus == "none")" data-conditional="allergy" /><span>No known food allergies</span></label>
+<label class="profile-choice"><input type="radio" name="FoodAllergyStatus" value="has" checked="@(Model.Form.FoodAllergyStatus == "has")" data-conditional="allergy" /><span>Yes, I have a food allergy</span></label>
+<label class="profile-choice"><input type="radio" name="FoodAllergyStatus" value="unsure" checked="@(Model.Form.FoodAllergyStatus == "unsure")" data-conditional="allergy" /><span>I am not sure and would like guidance</span></label></fieldset>
+<div class="profile-details" id="allergy-details"><label>Foods or ingredients you are allergic to <textarea name="FoodAllergies" maxlength="500">@Model.Form.FoodAllergies</textarea></label></div>
+</div>
 </section>
-<section data-step="4" hidden><h2>Review and save</h2><p>Check your answers before LIFT uses them for guidance. You can edit them later.</p><dl id="profile-review"></dl>
-<label>Full name <input name="FullName" value="@Model.Form.FullName" maxlength="120" required /></label>
-<label>Phone <input name="Phone" value="@Model.Form.Phone" maxlength="30" /></label>
+<section data-step="4" hidden><h3 class="profile-step-title">Review and save</h3><p>Check your answers before LIFT uses them for guidance. You can edit them later.</p><dl id="profile-review"></dl>
+<input type="hidden" name="FullName" value="@Model.Form.FullName" /><input type="hidden" name="Phone" value="@Model.Form.Phone" />
 <label>Sport, if relevant <input name="Sport" value="@Model.Form.Sport" maxlength="80" /></label>
 </section>
 <div class="profile-actions"><button type="button" id="profile-back" hidden>Back</button><button type="submit" id="profile-later">Save for later</button><button type="button" id="profile-next">Continue</button><button type="submit" id="profile-finish" hidden>Confirm and save</button></div>
-</form>
+</form></section>
+@if (Model.Account is not null) { <partial name="_ClientAccountForms" model="Model.Account" /> }
+</div></div>
 <script src="~/Shared/JS/client-profile-wizard.js" asp-append-version="true"></script>

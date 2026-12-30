@@ -1,59 +1,75 @@
 @model ClientDashboardVm
-@{ ViewData["Title"] = "Dashboard"; }
-<header class="coach-hero"><p class="eyebrow">CLIENT WORKSPACE</p><h1>Welcome back, @Model.Name</h1><p>Your activity, progress, and plans in one place.</p></header>
+@{
+    ViewData["Title"] = "Dashboard";
+    var today = Model.Today; var term = Model.Term;
+    var workoutsDone = today?.Workouts.Count(x => x.DoneToday) ?? 0; var mealsDone = today?.Meals.Count(x => x.Item.DoneToday) ?? 0;
+    int Percent(int done, int all) => all == 0 ? 0 : done * 100 / all;
+}
+<header class="coach-hero"><p class="eyebrow">CLIENT WORKSPACE</p><h1><span>Welcome back,</span> <bdi data-no-translate>@Model.Name</bdi></h1><p>Your activity, progress, and plans in one place.</p>
+@if (term is not null && !term.Ended(LIFT.Services.ClientLocalDate.Today)) { <div class="hero-actions"><span class="ui-pill"><span>Days left in your plan</span> <strong>@term.DaysLeft(LIFT.Services.ClientLocalDate.Today)</strong></span></div> }</header>
 @if (!Model.ProfileComplete) { <section class="admin-notice" role="status"><strong>Finish your profile</strong> to prepare for personalized plans. <a class="client-action-link" asp-action="Profile">Complete profile</a></section> }
-<div class="coach-section-heading"><h2>Your snapshot</h2><span>Current status</span></div>
-<section class="coach-metrics" aria-label="Client statistics">
-<a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="3" width="16" height="18" rx="3" /><path d="M8 7h8v5H8zM12 8v3" /></svg></span><strong>@(Model.LatestWeightKg?.ToString("0.0") ?? "—")</strong><small>Latest weight (kg)</small></a>
-<a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"activity"' /></span><strong>@Model.ActivityCount</strong><small>Activities recorded</small></a>
-<a class="coach-metric" asp-action="Notifications"><span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg></span><strong>@Model.UnreadNotifications</strong><small>Unread notifications</small></a>
+@await Html.PartialAsync("_PlanTerm", term is not null && term.Ended(LIFT.Services.ClientLocalDate.Today) ? term : null)
+<div class="coach-section-heading"><h2>Quick actions</h2></div>
+<section class="quick-grid" aria-label="Quick actions">
+    <a class="ui-card" asp-action="AiAssistant"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"ai"' /></span><strong>AI assistant</strong><small>Ask for guidance and plan drafts</small></a>
+    <a class="ui-card" asp-action="FoodHistory"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"calendar"' /></span><strong>Food &amp; workout calendar</strong><small>Review or add past days</small></a>
+    <a class="ui-card" asp-action="Messages"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"messages"' /></span><strong>Messages</strong><small>Write to your specialists</small></a>
+    <a class="ui-card" asp-action="Notifications"><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"notifications"' /></span><strong>Notifications</strong><small><bdi>@Model.UnreadNotifications</bdi> <span>unread</span></small></a>
 </section>
-<div class="coach-section-heading"><h2>Continue your journey</h2></div><section class="coach-metrics workspace-actions" aria-label="Quick actions"><a class="coach-metric" asp-action="Workout"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"workout"' /></span><strong>Workout</strong><small>Review your training plan</small></a><a class="coach-metric" asp-action="Nutrition"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"nutrition"' /></span><strong>Nutrition</strong><small>Review meals and guidance</small></a><a class="coach-metric" asp-action="Progress"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"progress"' /></span><strong>Progress</strong><small>Record activity and measurements</small></a><a class="coach-metric" asp-action="AiAssistant"><span class="icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"ai"' /></span><strong>AI assistant</strong><small>Ask for guidance and plan drafts</small></a></section>
+<div class="coach-section-heading"><h2>Today</h2><span><bdi>@((today?.Date ?? LIFT.Services.ClientLocalDate.Today).ToString("yyyy-MM-dd"))</bdi></span></div>
+<section class="today-grid" aria-label="Today">
+    <article class="ui-card today-card">
+        <header><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"workout"' /></span><h3>Workout</h3>@if (today?.Workouts.Count > 0) { <span class="today-count"><bdi>@workoutsDone / @today.Workouts.Count</bdi> <span>done</span></span> }</header>
+        @if (today?.Workouts.Count > 0)
+        {
+            <div class="ui-progress" role="progressbar" aria-valuemin="0" aria-valuemax="@today.Workouts.Count" aria-valuenow="@workoutsDone" aria-label="Workout"><span style="width:@Percent(workoutsDone, today.Workouts.Count)%"></span></div>
+            <ul class="today-list">@foreach (var item in today.Workouts.Take(5)) { <li class="@(item.DoneToday ? "is-done" : "")"><span class="today-check" aria-hidden="true"></span><bdi data-no-translate>@LIFT.Services.PlanDisplay.Exercise(item.Name)</bdi><small><bdi>@(item.Sets is null ? item.Reps : $"{item.Sets} × {item.Reps}")</bdi></small></li> }</ul>
+            @if (today.Workouts.Count > 5) { <p class="today-more"><bdi>+@(today.Workouts.Count - 5)</bdi></p> }
+            <a class="ui-button" asp-action="Workout">@(workoutsDone == today.Workouts.Count ? "View workout plan" : workoutsDone > 0 ? "Continue workout" : "Start workout")</a>
+        }
+        else if (today?.HasWorkoutPlan == true)
+        {
+            <p class="today-empty"><strong>Rest day</strong><span>No workout is planned for today.</span></p>
+            @if (today.NextWorkout is { } next) { <p class="today-next"><span>Next workout</span> <strong>@next.Name</strong> <bdi>@next.Date?.ToString("yyyy-MM-dd")</bdi></p> }
+            <a class="ui-button is-quiet" asp-action="Workout">View workout plan</a>
+        }
+        else { <p class="today-empty"><strong>No workout plan yet</strong><span>Your approved plan will appear here.</span></p><a class="ui-button is-quiet" href="/Client/AiAssistant?newChat=true#new-plan">Request a plan</a> }
+    </article>
+    <article class="ui-card today-card">
+        <header><span class="ui-icon" aria-hidden="true"><partial name="_WorkspaceIcon" model='"nutrition"' /></span><h3>Meals</h3>@if (today?.Meals.Count > 0) { <span class="today-count"><bdi>@mealsDone / @today.Meals.Count</bdi> <span>logged</span></span> }</header>
+        @if (today?.Meals.Count > 0)
+        {
+            <div class="ui-progress" role="progressbar" aria-valuemin="0" aria-valuemax="@today.Meals.Count" aria-valuenow="@mealsDone" aria-label="Meals"><span style="width:@Percent(mealsDone, today.Meals.Count)%"></span></div>
+            <ul class="today-list">@foreach (var meal in today.Meals.Take(5)) { <li class="@(meal.Item.DoneToday ? "is-done" : "")"><span class="today-check" aria-hidden="true"></span><bdi>@meal.Parts.Name</bdi>@if (meal.Parts.Macros is { } macros) { <small><bdi>@macros.Split('|')[0].Trim()</bdi></small> }</li> }</ul>
+            <a class="ui-button" asp-action="Nutrition">@(mealsDone == today.Meals.Count ? "View nutrition plan" : "Log your meals")</a>
+        }
+        else if (today?.HasNutritionPlan == true) { <p class="today-empty"><strong>No meals for today</strong><span>Open your plan to see the other days.</span></p><a class="ui-button is-quiet" asp-action="Nutrition">View nutrition plan</a> }
+        else { <p class="today-empty"><strong>No nutrition plan yet</strong><span>Your approved plan will appear here.</span></p><a class="ui-button is-quiet" href="/Client/AiAssistant?newChat=true#new-plan">Request a plan</a> }
+    </article>
+</section>
 <div class="coach-section-heading"><h2>Your progress at a glance</h2><a class="client-action-link" asp-action="Progress">View progress</a></div>
 <section class="dashboard-progress-grid" aria-label="Your progress at a glance">
-    <article class="coach-panel dashboard-progress-card">
-        <span class="eyebrow">BODY MEASUREMENTS</span><h2>Weight trend</h2>
+    <article class="ui-card">
+        <h3>Weight trend</h3>
         @if (Model.RecentMeasurements.Count > 0)
         {
             var readings = Model.RecentMeasurements;
-            <p class="dashboard-progress-value">@readings.Last().WeightKg.ToString("0.0") <small>kg</small></p>
-            @if (readings.Count > 1)
-            {
-                var change = readings.Last().WeightKg - readings.First().WeightKg;
-                var min = readings.Min(x => x.WeightKg); var max = readings.Max(x => x.WeightKg);
-                var range = max - min;
-                var points = string.Join(" ", readings.Select((reading, i) => $"{(20m + i * 360m / (readings.Count - 1)).ToString(System.Globalization.CultureInfo.InvariantCulture)},{(range == 0 ? 80m : 140m - (reading.WeightKg - min) / range * 110m).ToString(System.Globalization.CultureInfo.InvariantCulture)}"));
-                <p>@change.ToString("+0.0;-0.0;0.0") kg across your last @readings.Count readings</p>
-                <svg class="dashboard-weight-chart" viewBox="0 0 400 170" role="img" aria-label="Weight trend: @readings.First().WeightKg.ToString("0.0") to @readings.Last().WeightKg.ToString("0.0") kilograms">
-                    <path d="M20 20V140H380" fill="none" stroke="currentColor" opacity=".15" />
-                    <polyline points="@points" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
-                    <text x="20" y="164" font-size="11" fill="currentColor">@readings.First().RecordedAt.ToString("dd MMM")</text>
-                    <text x="380" y="164" text-anchor="end" font-size="11" fill="currentColor">@readings.Last().RecordedAt.ToString("dd MMM")</text>
-                </svg>
-            }
+            <p class="ui-figure"><strong>@readings.Last().WeightKg.ToString("0.0")</strong> <span>kg</span>@if (readings.Count > 1) { var change = readings.Last().WeightKg - readings.First().WeightKg; <span class="ui-pill"><bdi>@change.ToString("+0.0;-0.0;0.0") kg</bdi></span> }</p>
+            @if (readings.Count > 1) { @await Html.PartialAsync("_TrendChart", new TrendChartVm("Weight trend", "kg", readings.Select(x => (x.RecordedAt, x.WeightKg)).ToList())) }
             else { <p>Add another measurement to see your weight trend.</p> }
-            <p class="dashboard-progress-caption">Last recorded @readings.Last().RecordedAt.ToString("dd MMM yyyy")</p>
         }
-        else
-        {
-            <p>Your weight trend starts with your first measurement.</p><a class="client-action-link" asp-action="Progress">Record your progress</a>
-        }
+        else { <p>Your weight trend starts with your first measurement.</p><a class="ui-button is-quiet" asp-action="Progress">Record your progress</a> }
     </article>
-    <article class="coach-panel dashboard-progress-card">
-        <span class="eyebrow">LAST 7 DAYS</span><h2>Your activity this week</h2>
-        <div class="dashboard-week-totals"><div><strong>@Model.RecentDays.Sum(x => x.Workouts)</strong><span>Workout entries</span></div><div><strong>@Model.RecentDays.Sum(x => x.Meals)</strong><span>Meals logged</span></div></div>
-        <div class="dashboard-activity-days" aria-label="Activity by day">
+    <article class="ui-card">
+        <h3>Your activity this week</h3>
+        <div class="week-totals"><p class="ui-figure"><strong>@Model.RecentDays.Sum(x => x.Workouts)</strong> <span>Workout entries</span></p><p class="ui-figure"><strong>@Model.RecentDays.Sum(x => x.Meals)</strong> <span>Meals logged</span></p></div>
+        @{ var most = Math.Max(1, Model.RecentDays.Select(x => x.Workouts + x.Meals).DefaultIfEmpty(1).Max()); }
+        <div class="week-bars" aria-label="Activity by day">
         @foreach (var day in Model.RecentDays)
         {
-            var total = day.Workouts + day.Meals;
-            <div class="dashboard-activity-day @(total > 0 ? "has-activity" : "")" aria-label="@day.Date.ToString("dd MMM yyyy"): @day.Workouts workout entries, @day.Meals meals logged" title="@day.Date.ToString("dd MMM"): @day.Workouts workout entries, @day.Meals meals logged"><span>@day.Date.ToString("ddd")</span><strong>@total</strong><small>@day.Date.ToString("dd")</small></div>
+            <div class="week-day" title="@day.Date.ToString("dd MMM"): @day.Workouts workout entries, @day.Meals meals logged"><div class="week-bar"><span class="is-meals" style="height:@(day.Meals * 100 / most)%"></span><span class="is-workouts" style="height:@(day.Workouts * 100 / most)%"></span></div><small>@day.Date.ToString("ddd")</small></div>
         }
         </div>
-        <p>@Model.RecentDays.Count(x => x.Workouts + x.Meals > 0) of 7 days with training or meals logged.</p>
-        @if (Model.RecentDays.All(x => x.Workouts + x.Meals == 0)) { <p>Log a workout or meal to start building your weekly history.</p> }
-        <a class="client-action-link" asp-action="Progress">Keep tracking your progress</a>
+        <p class="week-key"><span class="is-workouts">Workouts</span><span class="is-meals">Meals</span></p>
     </article>
 </section>
-@section Scripts {
-    <link rel="stylesheet" href="~/Shared/CSS/client-dashboard.css" asp-append-version="true" />
-}

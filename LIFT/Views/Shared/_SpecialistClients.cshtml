@@ -1,0 +1,10 @@
+@model SpecialistOverviewVm
+@{ var status = ViewData["PlanStatus"] as string; var search = ViewData["Search"] as string; var filtered = !string.IsNullOrEmpty(status) || !string.IsNullOrEmpty(search); }
+<header class="coach-hero"><h1>My clients</h1><p>Goals, plan status, and each client's record.</p></header>
+<form asp-action="MyClients" method="get" class="filter-bar" role="search">
+    <label><span>Search clients</span><input type="search" name="search" value="@search" placeholder="Name, email, or goal" /></label>
+    <label><span>Plan status</span><select name="planStatus"><option value="">All clients</option><option value="approved" selected="@(status == "approved")">Plan published</option><option value="needs_plan" selected="@(status == "needs_plan")">Needs a plan</option></select></label>
+    <button type="submit">Show clients</button>@if (filtered) { <a class="client-action-link" asp-action="MyClients">Clear</a> }
+</form>
+@if (Model.Clients.Count == 0) { <div class="coach-empty"><p>@(filtered ? "No clients match this view." : "No active clients assigned yet.")</p>@if (filtered) { <a class="client-action-link" asp-action="MyClients">Show all clients</a> }</div> }
+else { <partial name="_SpecialistClientRows" model="Model.Clients.OrderByDescending(x => x.NeedsPlan).ThenBy(x => x.Name).ToList()" /> }

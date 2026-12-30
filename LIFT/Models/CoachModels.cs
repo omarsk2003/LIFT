@@ -77,6 +77,7 @@ public sealed class CoachGuidancePageVm
     public List<CoachClientVm> Clients { get; set; } = [];
     public List<NutritionGuidanceVm> Notes { get; set; } = [];
     public List<CoachVideoGuide> Videos { get; set; } = [];
+    public List<CoachVideoGuideClient> VideoClients { get; set; } = [];
 }
 
 public sealed class CoachMeetingPageVm

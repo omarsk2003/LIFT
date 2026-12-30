@@ -178,11 +178,12 @@ public static class ClientSuggestedMeal
 
     public static string AdjustmentNote(string text)
     {
+        var arabic = AiResponseLanguage.IsArabic(text);
         var normalized = Normalize(text);
         if (!WeightPattern.IsMatch(normalized) || Regex.IsMatch(normalized, @"(?:اكلت|تناولت)\s+(?:بس|فقط|only)\s+|\b(?:i ate|i had)\s+only\b|فقط\s*[.!؟?]*$")) return "";
         return FractionPattern.IsMatch(normalized)
-            ? "\nحسبت باقي المكونات حسب نسبة الحصة اللي ذكرتها."
-            : "\nحسبت المكونات اللي ما ذكرتها بالكميات السابقة؛ خبرني إذا تغيرت كمان.";
+            ? (arabic ? "\nحسبت باقي المكونات حسب نسبة الحصة اللي ذكرتها." : "\nI scaled the other ingredients to the portion fraction you specified.")
+            : (arabic ? "\nحسبت المكونات اللي ما ذكرتها بالكميات السابقة؛ خبرني إذا تغيرت كمان." : "\nI kept the previous amounts for ingredients you did not mention. Tell me if those changed too.");
     }
 
     public static ClientMealSuggestion FromPhoto(ClientPhotoMeal.Reply reply, ClientKnowledge knowledge) =>
@@ -231,9 +232,17 @@ public static class ClientSuggestedMeal
         Regex.IsMatch(text, "نفس الوجب|نفس الحص|نفس الكمي|اقترحتها|اقترحته|الوجبة.{0,20}اقترح|نص الوجب|نصف الوجب|suggested meal|same meal|same portion",
             RegexOptions.IgnoreCase);
 
-    public static string DailyBalance(int? target, IReadOnlyCollection<ClientFoodEntry> entries)
+    public static string DailyBalance(int? target, IReadOnlyCollection<ClientFoodEntry> entries, bool arabic = true)
     {
         var consumed = entries.Sum(x => x.Calories ?? 0);
+        if (!arabic)
+        {
+            var english = $"\n**Calories logged today: {consumed} kcal.**";
+            if (target is not > 0) return english + " No daily calorie target is approved, so remaining calories cannot be determined.";
+            if (entries.Any(x => x.Calories is null)) return english + $" Your daily target is {target} kcal. Some entries have no calorie values, so the remaining amount cannot be calculated reliably.";
+            var balance = target.Value - consumed;
+            return english + (balance >= 0 ? $" **Remaining against logged intake: {balance} of {target} kcal.**" : $" Logged intake exceeds the target by {-balance} kcal.") + " This uses only the food you logged.";
+        }
         var reply = $"\n**السعرات المسجلة اليوم: {consumed} سعرة.**";
         if (target is not > 0)
             return reply + " ما عندك هدف سعرات يومي معتمد، فكم سعره ضايل ما بقدر أحدده.";

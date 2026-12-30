@@ -24,8 +24,9 @@ public sealed class DailyClientReminderService(IServiceScopeFactory scopes, Time
                     .Select(u => u.Id).ToListAsync(ct);
                 foreach (var id in ids) db.Notifications.Add(new LiftNotification { Id = Guid.NewGuid(), UserId = id,
                     Type = ClientReminderPolicy.NotificationType, Title = "Keep your journey going today",
-                    Body = "A small step today makes a difference. Follow your plan, log your water, and record your daily progress.",
+                    Body = "A small step today makes a difference. Follow your plan and mark what you complete.",
                     TargetUrl = "/Client/Progress", CreatedAt = now });
+                await PlanRenewalReminder.AddDueAsync(db, clock, ct);
                 await db.SaveChangesAsync(ct);
                 await tx.CommitAsync(ct);
             }

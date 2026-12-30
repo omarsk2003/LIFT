@@ -4,10 +4,10 @@ namespace LIFT.Services;
 
 public static class AdminStatisticsRequest
 {
-    public static string Reply(string question, LIFT.Models.AdminDashboardVm stats, IReadOnlyDictionary<string, int> totals)
+    public static string Reply(string question, LIFT.Models.AdminDashboardVm stats, IReadOnlyDictionary<string, int> totals, string? requestedFocus = null)
     {
-        var arabic = Regex.IsMatch(question, @"\p{IsArabic}");
-        var focus = Focus(question);
+        var arabic = AiResponseLanguage.IsArabic(question);
+        var focus = requestedFocus ?? Focus(question);
         if (focus == "revenue")
         {
             var year = stats.MonthlyRevenue.Select(x => x.Year).DefaultIfEmpty(DateTime.UtcNow.Year).Max();
@@ -23,7 +23,7 @@ public static class AdminStatisticsRequest
         }
         if (focus == "accounts" && Regex.IsMatch(question, "coach|كوتش|مدرب", RegexOptions.IgnoreCase)) Count("coach", "الكوتشات", "coaches", stats.ActiveCoaches);
         if (focus == "accounts" && Regex.IsMatch(question, "nutritionist|اخصائ|أخصائ", RegexOptions.IgnoreCase)) Count("nutritionist", "أخصائيي التغذية", "nutritionists", stats.ActiveNutritionists);
-        if (Regex.IsMatch(question, "client|عميل|عملاء", RegexOptions.IgnoreCase) && Focus(question) == "accounts") Count("client", "العملاء", "clients", stats.ActiveClients);
+        if (Regex.IsMatch(question, "client|عميل|عملاء", RegexOptions.IgnoreCase) && focus == "accounts") Count("client", "العملاء", "clients", stats.ActiveClients);
         if (results.Count > 0) return string.Join("\n", results) + (arabic ? "\nالرسم تحت بيوضّح توزيع الحسابات النشطة." : "\nThe chart below shows the active account breakdown.");
         return arabic
             ? $"الحسابات النشطة: {stats.ActiveClients} عميل، {stats.ActiveCoaches} كوتش، و{stats.ActiveNutritionists} أخصائي تغذية. الاشتراكات النشطة: {stats.ActiveSubscriptions}. عرضتلك الرسومات المطلوبة تحت."

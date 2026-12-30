@@ -40,6 +40,7 @@ public sealed class ClientKnowledge
         string? License = null, string? LicenseUrl = null, string? Author = null, string? BaseLicense = null,
         string? BaseLicenseUrl = null, string? BaseAuthor = null);
     public Food? GetFood(long id) => foods.FirstOrDefault(x => x.Id == id);
+    public Exercise? GetExercise(string id) => exercises.FirstOrDefault(x => x.Id == id);
 
     public Food? FindPreparedFood(string name, string lookup)
     {
@@ -122,6 +123,32 @@ public sealed class ClientKnowledge
         var words = Words(name);
         return query.Count(words.Contains);
     }
+
+    /// <summary>Best-matching foods for one plain English name; the leading word of a USDA name is the food itself.</summary>
+    public Food[] SearchFoods(string name, int take = 10)
+    {
+        var query = Words(name);
+        if (query.Length == 0) return [];
+        string Stem(string word) => word.Length > 3 ? word.TrimEnd('s') : word;
+        var main = Stem(query[0]);
+        return foods.Select(x => (Food: x, Words: Words(x.Name).Select(Stem).ToArray()))
+            .Select(x => (x.Food, Leads: x.Words.FirstOrDefault() == main, Has: x.Words.Contains(main), Score: query.Count(q => x.Words.Contains(Stem(q)))))
+            .Where(x => x.Score > 0 && (x.Has || x.Score >= 2))
+            .OrderByDescending(x => x.Score + (x.Leads ? 1.5 : 0)).ThenBy(x => x.Food.Name.Length).Take(take).Select(x => x.Food).ToArray();
+    }
+
+    /// <summary>Whether the exercise data has this movement; every meaningful word of the English name must be in one record.</summary>
+    public bool HasExercise(string name)
+    {
+        static string Stem(string word) => word.Length > 3 ? word.TrimEnd('s') : word;
+        var words = Words(name).Select(Stem).Where(x => x is not ("form" or "technique" or "proper" or "workout" or "training" or "instruction" or "perform" or "tutorial")).ToArray();
+        return words.Length > 0 && exercises.Any(x => { var own = Words(x.Name).Select(Stem).ToHashSet(); return words.All(own.Contains); });
+    }
+
+    /// <summary>Whole regional dishes named in the text, as per-100 g references with negative ids of their own.</summary>
+    public Food[] RegionalDishes(string text) => regionalFoods.Select((dish, index) => (dish, index)).Where(x => x.dish.Aliases.Any(alias =>
+            Regex.IsMatch(text, $@"(?<!\p{{L}})(?:و|ب|بال|ال)?{Regex.Escape(alias)}(?!\p{{L}})", RegexOptions.IgnoreCase)))
+        .Select(x => new Food(-(x.index + 1), x.dish.Name, x.dish.KcalPer100g, x.dish.ProteinPer100g, x.dish.FatPer100g, x.dish.CarbsPer100g, [])).ToArray();
 
     public Evidence Retrieve(string text, IEnumerable<string>? translatedQueries = null, string? focus = null)
     {

@@ -1,19 +1,11 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="referrer" content="no-referrer">
-    <title>@ViewData["Title"] | LIFT</title>
-    <link rel="stylesheet" href="/Shared/CSS/google-sign-in.css">
-    <link rel="stylesheet" href="/Shared/CSS/theme.css">
-    <script src="/Shared/JS/theme.js"></script>
-    <style>body{margin:0;padding:16px;background:var(--bg);color:var(--text-primary)}.google-completion{background:var(--surface);color:var(--text-primary);border:1px solid var(--border)}.google-completion a{color:var(--brand)}</style>
-</head>
-<body>
-    <main class="google-completion">
-        <a href="/Account/Login">← Back to sign in</a>
-        <h1>@ViewData["Title"]</h1>
-        @RenderBody()
-    </main>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><title>@ViewData["Title"] | LIFT</title>
+<link rel="stylesheet" href="~/Shared/Auth/login.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/CSS/google-sign-in.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/auth-experience.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/auth-pro.css" asp-append-version="true">
+<script src="~/Shared/JS/theme.js"></script></head>
+<body class="lift-auth auth-login auth-step">
+<div class="topbar"><div class="l"><a class="brand auth-wordmark" href="/Public/Landing" aria-label="LIFT home">LIFT<span>.</span></a></div><div class="r"><a href="/Account/Login">Back to sign in</a><button class="auth-theme-toggle" type="button" data-theme-toggle aria-label="Switch theme"><span data-theme-icon aria-hidden="true">☼</span></button></div></div>
+<main class="form-container"><h1>@ViewData["Title"]</h1>
+@RenderBody()
+</main>
+<footer class="form-footer"><span>© 2026 LIFT</span><a href="/Public/Contact">Need a hand? Contact us</a></footer>
+</body></html>

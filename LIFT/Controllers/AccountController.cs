@@ -14,9 +14,29 @@ public sealed partial class AccountController(LiftDbContext db, IPasswordHasher<
     [HttpGet]
     public IActionResult Register() => View(new RegisterForm());
 
-    [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> Register(RegisterForm form)
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(55_000_000)]
+    public async Task<IActionResult> Register(RegisterForm form,
+        [FromServices] LIFT.Services.ISpecialistRegistrationService specialistRegistration,
+        CancellationToken cancellationToken)
     {
+        foreach (var key in ModelState.Keys.Where(k => k.StartsWith("Professional.", StringComparison.Ordinal)).ToArray())
+            ModelState.Remove(key);
+        if (form.AccountType is "coach" or "nutritionist")
+        {
+            form.Professional.FullName = form.FullName;
+            form.Professional.Email = form.Email;
+            form.Professional.Password = form.Password;
+            form.Professional.ConfirmPassword = form.ConfirmPassword;
+            TryValidateModel(form.Professional, "Professional");
+            if (!ModelState.IsValid) return View(form);
+            var specialistError = await specialistRegistration.RegisterAsync(form.Professional, form.AccountType, cancellationToken);
+            if (specialistError is not null)
+            {
+                ModelState.AddModelError(string.Empty, specialistError);
+                return View(form);
+            }
+            return RedirectToAction("Submitted", form.AccountType == "coach" ? "CoachRegistration" : "NutritionistRegistration");
+        }
         if (!ModelState.IsValid) return View(form);
         var email = form.Email.Trim().ToLowerInvariant();
         if (await db.Users.AnyAsync(x => x.Email == email))

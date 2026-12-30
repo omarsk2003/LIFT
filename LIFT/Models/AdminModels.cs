@@ -25,7 +25,10 @@ public sealed record AdminMonthlyRevenueVm(int Year, int Month, decimal Total, s
 
 public sealed record AdminSpecialistVm(Guid Id, string Name, string Email, string Role,
     string Status, string Specialty, int Capacity, bool AcceptingNewClients,
-    int CertificateCount, DateTimeOffset CreatedAt, string? Phone = null, string? Bio = null, byte? ExperienceYears = null, int ActiveClients = 0);
+    int CertificateCount, DateTimeOffset CreatedAt, string? Phone = null, string? Bio = null, byte? ExperienceYears = null, int ActiveClients = 0)
+{
+    public IReadOnlyList<AdminCertificateVm> Certificates { get; init; } = [];
+}
 
 public sealed record AdminClientVm(Guid Id, string Name, string Email, string Status,
     string? Plan, DateTimeOffset CreatedAt)

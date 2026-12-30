@@ -1,29 +1,20 @@
 @model LIFT.Models.AdminSupportVm
-            <section class="conversation-panel" id="support-conversation" data-conversation-id="@Model.Selected?.Id" aria-label="Selected conversation">
-                @if (Model.Selected is null) { <p>Select a conversation.</p> }
-                else
-                {
-                    <header><p class="eyebrow">@Model.Selected.Kind.ToUpperInvariant()</p><h2>@Model.Selected.Subject</h2><p>@Model.Selected.OtherName · @Model.Selected.Status</p></header>
-                    <div class="conversation-content">
-                        @foreach (var message in Model.Messages)
-                        {
-                            <article class="message-bubble"><strong>@message.SenderName</strong><p>@message.Body</p><time>@message.SentAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</time></article>
-                        }
-                    </div>
-                    @if (Model.Selected.Status == "open")
-                    {
-                        <form class="admin-reply-form" asp-controller="Admin" asp-action="Reply" method="post">
-                            @Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id" />
-                            <label for="reply-body">Reply</label><textarea id="reply-body" name="Body" maxlength="4000" required></textarea>
-                            <button type="submit">Send reply</button>
-                        </form>
-                        @if (Model.Selected.Kind == "support")
-                        {
-                        <form class="admin-close-form" asp-controller="Admin" asp-action="CloseSupport" method="post">
-                                @Html.AntiForgeryToken()<input type="hidden" name="ConversationId" value="@Model.Selected.Id" />
-                                <button type="submit">Close support conversation</button>
-                            </form>
-                        }
-                    }
-                }
-            </section>
+@{ var me = User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value; }
+<section class="messenger-main" id="support-conversation" data-conversation-id="@Model.Selected?.Id" aria-label="Conversation">
+@if (Model.Selected is not { } selected) { <div class="messenger-empty"><h2>Select a conversation</h2><p>Messages from clients and specialists open here.</p></div> }
+else
+{
+  <header class="messenger-contact"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(selected.OtherName) ? "?" : selected.OtherName[..1]).ToUpperInvariant())</span><div><h2 data-no-translate>@selected.OtherName</h2><small>@selected.Subject</small></div>
+  @if (selected.Status == "open" && selected.Kind == "support") { <form asp-action="CloseSupport" method="post" class="messenger-close" data-confirm="No more messages can be sent in it. You can still read it." data-confirm-title="Close this conversation?" data-confirm-action="Close conversation"><input type="hidden" name="ConversationId" value="@selected.Id" /><button type="submit" class="secondary-action">Close conversation</button></form> }</header>
+  <div class="messenger-messages conversation-content" role="log" aria-label="Messages">
+  @if (Model.Messages.Count == 0) { <div class="messenger-empty"><h3>Start the conversation</h3><p>Send a message below to get in touch.</p></div> }
+  @foreach (var message in Model.Messages)
+  {
+   var mine = string.Equals(message.SenderId.ToString(), me, StringComparison.OrdinalIgnoreCase);
+   <article class="messenger-bubble @(mine ? "mine" : "")"><div><strong>@(mine ? "You" : message.SenderName)</strong><time datetime="@message.SentAt.ToString("O")">@message.SentAt.ToLocalTime().ToString("MMM d, h:mm tt", System.Globalization.CultureInfo.InvariantCulture)</time></div><p dir="auto" data-no-translate>@message.Body</p></article>
+  }
+  </div>
+  @if (selected.Status == "open") { <form class="messenger-composer" asp-action="Reply" method="post"><input type="hidden" name="ConversationId" value="@selected.Id" /><label for="reply-body" class="messenger-sr">Reply</label><textarea id="reply-body" name="Body" maxlength="4000" rows="2" dir="auto" required placeholder="Write a message…"></textarea><button type="submit">Send</button></form> }
+  else { <p class="messenger-muted">This conversation is closed.</p> }
+}
+</section>

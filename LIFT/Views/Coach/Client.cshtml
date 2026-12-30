@@ -1,39 +1,32 @@
 @model CoachClientDetailVm
 @{ ViewData["Title"] = Model.Client.Name; }
-<header class="coach-hero"><p class="eyebrow"><a class="client-action-link" asp-action="MyClients">← MY CLIENTS</a></p><h1>@Model.Client.Name</h1><p>@Model.Client.Email · Goal: @(Model.Client.Goal ?? "Not provided") · Latest plan: @Model.Client.PlanStatus</p></header>
-<section class="panel"><h2>Training context</h2>
-<dl class="workspace-facts"><div><dt>Fitness level</dt><dd>@(Model.FitnessLevel ?? "—")</dd></div><div><dt>Activity</dt><dd>@(Model.ActivityLevel ?? "—")</dd></div><div><dt>Location</dt><dd>@(Model.TrainingLocation ?? "—")</dd></div><div><dt>Session</dt><dd>@(Model.SessionMinutes?.ToString() ?? "—") minutes</dd></div>
-@if (!string.IsNullOrWhiteSpace(Model.HealthNotes)) { <div class="is-wide"><dt>Health considerations</dt><dd>@Model.HealthNotes</dd></div> }
-<div><dt>Movement limitations</dt><dd>@(Model.HealthLimitationsStatus switch { "has" => "Yes", "none" => "None", "unsure" => "Not sure", null => "Not confirmed", var other => other })</dd></div>
-@if (!string.IsNullOrWhiteSpace(Model.InjuryDetails)) { <div class="is-wide"><dt>Injury or limitation</dt><dd>@Model.InjuryDetails</dd></div> }
-@if (!string.IsNullOrWhiteSpace(Model.RestrictedMovements)) { <div class="is-wide"><dt>Restricted movements</dt><dd>@Model.RestrictedMovements</dd></div> }
-@if (!string.IsNullOrWhiteSpace(Model.HealthInstructions)) { <div class="is-wide"><dt>Professional instructions</dt><dd>@Model.HealthInstructions</dd></div> }
-</dl>
-</section>
-<div class="workspace-toolbar"><form asp-action="OpenClientThread" method="post">@Html.AntiForgeryToken()<input type="hidden" name="clientId" value="@Model.Client.ClientId" /><button class="secondary-action" type="submit">Message client</button></form>
-<a class="client-action-link" asp-action="Guidance">Exercise coaching notes</a><span>Published version: @(Model.PublishedVersion?.ToString() ?? "None")</span></div>
+<p class="page-back"><a asp-action="MyClients"><span aria-hidden="true" class="back-arrow"></span><span>My clients</span></a></p>
+@{ var facts = new List<(string Label, string? Value)> { ("Fitness level", Model.FitnessLevel), ("Activity level", Model.ActivityLevel), ("Workout location", Model.TrainingLocation switch { "Home" => "At home", "Gym" => "At the gym", var other => other }), ("Session length", Model.SessionMinutes is { } minutes ? $"{minutes} minutes" : null), ("Movement limitations", Model.HealthLimitationsStatus switch { "has" => "Yes", "none" => "None", "unsure" => "Not sure", null => "Not confirmed", var other => other }), ("Injury or limitation", Model.InjuryDetails), ("Restricted movements", Model.RestrictedMovements), ("Health considerations", Model.HealthNotes), ("Professional instructions", Model.HealthInstructions) };
+    var side = new SpecialistClientSideVm(true, new SpecialistClientRow(Model.Client.ClientId, Model.Client.Name, Model.Client.Email, Model.Client.Goal, Model.Client.PlanStatus, Model.Client.AssignedAt), ViewData["ClientHasPhoto"] is true, Model.PublishedVersion, Model.PendingAiPlans.Count, facts); }
+<div class="profile-frame client-frame" data-default-section="@(Model.PendingAiPlans.Count > 0 ? "client-plan" : "client-week")">
+<aside class="profile-side"><partial name="_SpecialistClientSide" model="side" /></aside>
+<div class="profile-main">
+@if (ViewData["ClientWeek"] is SpecialistWeekVm clientWeek) { <partial name="_SpecialistWeek" model="clientWeek" /> }
+@if (ViewData["ClientLog"] is ClientFoodHistoryVm clientLog) { <partial name="_ClientDayLog" model="clientLog" /> }
+<section class="profile-panel-section" id="client-plan" data-profile-panel><h2>Workout plan</h2><p class="account-hint">The client receives a new version only after your approval and their acceptance.</p>
 @if (Model.PendingAiPlans.Count > 0) {
-<section class="panel"><h2>AI workout plans awaiting review</h2>
-@foreach (var plan in Model.PendingAiPlans) { <article id="ai-plan-@plan.Id" tabindex="-1" style="scroll-margin-top:100px"><h3>@(plan.Title ?? "Workout plan") · Version @plan.VersionNumber</h3><p>@plan.Notes</p>
-@foreach (var item in plan.Exercises) { <p>Day @item.Day: @item.Name · @item.Sets sets · @item.Reps reps · @item.DurationMinutes min · @item.Instructions</p> }
-<form asp-action="ReviewAiPlan" method="post">@Html.AntiForgeryToken()<input type="hidden" name="PlanId" value="@plan.Id" />
-<input type="hidden" name="Version" value="@plan.ReviewVersion" />
-<label>Reason / question (required except approval)<textarea name="Reason" maxlength="1000"></textarea></label>
-@if (plan.ReviewVersion is not null) {
-<button class="secondary-action" type="submit" name="Decision" value="request_information">Request information</button>
-<button class="secondary-action" type="submit" name="Decision" value="request_changes">Request changes</button>
-<button class="secondary-action" type="submit" name="Decision" value="resume_review">Resume after client reply in Messages</button>
-}
-@if (plan.Status == "needs_review") { <p>Client information changed. Create and publish an updated plan using the editor below.</p> }
-else { <button type="submit" name="Decision" value="approve">@(plan.ReviewVersion is null ? "Approve legacy plan" : "Approve for client acceptance")</button> }
-<button class="danger-action" type="submit" name="Decision" value="reject">Reject</button></form></article> }
-</section> }
-<section class="panel"><h2>Workout plan</h2><p>Each line: day (1–7) | exercise | sets | reps | minutes | instructions. Example: 1 | Squat | 3 | 8–10 | | Keep your back straight</p>
-<div asp-validation-summary="All" role="alert"></div>
-<form asp-action="SavePlan" method="post">@Html.AntiForgeryToken()
-<input type="hidden" name="ClientId" value="@Model.Form.ClientId" />
-<label>Title <input name="Title" value="@Model.Form.Title" maxlength="200" required /></label>
-<label>Notes <textarea name="Notes" maxlength="2000">@Model.Form.Notes</textarea></label>
-<label>Exercises <textarea name="ExercisesText" maxlength="12000" rows="10" required>@Model.Form.ExercisesText</textarea></label>
-<button class="secondary-action" type="submit" name="Publish" value="false">Save draft</button><button type="submit" name="Publish" value="true">Save for review</button>
-</form></section>
+<div class="plan-reviews"><h3 class="profile-step-title">Waiting for your review</h3>
+@foreach (var plan in Model.PendingAiPlans) { <article id="ai-plan-@plan.Id" tabindex="-1" class="plan-review"><header><h4><bdi>@(plan.Title ?? "Workout plan")</bdi></h4><span class="ui-pill"><span>Version</span> @plan.VersionNumber</span></header><p dir="auto">@plan.Notes</p>
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Exercises"><table class="plan-review-table">
+<thead><tr><th scope="col">Day</th><th scope="col">Exercise</th><th scope="col">Sets</th><th scope="col">Reps</th><th scope="col">Minutes</th><th scope="col">Instructions</th></tr></thead>
+@foreach (var day in plan.Exercises.GroupBy(x => x.Day).OrderBy(x => x.Key)) { var first = true;
+<tbody>@foreach (var item in day) { <tr>@if (first) { first = false; <th scope="rowgroup" rowspan="@day.Count()" class="plan-review-day">@LIFT.Services.PlanDisplay.Day(day.Key, LIFT.Services.PlanDisplay.OneDay(plan.Exercises.Select(x => (int)x.Day)))</th> }
+<td class="plan-review-name"><bdi data-no-translate>@LIFT.Services.PlanDisplay.Exercise(item.Name)</bdi></td><td class="plan-review-number">@(item.Sets?.ToString() ?? "—")</td>
+<td class="plan-review-number">@if (string.IsNullOrWhiteSpace(item.Reps)) { <text>—</text> } else if (item.Reps.Length > 14 && !item.Reps.Contains(' ')) { <span class="plan-review-invalid" title="@item.Reps">Unreadable value</span> } else { <bdi>@item.Reps</bdi> }</td>
+<td class="plan-review-number">@(item.DurationMinutes?.ToString() ?? "—")</td><td class="plan-review-text"><bdi>@item.Instructions</bdi></td></tr> }</tbody> }
+</table></div>
+<partial name="_SpecialistPlanReview" model="(plan.Id, plan.ReviewVersion, plan.Status)" /></article> }
+</div> }
+<form asp-action="SavePlan" method="post" class="specialist-form">@Html.AntiForgeryToken()<input type="hidden" name="ClientId" value="@Model.Form.ClientId" />
+<fieldset><legend>Write or edit the plan</legend><div asp-validation-summary="All" role="alert" class="is-wide"></div>
+<label class="is-wide">Title<input name="Title" value="@Model.Form.Title" maxlength="200" required dir="auto" /></label>
+<label class="is-wide">Notes<textarea name="Notes" maxlength="2000" rows="3" dir="auto">@Model.Form.Notes</textarea></label>
+<div class="is-wide"><label>Exercises<textarea name="ExercisesText" class="plan-lines" maxlength="12000" rows="12" required dir="auto" aria-describedby="plan-lines-help">@Model.Form.ExercisesText</textarea></label>
+<p class="profile-field-help" id="plan-lines-help"><span>One exercise per line: day (1–7) | exercise | sets | reps | minutes | instructions.</span> <span>For example:</span> <bdi dir="ltr" data-no-translate>1 | Squat | 3 | 8–10 | | Keep your back straight</bdi></p></div></fieldset>
+<div class="account-actions"><button type="submit" name="Publish" value="true">Save for review</button><button class="secondary-action" type="submit" name="Publish" value="false">Save draft</button></div></form></section>
+</div></div>

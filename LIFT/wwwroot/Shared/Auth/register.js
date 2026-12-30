@@ -57,6 +57,42 @@
   };
   const touched = {}, keys = STEPS.map(s=>s.k);
   const wrap = k => document.querySelector(`[data-key="${k}"]`);
+  const professional = $("professional-fields");
+  const specialty = $("Professional_Specialty");
+  const specialties = {
+    coach: ["Strength & muscle building", "Weight management & general fitness", "Football performance & conditioning", "Multi-sport performance & conditioning"],
+    nutritionist: ["Muscle-building & everyday nutrition", "Weight-management nutrition", "Sports nutrition", "Balanced everyday nutrition"]
+  };
+  const savedSpecialties = { [document.querySelector('[name="AccountType"]:checked').value]: specialty.dataset.selected || specialty.value };
+  let previousRole = null;
+  function updateRole(){
+    const role = document.querySelector('[name="AccountType"]:checked').value;
+    if (previousRole) savedSpecialties[previousRole] = specialty.value;
+    previousRole = role;
+    const specialist = role !== "client";
+    document.body.dataset.accountType = role;
+    $("registration-title").textContent = role === "coach" ? "Turn your coaching into progress." : role === "nutritionist" ? "Make better nutrition possible." : "Make room for your progress.";
+    $("registration-kicker").textContent = specialist ? "Join the LIFT team" : "Your next chapter";
+    professional.hidden = professional.disabled = !specialist;
+    $("client-google").hidden = specialist;
+    $("client-google").querySelectorAll('button').forEach(button => {
+      if (button.dataset.originalDisabled === undefined) button.dataset.originalDisabled = String(button.disabled);
+      button.disabled = specialist || button.dataset.originalDisabled === 'true';
+    });
+    specialty.replaceChildren(new Option("Select your specialty", ""), ...(specialties[role] || []).map(value => new Option(value, value)));
+    specialty.value = savedSpecialties[role] || "";
+    $("registration-description").textContent = specialist
+      ? `Submit your ${role === "coach" ? "coaching" : "nutrition"} profile and PDF certificates. Your account activates after admin approval.`
+      : "You'll enter the Free Plan dashboard right after creating your account.";
+    $("submit").textContent = specialist ? "Submit application" : "Create account and continue";
+    refresh();
+  }
+  document.querySelectorAll('[name="AccountType"]').forEach(input => input.addEventListener('change', updateRole));
+  $("Professional_Certificates").addEventListener('change', event => {
+    const files = [...event.target.files];
+    $("certificate-selection").textContent = files.length ? files.map(file => file.name).join(' · ') : 'No certificates selected';
+    $("certificate-error").textContent = '';
+  });
 
   function refresh(){
     const res = keys.map(k => rules[k]());
@@ -77,8 +113,7 @@
     fillp._target = cur===-1 ? total : (cum[NODE_IDX[cur]] ?? 0);
     fillp.style.strokeDashoffset = total - fillp._target;
     $("pos").textContent = `${num(cur===-1 ? 4 : cur)} / 05`;
-    $("count").textContent = done===5 ? "All set" : `${done} of 5 done · ${STEPS[cur].label}`;
-    $("submit").disabled = done !== 5;
+    $("count").textContent = done===5 ? "All set" : `${done} of 5 done`;
     doneCount = done;
     const gp = cur===-1 ? [50,50] : STEPS[cur].pos;          // الضوء يتبع الخطوة الحالية
     glow.style.left = gp[0]+"%"; glow.style.top = gp[1]+"%";
@@ -95,7 +130,7 @@
     const i = $(b.dataset.target), show = i.type==="password";
     i.type = show ? "text" : "password"; b.setAttribute("aria-pressed",String(show)); b.setAttribute("aria-label", show ? "Hide password" : "Show password");
   }));
-  layout(); refresh();
+  layout(); updateRole();
 
   /* نبضات ضوء تمشي على الجزء المضاء من المسار + حركة خفيفة للشبكة */
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -124,14 +159,28 @@
 
   /* ---------- النهاية: الدوائر تتجمع وتكوّن LIFT ---------- */
   let busy=false;
- $('form').addEventListener('submit',e=>{e.preventDefault();if(busy)return;$('name').value=$('name').value.trim();$('email').value=$('email').value.trim();keys.forEach(k=>touched[k]=true);refresh();const invalid=keys.find(k=>rules[k]()!==true);if(invalid){$(invalid).focus();return;}busy=true;launch().catch(()=>HTMLFormElement.prototype.submit.call($('form')));});
+ $('form').addEventListener('submit',e=>{
+   e.preventDefault();if(busy)return;
+   $('name').value=$('name').value.trim();$('email').value=$('email').value.trim();
+   keys.forEach(k=>touched[k]=true);refresh();
+   const invalid=keys.find(k=>rules[k]()!==true);
+   if(invalid){$(invalid).focus();return;}
+   if (!professional.disabled) {
+     if (!$('form').reportValidity()) return;
+     const files = $('Professional_Certificates').files;
+     const fileError = files.length < 1 || files.length > 5 || [...files].some(file => !/\.pdf$/i.test(file.name) || file.size > 10485760);
+     $('certificate-error').textContent = fileError ? 'Upload 1–5 PDF certificates, up to 10 MB each.' : '';
+     if (fileError) { $('Professional_Certificates').focus(); return; }
+   }
+   busy=true;launch().catch(()=>HTMLFormElement.prototype.submit.call($('form')));
+ });
 
   async function launch(){
     $("submit").disabled = true;
     if(matchMedia("(prefers-reduced-motion: reduce)").matches){ HTMLFormElement.prototype.submit.call($("form")); return; }
     const ov = $("overlay"), word = $("word");
     ov.classList.add("on");
-    await ov.animate({opacity:[0,1]},{duration:350,fill:"forwards"}).finished;
+    await ov.animate({opacity:[0,1]},{duration:180,fill:"forwards"}).finished;
 
     const letters = ["L","I","F","T","."];
     const sz = Math.min(96,(innerWidth-48)/6.2), gap = sz*.22, total5 = 5*sz+4*gap;
@@ -154,22 +203,22 @@
 
     const ease = "cubic-bezier(.65,0,.35,1)";
     await Promise.all(ghosts.map((g,i)=>{
-      g.querySelector(".tick").animate({opacity:[1,0]},{duration:500,delay:200+i*90,fill:"forwards"});
-      g.querySelector(".ltr").animate({opacity:[0,1]},{duration:500,delay:300+i*90,fill:"forwards"});
-      return g.animate({transform:[g._from,g._row]},{duration:800,delay:i*90,easing:ease,fill:"forwards"}).finished;
+      g.querySelector(".tick").animate({opacity:[1,0]},{duration:240,delay:80+i*40,fill:"forwards"});
+      g.querySelector(".ltr").animate({opacity:[0,1]},{duration:240,delay:120+i*40,fill:"forwards"});
+      return g.animate({transform:[g._from,g._row]},{duration:420,delay:i*40,easing:ease,fill:"forwards"}).finished;
     }));
-    await new Promise(r=>setTimeout(r,450));
+    await new Promise(r=>setTimeout(r,120));
 
     word.animate([{opacity:0,letterSpacing:".7em"},{opacity:1,letterSpacing:".04em"}],
-      {duration:900,delay:250,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
+      {duration:380,delay:100,easing:"cubic-bezier(.2,.8,.2,1)",fill:"forwards"});
     await Promise.all(ghosts.map((g,i)=>
       g.animate([{transform:g._row,opacity:1},{transform:g._mid,opacity:0}],
-        {duration:700,delay:i*40,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished));
+        {duration:300,delay:i*20,easing:"cubic-bezier(.5,0,.75,0)",fill:"forwards"}).finished));
 
-    await new Promise(r=>setTimeout(r,900));
+    await new Promise(r=>setTimeout(r,220));
     HTMLFormElement.prototype.submit.call($("form"));
   }
 
  const termsDialog=$('terms-dialog');$('open-terms').addEventListener('click',()=>termsDialog.showModal());termsDialog.querySelectorAll('[data-close-dialog]').forEach(b=>b.addEventListener('click',()=>termsDialog.close()));
- window.addEventListener('pageshow',()=>{busy=false;const ov=$('overlay');ov.getAnimations().forEach(a=>a.cancel());ov.classList.remove('on');ov.querySelectorAll('.ghost').forEach(g=>g.remove());$('word').getAnimations().forEach(a=>a.cancel());refresh();});
+ window.addEventListener('pageshow',()=>{busy=false;const ov=$('overlay');ov.getAnimations().forEach(a=>a.cancel());ov.classList.remove('on');ov.querySelectorAll('.ghost').forEach(g=>g.remove());$('word').getAnimations().forEach(a=>a.cancel());$('submit').disabled=false;refresh();});
 })();

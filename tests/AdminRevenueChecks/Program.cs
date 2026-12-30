@@ -146,3 +146,4 @@ Check(AdminAiConversationContext.ForRequest("كيف اغير السعر", "اض�
 Check(AdminAiConversationContext.ForRequest("Sara, sara@example.test", "اضف عميل") is not null,"Missing creation details retain relevant context");
 var directoryAnswer=AdminUserDirectory.Reply(directory,true);
 Check(directoryAnswer.Contains("8")&&directoryAnswer.Contains("7")&&directoryAnswer.Contains("الجدول")&&!directoryAnswer.Contains("الرسم"),"Directory reply states total and active counts with table wording");
+AdminDataChecks.Run(Check);

@@ -13,6 +13,22 @@ public sealed class AdminPriceForm
     [Range(typeof(decimal), "0.01", "99999999.99")] public decimal MonthlyPrice { get; set; }
 }
 
+public sealed class PlanDescription
+{
+    public int PlanId { get; set; }
+    public string Text { get; set; } = "";
+    public DateTimeOffset UpdatedAt { get; set; }
+    public Guid? UpdatedBy { get; set; }
+}
+
+public sealed class AdminPlanForm
+{
+    [Range(1, int.MaxValue)] public int PlanId { get; set; }
+    // The free plan has no price field.
+    [Range(typeof(decimal), "0.01", "99999999.99")] public decimal? MonthlyPrice { get; set; }
+    [Required, StringLength(300)] public string Description { get; set; } = "";
+}
+
 public sealed class AdminPromoForm
 {
     public Guid? Id { get; set; }

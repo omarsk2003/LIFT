@@ -20,7 +20,7 @@
         cliqIdentifier.placeholder = mobile ? "0790000000" : "alex.test";
         cliqIdentifier.pattern = mobile ? "(?:07[789][0-9]{7}|\\+9627[789][0-9]{7})" : "[A-Za-z][A-Za-z0-9._-]{1,29}";
         cliqIdentifier.title = mobile ? "Enter a Jordanian mobile number, e.g. 0790000000 or +962790000000." : "Use 2–30 characters, starting with a letter; letters, numbers, dots, underscores and hyphens only.";
-        cliqLabel.textContent = mobile ? "Mobile number · رقم الموبايل" : "CliQ alias · الاسم المستعار";
+        cliqLabel.textContent = mobile ? "Mobile number" : "CliQ alias";
     }
     cliqType?.addEventListener("change", syncCliqIdentifier);
     syncCliqIdentifier();

@@ -1,29 +1,30 @@
 @model AdminFinanceVm
-@{ Layout = null; }
-<!doctype html><html lang="en"><head><meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Financial reports | LIFT</title>
-<link rel="stylesheet" href="~/Shared/CSS/theme.css" /><link rel="stylesheet" href="~/Admin/Dashboard/dashboard.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-polish.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-stms.css" /><script src="~/Shared/JS/theme.js"></script><script src="~/Shared/JS/admin-shell.js" defer></script><link rel="stylesheet" href="~/Shared/Components/Admin/Sidebar/sidebar.css" /><link rel="stylesheet" href="~/Shared/CSS/admin-mvc.css" /><link rel="stylesheet" href="~/Shared/CSS/billing.css" asp-append-version="true" /><script src="~/Shared/Components/Admin/Sidebar/sidebar.js" asp-append-version="true" defer></script>
-<link rel="stylesheet" href="~/Shared/CSS/workspace.css" asp-append-version="true" /></head><body><div class="admin-shell"><partial name="_AdminTopbar" /><lift-admin-sidebar data-role="admin"></lift-admin-sidebar><main class="admin-page">
-<header class="page-heading"><div><h1>Financial reports <span lang="ar" dir="rtl">التقارير المالية</span></h1><p>Confirmed payments, specialist allocations and the site's share of each subscription.</p></div></header>
-<p class="billing-test">Current checkout uses Sandbox test funds. Site share is the remainder after recorded specialist commissions, before gateway fees, taxes and operating costs. Historical payments without allocations stay unallocated.</p>
-<section class="panel billing-panel"><h2>All-time totals / الإجمالي الكامل</h2>
-<div class="billing-table-wrap"><table><thead><tr><th>Currency</th><th>Confirmed payments</th><th>Total collected</th><th>Specialist shares</th><th>Site share</th><th>Unallocated</th></tr></thead><tbody>
-@foreach (var total in Model.AllTimeTotals) { <tr><td>@total.Currency</td><td>@total.Payments</td><td>@total.Collected.ToString("0.00#")</td><td>@total.SpecialistShares.ToString("0.00#")</td><td>@total.SiteShare.ToString("0.00#")</td><td>@total.Unallocated.ToString("0.00#")</td></tr> }
-</tbody></table></div></section>
-<form asp-action="Finance" method="get" class="billing-actions"><label>Month (UTC)<input type="month" name="month" value="@Model.Month" /></label><button type="submit">Apply filter</button><a asp-action="Finance">All months</a></form>
-<form asp-action="DownloadFinance" method="get" class="billing-actions"><label>Report month / شهر التقرير<input type="month" name="month" value="@(Model.Month ?? LIFT.Services.FinancePeriod.Key(DateTimeOffset.UtcNow))" required /></label><button type="submit">Download monthly PDF / تنزيل التقرير الشهري</button></form>
-@if (Model.Month is not null) {
-<section class="panel billing-panel"><h2>Totals for @Model.Month</h2><div class="billing-table-wrap"><table><thead><tr><th>Currency</th><th>Payments</th><th>Collected</th><th>Specialists</th><th>Site share</th><th>Unallocated</th></tr></thead><tbody>
-@foreach (var total in Model.Totals) { <tr><td>@total.Currency</td><td>@total.Payments</td><td>@total.Collected.ToString("0.00#")</td><td>@total.SpecialistShares.ToString("0.00#")</td><td>@total.SiteShare.ToString("0.00#")</td><td>@total.Unallocated.ToString("0.00#")</td></tr> }
-</tbody></table></div></section>
+@{ ViewData["Title"] = "Financial reports"; var totals = Model.Month is null ? Model.AllTimeTotals : Model.Totals; var reportMonth = Model.Month ?? LIFT.Services.FinancePeriod.Key(DateTimeOffset.UtcNow); var route = Model.Month is null ? new Dictionary<string, string>() : new Dictionary<string, string> { ["month"] = Model.Month }; }
+<header class="coach-hero"><h1>Financial reports</h1><p>Confirmed payments, specialist shares and what stays with the site.</p><div class="hero-actions"><a class="ui-button is-quiet" asp-action="DownloadFinance" asp-route-month="@reportMonth"><span>Download PDF</span>&nbsp;<bdi>@reportMonth</bdi></a></div></header>
+<form asp-action="Finance" method="get" class="filter-bar"><label><span>Month (UTC)</span><input type="month" name="month" value="@Model.Month" required /></label><button type="submit">Show month</button>@if (Model.Month is not null) { <a class="client-action-link" asp-action="Finance">Show all months</a> }</form>
+<div class="coach-section-heading"><h2>@if (Model.Month is null) { <span>All-time totals</span> } else { <span>Totals for</span> <bdi>@Model.Month</bdi> }</h2></div>
+@if (totals.Count == 0) { <p class="quiet-line">No confirmed payments in this period.</p> }
+@foreach (var total in totals)
+{
+    <dl class="ui-card stat-strip is-money"><div><dt>Collected</dt><dd><bdi>@total.Collected.ToString("0.00") <small>@total.Currency</small></bdi></dd></div><div><dt>Specialist shares</dt><dd><bdi>@total.SpecialistShares.ToString("0.00") <small>@total.Currency</small></bdi></dd></div><div><dt>Site share</dt><dd><bdi>@total.SiteShare.ToString("0.00") <small>@total.Currency</small></bdi></dd></div><div><dt>Not divided</dt><dd><bdi>@total.Unallocated.ToString("0.00") <small>@total.Currency</small></bdi></dd></div><div><dt>Payments</dt><dd>@total.Payments</dd></div></dl>
 }
-<section class="panel billing-panel"><h2>Each subscription payment / تفاصيل كل دفعة اشتراك</h2>
-@if (Model.Entries.Count == 0) { <p>No confirmed payments for this selection.</p> }
-else {
-<div class="billing-table-wrap"><table><thead><tr><th>Paid (UTC)</th><th>Client / plan</th><th>Reference</th><th>Paid</th><th>Specialist shares</th><th>Site share</th></tr></thead><tbody>
-@foreach (var entry in Model.Entries) {
-<tr><td>@entry.PaidAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</td><td><strong>@entry.ClientName</strong><br />@entry.PlanName</td><td><small>@(entry.InvoiceNumber ?? entry.PaymentId.ToString())<br />Subscription: @entry.SubscriptionId<br />@entry.Provider</small></td><td>@entry.Amount.ToString("0.00#") @entry.Currency</td><td>@entry.SpecialistShares.ToString("0.00#") @entry.Currency<small class="billing-email-status">@entry.AllocationDetails</small></td><td>@(entry.SiteShare?.ToString("0.00#") ?? "Unallocated") @entry.Currency</td></tr>
+<div class="coach-section-heading"><h2>Payments</h2></div>
+@if (Model.Entries.Count == 0) { <div class="coach-empty"><p>No confirmed payments in this period.</p></div> }
+else
+{
+    <div class="record-wrap"><table class="record-table"><thead><tr><th scope="col">Client</th><th scope="col">Paid</th><th scope="col">Amount</th><th scope="col">Specialist shares</th><th scope="col">Site share</th><th scope="col"><span class="messenger-sr">Details</span></th></tr></thead><tbody>
+    @foreach (var entry in Model.Entries)
+    {
+        <tr><td class="record-main"><strong data-no-translate>@entry.ClientName</strong><small>@entry.PlanName</small></td><td data-label="Paid"><bdi>@entry.PaidAt.UtcDateTime.ToString("yyyy-MM-dd")</bdi></td><td data-label="Amount"><bdi>@entry.Amount.ToString("0.00#") @entry.Currency</bdi></td><td data-label="Specialist shares"><bdi>@entry.SpecialistShares.ToString("0.00#") @entry.Currency</bdi></td><td data-label="Site share">@if (entry.SiteShare is { } share) { <strong><bdi>@share.ToString("0.00#") @entry.Currency</bdi></strong> } else { <span>Not divided</span> }</td>
+        <td class="record-actions"><button type="button" class="secondary-action" data-admin-dialog-open="payment-@entry.PaymentId">Details</button></td></tr>
+    }
+    </tbody></table></div>
+    @foreach (var entry in Model.Entries)
+    {
+        <dialog class="guide-dialog" id="payment-@entry.PaymentId" aria-labelledby="payment-title-@entry.PaymentId"><div class="guide-dialog-head"><h2 id="payment-title-@entry.PaymentId">Payment details</h2><button type="button" class="secondary-action" data-admin-dialog-close aria-label="Close">✕</button></div>
+        <dl class="detail-list"><div><dt>Client</dt><dd data-no-translate>@entry.ClientName</dd></div><div><dt>Plan</dt><dd>@entry.PlanName</dd></div><div><dt>Paid (UTC)</dt><dd><bdi>@entry.PaidAt.UtcDateTime.ToString("yyyy-MM-dd HH:mm")</bdi></dd></div><div><dt>Payment method</dt><dd>@entry.Provider</dd></div><div><dt>Amount</dt><dd><bdi>@entry.Amount.ToString("0.00#") @entry.Currency</bdi></dd></div><div><dt>Specialist shares</dt><dd><bdi>@entry.SpecialistShares.ToString("0.00#") @entry.Currency</bdi></dd></div>
+        <div class="is-wide"><dt>How it was divided</dt><dd data-no-translate dir="ltr">@entry.AllocationDetails</dd></div><div class="is-wide"><dt>Invoice</dt><dd data-no-translate><bdi>@(entry.InvoiceNumber ?? entry.PaymentId.ToString())</bdi></dd></div><div class="is-wide"><dt>Subscription number</dt><dd data-no-translate><bdi>@entry.SubscriptionId</bdi></dd></div></dl></dialog>
+    }
+    @if (Model.Page > 1 || Model.HasMore) { <nav class="page-turner" aria-label="Pages">@if (Model.Page > 1) { <a class="client-action-link" asp-action="Finance" asp-all-route-data="route" asp-route-page="@(Model.Page - 1)">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasMore) { <a class="client-action-link" asp-action="Finance" asp-all-route-data="route" asp-route-page="@(Model.Page + 1)">Next</a> }</nav> }
 }
-</tbody></table></div>
-}
-<nav class="billing-pages" aria-label="Financial report pages">@if (Model.Page > 1) { <a asp-action="Finance" asp-route-page="@(Model.Page - 1)" asp-route-month="@Model.Month">Previous</a> }<span>Page @Model.Page</span>@if (Model.HasMore) { <a asp-action="Finance" asp-route-page="@(Model.Page + 1)" asp-route-month="@Model.Month">Next</a> }</nav>
-</section></main></div></body></html>
+<p class="table-note">Payments are simulated (Sandbox). The site share is before gateway fees, taxes and running costs. Older payments without recorded shares stay “not divided”.</p>

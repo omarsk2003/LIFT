@@ -63,6 +63,30 @@ public sealed record PendingNutritionPlanVm(Guid Id, int VersionNumber, string? 
 
 public sealed record NutritionMealVm(string Name, string? Description);
 
+// Generated meals are stored as "Day N · name" with a trailing "kcal | P · C · F" line; other meals pass through unchanged.
+public sealed record PlanReviewMeal(string? Day, string Name, string? Details, string? Macros)
+{
+    public static PlanReviewMeal From(NutritionMealVm meal)
+    {
+        var name = System.Text.RegularExpressions.Regex.Match(meal.Name, @"^Day (\d) · (.+)$", System.Text.RegularExpressions.RegexOptions.Singleline);
+        var text = meal.Description ?? "";
+        var split = text.LastIndexOf('\n');
+        var hasMacros = split >= 0 && text[(split + 1)..].Contains(" kcal | ");
+        return new(name.Success ? name.Groups[1].Value : null, name.Success ? name.Groups[2].Value : meal.Name,
+            hasMacros ? text[..split].Trim() : meal.Description, hasMacros ? text[(split + 1)..].Trim() : null);
+    }
+
+    /// <summary>The planned meal as a food record. Values the plan does not state stay empty.</summary>
+    public ClientFoodEntry ToEntry(Guid id, Guid clientId, DateOnly day, DateTimeOffset now)
+    {
+        var values = System.Text.RegularExpressions.Regex.Match(Macros ?? "", @"^(\d+) kcal \| P ([\d.]+)g · C ([\d.]+)g · F ([\d.]+)g$");
+        decimal? Number(int group) => values.Success && decimal.TryParse(values.Groups[group].Value, System.Globalization.CultureInfo.InvariantCulture, out var value) ? value : null;
+        var text = string.IsNullOrWhiteSpace(Details) ? Name : Name + "\n" + Details.Trim();
+        return new() { Id = id, ClientId = clientId, Day = day, Description = text.Length > 2000 ? text[..2000] : text,
+            Calories = (int?)Number(1), Protein = Number(2), Carbs = Number(3), Fat = Number(4), CreatedAt = now };
+    }
+}
+
 public sealed class NutritionAiReviewForm
 {
     public string? Version { get; set; }

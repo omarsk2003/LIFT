@@ -8,24 +8,22 @@ using Microsoft.Data.SqlClient;
 namespace LIFT.Controllers;
 
 [Authorize(Roles = "coach")]
-public sealed class CoachController(ICoachService service, ICoachWorkspaceService workspace, ICoachVideoService videos) : Controller
+public sealed class CoachController(ICoachService service, ICoachWorkspaceService workspace, ICoachVideoService videos) : SpecialistControllerBase("coach")
 {
-    private Guid CurrentId => Guid.Parse(User.FindFirstValue(ClaimTypes.NameIdentifier)!);
-
     [HttpGet] public async Task<IActionResult> Index() => View(await service.GetDashboardAsync(CurrentId));
 
     [HttpGet]
     public async Task<IActionResult> Earnings([FromServices] BillingService billing, int page = 1,
-        string? month = null, Guid? clientId = null, CancellationToken cancellationToken = default)
-        => View("Earnings", await billing.GetEarningsAsync(CurrentId, page, cancellationToken, month, clientId));
+        string? month = null, CancellationToken cancellationToken = default)
+        => View("Earnings", await billing.GetEarningsAsync(CurrentId, page, cancellationToken, month));
 
     [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
     public async Task<IActionResult> DownloadEarnings([FromServices] FinancePdfService pdf, string? month,
-        Guid? clientId, CancellationToken cancellationToken)
+        CancellationToken cancellationToken)
     {
         var selectedMonth = FinancePeriod.Normalize(month);
         if (selectedMonth is null) return BadRequest("Choose a valid month (YYYY-MM).");
-        return File(await pdf.SpecialistAsync(CurrentId, selectedMonth, clientId, cancellationToken),
+        return File(await pdf.SpecialistAsync(CurrentId, selectedMonth, cancellationToken),
             "application/pdf", $"LIFT-coach-earnings-{selectedMonth}.pdf");
     }
     [HttpGet] public async Task<IActionResult> MyClients(string? search, string? planStatus)
@@ -41,10 +39,20 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
             planStatus == "approved" ? x.PlanStatus == "approved" : x.PlanStatus != "approved").ToList();
         return View(model);
     }
-    [HttpGet] public async Task<IActionResult> Client(Guid id)
+    [HttpGet, ResponseCache(NoStore = true, Location = ResponseCacheLocation.None)]
+    public async Task<IActionResult> ClientPhoto(Guid id, [FromServices] ClientAccountService account, CancellationToken ct) =>
+        await account.IsAssignedAsync(CurrentId, "coach", id, ct) && account.FindPhoto(id) is { } photo ? PhysicalFile(photo.Path, photo.ContentType) : NotFound();
+
+    [HttpGet] public async Task<IActionResult> Client(Guid id, DateOnly? day, [FromServices] ClientAiWorkflow workflow, [FromServices] ClientAccountService account, CancellationToken ct)
     {
+        // GetClientAsync returns null unless this coach is assigned, so the record is read only after that check.
         var result = await service.GetClientAsync(CurrentId, id);
-        return result is null ? NotFound() : View(result);
+        if (result is null) return NotFound();
+        ViewData["ClientHasPhoto"] = account.FindPhoto(id) is not null;
+        ViewData["ClientLogId"] = id; ViewData["ClientLogKind"] = "workout";
+        ViewData["ClientLog"] = await workflow.SpecialistRecordAsync(CurrentId, "coach", id, day, ct);
+        ViewData["ClientWeek"] = await workflow.SpecialistWeekAsync(CurrentId, "coach", id, day, ct);
+        return View(result);
     }
 
     [HttpPost, ValidateAntiForgeryToken]
@@ -73,12 +81,13 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
 
     [HttpGet] public async Task<IActionResult> Profile() => View(await workspace.GetProfileAsync(CurrentId));
     [HttpPost, ValidateAntiForgeryToken]
-    public async Task<IActionResult> UpdateProfile(NutritionistProfileForm form)
+    public async Task<IActionResult> UpdateProfile(NutritionistProfileForm form, string? section = null)
     {
         if (!ModelState.IsValid) return BadRequest(ModelState);
         await workspace.UpdateProfileAsync(CurrentId, form);
+        await RefreshSignInAsync(ClaimTypes.Name, form.Name.Trim());
         TempData["Success"] = "Profile updated.";
-        return RedirectToAction(nameof(Profile));
+        return RedirectToAction(nameof(Profile), null, null, section == "client-availability" ? section : "public-profile");
     }
 
     [HttpGet] public async Task<IActionResult> Guidance()
@@ -87,7 +96,7 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
             Clients = (await service.GetDashboardAsync(CurrentId)).Clients,
             Notes = await workspace.GetGuidanceAsync(CurrentId)
         };
-        try { model.Videos = await videos.ForCoachAsync(CurrentId); }
+        try { model.Videos = await videos.ForCoachAsync(CurrentId); model.VideoClients = await videos.ClientsForCoachAsync(CurrentId); }
         catch (SqlException error) when (error.Number is 208 or 229 or 2627 or 2714)
         {
             ViewData["VideoUnavailable"] = true;
@@ -103,6 +112,20 @@ public sealed class CoachController(ICoachService service, ICoachWorkspaceServic
         catch (SqlException exception) when (exception.Number is 208 or 229 or 2627 or 2714)
         { error = "Video storage is not ready. Apply the coach video database script."; }
         TempData[error is null ? "Success" : "Error"] = error ?? "Video guide saved.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpPost, ValidateAntiForgeryToken, RequestSizeLimit(85_000_000)]
+    public async Task<IActionResult> ChangeVideo(SpecialistVideoChangeForm form, CancellationToken cancellationToken)
+    {
+        var error = ModelState.IsValid ? await videos.ChangeVideoAsync(CurrentId, form, cancellationToken) : "Use a valid YouTube video link.";
+        TempData[error is null ? "Success" : "Error"] = error ?? "Video changed.";
+        return RedirectToAction(nameof(Guidance));
+    }
+    [HttpPost, ValidateAntiForgeryToken]
+    public async Task<IActionResult> AssignVideo(SpecialistVideoAssignForm form, CancellationToken cancellationToken)
+    {
+        var error = ModelState.IsValid ? await videos.AssignAsync(CurrentId, form, cancellationToken) : "Choose between 1 and 100 assigned clients.";
+        TempData[error is null ? "Success" : "Error"] = error ?? "Clients updated for this video.";
         return RedirectToAction(nameof(Guidance));
     }
     [HttpPost, ValidateAntiForgeryToken]

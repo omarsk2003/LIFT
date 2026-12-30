@@ -1,0 +1,42 @@
+@model SpecialistWeekVm
+@{
+    var food = Model.Role == "nutritionist";
+    var logged = Model.Food.Where(x => x.Complete).ToArray();
+    string Date(DateOnly day) => day.ToString("dd MMM");
+    string Grams(decimal value) => value.ToString("0.#") + " g";
+    string Direction(IEnumerable<string> text) => LIFT.Services.AiResponseLanguage.IsArabic(string.Join(" ", text)) ? "rtl" : "ltr";
+}
+<section class="profile-panel-section client-week" id="client-week" data-profile-panel>
+<div class="client-week-heading"><div><h2>Weekly report</h2><p><bdi>@Date(Model.Start)</bdi> – <bdi>@Date(Model.End)</bdi></p></div>
+<div class="client-week-nav"><a class="client-action-link" asp-action="Client" asp-route-id="@Model.ClientId" asp-route-day="@Model.Start.AddDays(-7).ToString("yyyy-MM-dd")" asp-fragment="client-week">Previous week</a>
+@if (Model.End < Model.Today) { <a class="client-action-link" asp-action="Client" asp-route-id="@Model.ClientId" asp-route-day="@Model.Start.AddDays(7).ToString("yyyy-MM-dd")" asp-fragment="client-week">Next week</a> }</div></div>
+<h3>Body measurements</h3>
+@if (Model.Body.All(x => x.Value is null)) { <p>No body measurements recorded yet. The client adds them on the Progress page.</p> } else {
+<dl class="client-week-body">@foreach (var item in Model.Body) { <div><dt>@item.Name</dt>
+<dd>@if (item.Value is { } value) { <bdi>@value.ToString("0.0")@(item.Unit.Length > 0 ? " " + item.Unit : "")</bdi> } else { <text>—</text> }</dd>
+@if (item.Date is { } date) { <dd class="client-week-note"><span>Measured</span> <span>@Date(date)</span></dd>
+if (item.Change is { } change) { <dd class="client-week-note">@if (change == 0) { <text>No change since last reading</text> } else { <bdi>@change.ToString("+0.0;-0.0")@(item.Unit.Length > 0 ? " " + (item.Unit == "%" ? "pts" : item.Unit) : "")</bdi> <span>since last reading</span> }</dd> } } else { <dd class="client-week-note">Not recorded</dd> }</div> }</dl>
+<p class="client-week-note">A minus sign means the value went down since the last reading; a plus sign means it went up.</p>
+if (Model.Body.Where(x => x.Value.HasValue).All(x => x.Date < Model.Start)) { <p>No new measurement this week. These are the latest earlier readings.</p> } }
+@if (food) {
+<h3>Food this week</h3>
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Food this week"><table class="plan-review-table" dir="@Direction(Model.Food.SelectMany(x => x.Meals).Select(x => x.Description))">
+<thead><tr><th scope="col">Day</th><th scope="col">Meals</th><th scope="col">Calories</th><th scope="col">Protein</th><th scope="col">Carbs</th><th scope="col">Fat</th></tr></thead>
+<tbody>@foreach (var row in Model.Food) { <tr><td class="plan-review-number"><span>@row.Day.ToString("ddd")</span> <span>@Date(row.Day)</span></td>
+<td class="plan-review-text">@if (row.Meals.Count == 0) { <text>—</text> } @foreach (var meal in row.Meals) { <div><bdi>@meal.Description.Split('\n')[0]</bdi></div> }</td>
+@if (row.Meals.Count == 0) { <td>—</td><td>—</td><td>—</td><td>—</td> } else {
+<td class="plan-review-number"><bdi>@row.Meals.Sum(x => x.Calories ?? 0) kcal@(row.Complete ? "" : " *")</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Meals.Sum(x => x.Protein ?? 0))</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Meals.Sum(x => x.Carbs ?? 0))</bdi></td><td class="plan-review-number"><bdi>@Grams(row.Meals.Sum(x => x.Fat ?? 0))</bdi></td> }</tr> }</tbody>
+<tfoot>@if (logged.Length > 0) { <tr><th scope="row" colspan="2">Daily average</th><td class="plan-review-number"><bdi>@logged.Average(d => d.Meals.Sum(x => x.Calories ?? 0)).ToString("0") kcal</bdi></td><td class="plan-review-number"><bdi>@Grams(logged.Average(d => d.Meals.Sum(x => x.Protein ?? 0)))</bdi></td><td class="plan-review-number"><bdi>@Grams(logged.Average(d => d.Meals.Sum(x => x.Carbs ?? 0)))</bdi></td><td class="plan-review-number"><bdi>@Grams(logged.Average(d => d.Meals.Sum(x => x.Fat ?? 0)))</bdi></td></tr> }
+@if (Model.Targets is { } target) { <tr><th scope="row" colspan="2">Plan target</th><td class="plan-review-number"><bdi>@target.Calories kcal</bdi></td><td class="plan-review-number"><bdi>@Grams(target.Protein)</bdi></td><td class="plan-review-number"><bdi>@Grams(target.Carbs)</bdi></td><td class="plan-review-number"><bdi>@Grams(target.Fat)</bdi></td></tr> }</tfoot></table></div>
+<p class="client-week-note">The average covers days where every recorded meal has calories. Unrecorded days are not counted as zero.</p>
+if (Model.Food.Any(x => x.Meals.Count > 0 && !x.Complete)) { <p class="client-week-note">* Some meals that day have no calorie value.</p> }
+} else {
+<h3>Exercise this week</h3>
+<p><span>Training days recorded</span>: <strong><bdi>@Model.TrainedDays@(Model.PlannedDays > 0 ? " / " + Model.PlannedDays : "")</bdi></strong></p>
+@if (Model.Exercises.Count == 0) { <p>No exercise details recorded this week.</p> } else {
+<div class="coach-table-wrap plan-review-wrap" tabindex="0" role="region" aria-label="Exercise this week"><table class="plan-review-table client-log-table">
+<thead><tr><th scope="col">Exercise</th><th scope="col">Days</th><th scope="col">Total sets</th><th scope="col">Total reps</th><th scope="col">Top weight</th></tr></thead>
+<tbody>@foreach (var row in Model.Exercises) { <tr><td class="plan-review-name"><bdi data-no-translate>@LIFT.Services.PlanDisplay.Exercise(row.Name)</bdi></td><td class="plan-review-number">@row.Days</td><td class="plan-review-number">@row.Sets</td><td class="plan-review-number">@(row.Timed ? "—" : row.Reps.ToString())</td><td class="plan-review-number">@if (row.TopWeightKg is { } weight) { <bdi>@weight.ToString("0.##") kg</bdi> } else if (row.WeightMissing) { <text>Weight not entered</text> } else { <text>Bodyweight</text> }</td></tr> }</tbody></table></div> }
+@foreach (var row in Model.Completions) { <p><span>@Date(row.Day)</span> · ✓ <bdi>@LIFT.Services.PlanDisplay.Exercise(row.Label)</bdi></p> }
+}
+</section>

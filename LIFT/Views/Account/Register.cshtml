@@ -2,7 +2,7 @@
 @{ Layout = null; var error = ViewData.ModelState.Values.SelectMany(v => v.Errors).FirstOrDefault()?.ErrorMessage; }
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Create your account | LIFT</title>
 <link rel="stylesheet" href="~/Shared/Auth/register.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/CSS/google-sign-in.css" asp-append-version="true">
-<script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Auth/register.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/Auth/auth-experience.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/register-layout.css" asp-append-version="true"></head><body class="lift-auth auth-register">
+<script src="~/Shared/JS/theme.js"></script><script src="~/Shared/Auth/register.js" asp-append-version="true" defer></script><link rel="stylesheet" href="~/Shared/Auth/auth-experience.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/register-layout.css" asp-append-version="true"><link rel="stylesheet" href="~/Shared/Auth/auth-pro.css" asp-append-version="true"></head><body class="lift-auth auth-register">
 
 
 <div class="bg-grid" id="bgGrid" aria-hidden="true"></div><div class="grain" aria-hidden="true"></div><div class="vignette" aria-hidden="true"></div>
@@ -29,12 +29,17 @@
   </div>
 
   <main class="card">
-    <form id="form" method="post" action="/Account/Register" novalidate>
+    <form id="form" method="post" action="/Account/Register" enctype="multipart/form-data" novalidate>
 @Html.AntiForgeryToken()
+      <header class="register-intro"><p class="auth-kicker" id="registration-kicker">Your next chapter</p><h1 id="registration-title">Make room for your progress.</h1>
+      <p class="sub" id="registration-description">You'll enter the Free Plan dashboard right after creating your account.</p></header>
+      <fieldset class="account-types"><legend>Choose your account</legend>
+        <label><input asp-for="AccountType" type="radio" value="client"><span class="role-content"><strong>Client</strong><small>Build your routine</small></span><span class="role-check" aria-hidden="true">✓</span></label>
+        <label><input asp-for="AccountType" type="radio" value="nutritionist"><span class="role-content"><strong>Nutritionist</strong><small>Guide better nutrition</small></span><span class="role-check" aria-hidden="true">✓</span></label>
+        <label><input asp-for="AccountType" type="radio" value="coach"><span class="role-content"><strong>Coach</strong><small>Help clients move</small></span><span class="role-check" aria-hidden="true">✓</span></label>
+      </fieldset>
 @if (error is not null) { <p class="server-error" role="alert">@error</p> }
-      <p class="auth-kicker">YOUR NEXT CHAPTER</p><h1>Make room for your progress.</h1>
-      <p class="sub">You'll enter the Free Plan dashboard right after creating your account.</p>
-
+      <h2 class="register-section-heading"><span>01</span> Account details</h2>
       <div class="registration-fields">
       <div class="field" data-key="name"><label for="name">Full name</label>
         <div class="input"><input id="name" name="FullName" value="@Model.FullName" minlength="2" maxlength="120" required aria-describedby="name-error" autocomplete="name" placeholder="Your full name"></div><p class="msg" id="name-error"></p></div>
@@ -47,13 +52,26 @@
         <div class="input"><input id="pw2" name="ConfirmPassword"  required aria-describedby="pw2-error" type="password" autocomplete="new-password" placeholder="Repeat password">
           <button type="button" class="eye" data-target="pw2" aria-label="Show password" aria-pressed="false"></button></div><p class="msg" id="pw2-error"></p></div>
       </div>
+      <fieldset id="professional-fields" class="professional-fields" hidden disabled>
+        <legend class="register-section-heading"><span>02</span> Professional profile</legend>
+        <p class="professional-intro">Tell us about your experience and the clients you can support.</p>
+        <div class="registration-fields">
+          <div class="field"><label asp-for="Professional.Phone">Phone number</label><input asp-for="Professional.Phone" type="tel" autocomplete="tel" maxlength="30"></div>
+          <div class="field"><label asp-for="Professional.ExperienceYears">Years of experience</label><input asp-for="Professional.ExperienceYears" type="number" min="0" max="60" required></div>
+          <div class="field"><label asp-for="Professional.Specialty">Primary specialty</label><select asp-for="Professional.Specialty" data-selected="@Model.Professional.Specialty" required><option value="">Select your specialty</option></select></div>
+          <div class="field"><label asp-for="Professional.Capacity">Client capacity</label><input asp-for="Professional.Capacity" type="number" min="1" max="8" required></div>
+        </div>
+        <div class="field"><label asp-for="Professional.Bio">Professional bio</label><textarea asp-for="Professional.Bio" rows="4" minlength="10" maxlength="1000" required placeholder="Describe your approach and the clients you work with"></textarea></div>
+        <div class="field certificate-upload"><label asp-for="Professional.Certificates">Your qualifications</label><p>Upload 1–5 PDF certificates, up to 10 MB each.</p><input asp-for="Professional.Certificates" type="file" accept="application/pdf,.pdf" multiple required aria-describedby="certificate-selection certificate-error"><p id="certificate-selection" aria-live="polite">No certificates selected</p><p id="certificate-error" class="msg" role="alert"></p></div>
+        <p class="application-review-note"><span aria-hidden="true">✓</span> Your application is reviewed before your specialist account is activated.</p>
+      </fieldset>
       <div data-key="terms">
         <label class="terms"><input type="checkbox" id="terms" name="Terms" value="true" required checked="@Model.Terms" aria-describedby="terms-error"> <span>I agree to the LIFT <button type="button" class="terms-link" id="open-terms">Digital Onboarding &amp; Health Terms</button></span></label>
         <p class="msg" id="terms-error"></p>
       </div>
       <button class="btn" id="submit" type="submit">Create account and continue</button>
     </form>
-<partial name="_GoogleSignIn" /><p class="auth-account-link">Already a member? <a href="/Account/Login">Sign in</a></p>
+<div id="client-google" hidden="@(Model.AccountType != "client")"><partial name="_GoogleSignIn" /></div><p class="auth-account-link">Already a member? <a href="/Account/Login">Sign in</a></p>
   </main>
 </section>
 

@@ -6,6 +6,9 @@ namespace LIFT.Services;
 
 public static class PlanGenerationInputPolicy
 {
+    public static bool HasHealthText(string? value) => !string.IsNullOrWhiteSpace(value) &&
+        value.Trim().TrimEnd('.', '!', '،', ' ').ToLowerInvariant() is not
+            ("none" or "no" or "n/a" or "لا" or "لا يوجد" or "لا توجد" or "لايوجد" or "لايوجد شيء" or "ما في");
     public static DateOnly Today(TimeProvider clock) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(clock.GetUtcNow(),
         TimeZoneInfo.FindSystemTimeZoneById("Asia/Amman")).DateTime);
 

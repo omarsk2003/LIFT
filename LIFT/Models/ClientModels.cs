@@ -14,6 +14,8 @@ public sealed class ClientDashboardVm
     public List<ClientDashboardDayVm> RecentDays { get; set; } = [];
     public int UnreadNotifications { get; set; }
     public bool ProfileComplete { get; set; }
+    public LIFT.Services.ClientToday? Today { get; set; }
+    public LIFT.Services.PlanTerm? Term { get; set; }
 }
 
 public sealed record ClientDashboardDayVm(DateOnly Date, int Workouts, int Meals);
@@ -46,6 +48,8 @@ public sealed class ClientProfileForm : IValidatableObject
     [StringLength(500)] public string? AvoidedFoods { get; set; }
     [StringLength(40)] public string? CookingStyle { get; set; }
     [StringLength(80)] public string? Sport { get; set; }
+    [RegularExpression("male|female")] public string? Sex { get; set; }
+    [RegularExpression("none|has|unsure")] public string? MedicalDietStatus { get; set; }
     public List<byte> TrainingDays { get; set; } = [];
     public bool CompleteOnboarding { get; set; }
 
@@ -69,6 +73,7 @@ public sealed class ClientProfileVm
     public string Email { get; set; } = "";
     public ClientProfileForm Form { get; set; } = new();
     public int ProfileRevision { get; set; }
+    public ClientAccountVm? Account { get; set; }
 }
 
 public sealed record ClientWorkoutItemVm(Guid Id, byte Day, string Name, short? Sets, string? Reps,
@@ -91,6 +96,7 @@ public sealed class ClientPlansVm
     public string? WorkoutTitle { get; set; }
     public int? WorkoutVersion { get; set; }
     public string? WorkoutPeriod { get; set; }
+    public LIFT.Services.PlanTerm? Term { get; set; }
     public bool WorkoutNeedsReview { get; set; }
     public List<ClientWorkoutItemVm> WorkoutItems { get; set; } = [];
     public string? NutritionTitle { get; set; }
@@ -117,35 +123,31 @@ public sealed class ClientMeasurementForm
     [Range(typeof(decimal), "0", "100")] public decimal? MusclePercent { get; set; }
 }
 
+/// <summary>A weekly review of the seven days ending on ProgressDate.</summary>
 public sealed class ClientProgressForm : IValidatableObject
 {
-    [Required, RegularExpression("daily|weekly")] public string Frequency { get; set; } = "daily";
     public DateOnly ProgressDate { get; set; } = LIFT.Services.ClientLocalDate.Today;
     [Range(typeof(decimal), "20", "500")] public decimal? WeightKg { get; set; }
     [Range(typeof(decimal), "0", "100")] public decimal? BodyFatPercent { get; set; }
     [Range(typeof(decimal), "0", "100")] public decimal? MusclePercent { get; set; }
-    [Range(0, 20000)] public int? WaterMl { get; set; }
     [StringLength(140)] public string? Notes { get; set; }
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
         if (ProgressDate == default || ProgressDate > LIFT.Services.ClientLocalDate.Today)
             yield return new ValidationResult("Choose today or an earlier date.", [nameof(ProgressDate)]);
-        if (Frequency == "weekly" && ProgressDate.DayNumber < 6)
+        if (ProgressDate.DayNumber < 6)
             yield return new ValidationResult("Choose a date that includes a full week.", [nameof(ProgressDate)]);
         if ((BodyFatPercent.HasValue || MusclePercent.HasValue) && !WeightKg.HasValue)
             yield return new ValidationResult("Include your weight when recording body measurements.", [nameof(WeightKg)]);
-        if (Frequency == "weekly" && WaterMl.HasValue)
-            yield return new ValidationResult("Record water with daily progress.", [nameof(WaterMl)]);
-        if (!WeightKg.HasValue && !WaterMl.HasValue && string.IsNullOrWhiteSpace(Notes))
-            yield return new ValidationResult("Add a measurement, daily water total, or notes.");
+        if (!WeightKg.HasValue && string.IsNullOrWhiteSpace(Notes))
+            yield return new ValidationResult("Add your weight or notes.");
     }
 }
 
 public sealed class ClientProgressVm {
     public ClientProgressForm Form { get; set; } = new();
     public bool OpenProgressDialog { get; set; }
-    public int WaterMlToday { get; set; }
     public List<ClientActivityLog> Activities { get; set; } = [];
     public List<ClientMeasurement> Measurements { get; set; } = [];
 }

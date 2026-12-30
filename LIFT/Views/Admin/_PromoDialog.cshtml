@@ -1,0 +1,9 @@
+@model (LIFT.Models.AdminPromoVm? Promo, IReadOnlyList<LIFT.Models.AdminPlanVm> Plans)
+@{ var promo = Model.Promo; var id = promo is null ? "promo-add-dialog" : "promo-edit-" + promo.Id; }
+<dialog class="guide-dialog" id="@id" aria-labelledby="@id-title"><div class="guide-dialog-head"><h2 id="@id-title">@if (promo is null) { <span>Add promo code</span> } else { <span>Edit</span> <bdi data-no-translate>@promo.Code</bdi> }</h2><button type="button" class="secondary-action" data-admin-dialog-close aria-label="Close">✕</button></div>
+<form asp-action="SavePromo" method="post">@if (promo is not null) { <input type="hidden" name="Id" value="@promo.Id" /> }
+<div class="history-fields"><label>Code<input name="Code" dir="ltr" value="@promo?.Code" minlength="3" maxlength="50" pattern="[A-Za-z0-9_\-]+" autocomplete="off" required /></label><label>Discount %<input name="DiscountPercent" type="number" min="0.01" max="99.99" step="0.01" value="@promo?.DiscountPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)" required /></label></div>
+<label>Applies to<select name="PlanId"><option value="">All paid plans</option>@foreach (var plan in Model.Plans.Where(x => x.Code != "free" && (x.IsActive || x.Id == promo?.PlanId))) { <option value="@plan.Id" selected="@(promo?.PlanId == plan.Id)">@plan.Name</option> }</select></label>
+<div class="history-fields"><label>Starts (optional)<input name="StartsAt" type="datetime-local" value="@promo?.StartsAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" /></label><label>Ends (optional)<input name="EndsAt" type="datetime-local" value="@promo?.EndsAt?.ToLocalTime().ToString("yyyy-MM-ddTHH:mm")" /></label></div>
+<small>Leave the dates empty to start right away with no end.</small>
+<div class="guide-dialog-actions"><button type="button" class="secondary-action" data-admin-dialog-close>Cancel</button><button type="submit">@(promo is null ? "Add promo code" : "Save changes")</button></div></form></dialog>

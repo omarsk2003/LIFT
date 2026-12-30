@@ -1,0 +1,26 @@
+@model TrendChartVm
+@{
+    var culture = System.Globalization.CultureInfo.InvariantCulture;
+    var readings = Model.Readings;
+    var min = readings.Min(x => x.Value); var max = readings.Max(x => x.Value);
+    // Leave room above and below the line; a flat series sits in the middle.
+    var pad = max == min ? 1m : (max - min) * .15m; var low = min - pad; var high = max + pad;
+    string X(int i) => (42m + i * 346m / Math.Max(1, readings.Count - 1)).ToString("0.#", culture);
+    string Y(decimal value) => (136m - (value - low) / (high - low) * 120m).ToString("0.#", culture);
+    var line = string.Join(" ", readings.Select((x, i) => $"{X(i)},{Y(x.Value)}"));
+}
+<svg class="trend-chart" viewBox="0 0 400 166" role="img" aria-label="@Model.Label: @readings.First().Value.ToString("0.0", culture) – @readings.Last().Value.ToString("0.0", culture) @Model.Unit" data-no-translate>
+    @foreach (var level in new[] { high, (high + low) / 2, low })
+    {
+        <g><line x1="42" x2="388" y1="@Y(level)" y2="@Y(level)" class="trend-grid" />
+        <text x="34" y="@Y(level)" dy="4" text-anchor="end">@level.ToString("0.0", culture)</text></g>
+    }
+    <polygon class="trend-area" points="@X(0),136 @line @X(readings.Count - 1),136" />
+    <polyline class="trend-line" points="@line" />
+    @for (var i = 0; i < readings.Count; i++)
+    {
+        <circle cx="@X(i)" cy="@Y(readings[i].Value)" r="@(i == readings.Count - 1 ? "4.5" : "2.5")" class="@(i == readings.Count - 1 ? "trend-dot is-last" : "trend-dot")"><title>@readings[i].At.ToString("dd MMM yyyy") · @readings[i].Value.ToString("0.0#", culture) @Model.Unit</title></circle>
+    }
+    <text x="42" y="160">@readings.First().At.ToString("dd MMM")</text>
+    <text x="388" y="160" text-anchor="end">@readings.Last().At.ToString("dd MMM")</text>
+</svg>

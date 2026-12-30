@@ -1,7 +1,12 @@
 using LIFT.Models;
 using LIFT.Services;
 
+if (args.FirstOrDefault() == "--plan-request-inputs") { PlanRequestInputChecks.Run(); return; }
+if (args.FirstOrDefault() == "--plan-generation-smoke") { await PlanGenerationSmoke.Run(args); return; }
+
 if (args.FirstOrDefault() == "--evaluate") { await AiEvaluation.Run(args); return; }
+if (args.FirstOrDefault() == "--meal-agent-evaluate") { await MealAgentChecks.Evaluate(args); return; }
+if (args.FirstOrDefault() == "--meal-choice-evaluate") { await MealChoiceEvaluation.Run(args); return; }
 if (args.FirstOrDefault() == "--pdf-smoke") { await PlanPdfChecks.Smoke(args); return; }
 if (args.FirstOrDefault() == "--knowledge-eval") { await KnowledgeEvaluation.Run(args); return; }
 if (args.FirstOrDefault() == "--regional-check")
@@ -236,6 +241,11 @@ Check(ClientAiConversationContext.PendingLocationRequest(locationMessages) is nu
 Check(ClientAiConversationContext.PendingLocationRequest([]) is null, "new conversation has no pending location");
 Check(ClientAiConversationContext.ClassificationInput("What is protein?", null) == "What is protein?", "independent questions remain unchanged");
 await AiReliabilityChecks.Run(Check);
+await MealAgentChecks.Run(Check);
+await MealEstimateChecks.RunAsync(Check);
+PreparedMealChecks.Run(Check);
+await PastryChecks.RunAsync(Check);
+await ExerciseCoachChecks.RunAsync(Check);
 await PlanPdfChecks.Run(Check);
 Console.WriteLine($"{count} checks passed.");
 

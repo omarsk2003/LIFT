@@ -7,13 +7,13 @@ for (const [question,key] of [
   ['Review coaches','specialists'],
   ['Where are subscriptions?','subscriptions'],
   ['Show support messages','support'],
-  ['Change the site logo','appearance'],
-  ['Open admin accounts','admins'],
   ['Show change requests','changes'],
   ['See my profile','profile'],
   ['Show dashboard statistics','overview'],
   ['وين رسائل الدعم؟','support']
 ]) assert.ok(find(question).some(x=>x.key===key),question);
+// The admin accounts page is hidden and the site appearance page was removed, so the helper must not lead there.
+assert.ok(!targets.some(x=>['AdminAccounts','SiteAppearance'].includes(x.page)));
 assert.equal(new Set(targets.map(x=>x.key)).size,targets.length);
 for(const target of targets){assert.match(target.page,/^[A-Za-z]+$/);assert.equal(target.open,undefined);}
 const partial=fs.readFileSync('LIFT/Views/Shared/_AdminLiftyLauncher.cshtml','utf8');

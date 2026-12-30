@@ -6,7 +6,7 @@
     {key:'specialists',page:'Subscription',label:'Assigned specialists',pattern:/specialist|coach|nutritionist|مختص|مدرب|اخصائي|أخصائي/i,selectors:['section[aria-labelledby="specialists-title"]','header']},
     {key:'subscription',page:'Subscription',label:'Subscription',pattern:/subscription|membership|premium|payment|billing|اشتراك|عضوية|دفع/i,selectors:['.membership-current','.subscription-plan-pill','header']},
     {key:'weight',page:'Progress',label:'Record weight',pattern:/(record|add|log|save|enter).{0,30}(weight|measurement)|(weight|measurement).{0,30}(record|add|log|save|enter)|تسجيل.*(وزن|قياس)/i,selectors:['#Form_WeightKg','#add-progress','header'],open:'#add-progress'},
-    {key:'progress',page:'Progress',label:'Progress and measurements',pattern:/progress|weight|measurement|body fat|muscle|water|تقدم|وزن|قياس|ماء|عضل|دهون/i,selectors:['.progress-tables','.coach-metrics','header']},
+    {key:'progress',page:'Progress',label:'Progress and measurements',pattern:/progress|weight|measurement|body fat|muscle|تقدم|وزن|قياس|عضل|دهون/i,selectors:['.progress-tables','.coach-metrics','header']},
     {key:'workout',page:'Workout',label:'Workout plan',pattern:/workout|exercise|training|sets|reps|تمرين|تمارين|تدريب/i,selectors:['article','header']},
     {key:'nutrition',page:'Nutrition',label:'Nutrition plan',pattern:/nutrition|meal|food|calorie|protein|تغذية|وجبة|وجبات|سعرات|بروتين/i,selectors:['article','header']},
     {key:'profile',page:'Profile',label:'Profile',pattern:/profile|account|goal|height|حساب|ملف|هدف|طول/i,selectors:['#profile-form','form','header']},

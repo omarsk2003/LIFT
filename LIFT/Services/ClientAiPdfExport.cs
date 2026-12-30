@@ -14,7 +14,10 @@ public sealed class ClientAiPdfExport(LiftDbContext db, IPlanPdfRenderer rendere
 
     public static bool IsRequest(string text)
     {
-        var file = Regex.IsMatch(text, @"\b(pdf|file|document)\b|ملف|بي\s*دي\s*اف", RegexOptions.IgnoreCase);
+        var file = Regex.IsMatch(text, @"\b(pdf|file|document)\b|(?<![\p{L}\p{N}_])ملف(?:اً|ا)?(?![\p{L}\p{N}_])|بي\s*دي\s*اف", RegexOptions.IgnoreCase);
+        if (ClientAiRouting.IsPlanCreationRequest(text) &&
+            Regex.IsMatch(text, @"بروفايل|ملفي|الملف|profile", RegexOptions.IgnoreCase) &&
+            !Regex.IsMatch(text, @"\bpdf\b|بي\s*دي\s*اف|تصدير|تنزيل|تحميل|\b(export|download|attach)\b", RegexOptions.IgnoreCase)) return false;
         var export = Regex.IsMatch(text, @"\b(put|export|download|save|send|make|create|generate|convert|give|provide|attach)\b|حط|حول|حوّل|احفظ|أحفظ|ارسل|أرسل|ابعث|نز[ّل]|نزل|اعمل|اعملي|جهز|جهّز|بدي|اريد|أريد", RegexOptions.IgnoreCase);
         return file && (export || Regex.IsMatch(text.Trim(), @"^(pdf|ملف\s*pdf)[.!؟? ]*$", RegexOptions.IgnoreCase));
     }
@@ -31,7 +34,7 @@ public sealed class ClientAiPdfExport(LiftDbContext db, IPlanPdfRenderer rendere
         // Never accept another customer's conversation, even from a non-controller caller.
         if (conversation is not null && !await db.AiConversations.AnyAsync(x => x.Id == conversation.Id && x.ClientId == clientId, ct))
             return new(false, "Conversation not found.");
-        var arabic = Regex.IsMatch(request, "[\u0600-\u06ff]");
+        var arabic = AiResponseLanguage.IsArabic(request);
         var requestedType = Regex.IsMatch(request, @"nutrition|meal|food|غذا|تغذي", RegexOptions.IgnoreCase) ? "nutrition" :
             Regex.IsMatch(request, @"workout|exercise|تمارين|رياض", RegexOptions.IgnoreCase) ? "workout" : null;
         PlanPdfContent? content = null;

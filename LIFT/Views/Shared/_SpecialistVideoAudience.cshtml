@@ -1,0 +1,12 @@
+@model GuidancePage
+<fieldset class="guide-audience" data-guide-audience><legend>Who can see it?</legend>
+<div class="guide-choice">
+<label><input type="radio" name="ShareWithAll" value="true" checked /><span><strong>All clients</strong><small>@(Model.Coach ? "New clients see it too" : "Your current clients")</small></span></label>
+<label><input type="radio" name="ShareWithAll" value="false" /><span><strong>Specific clients</strong><small>Choose from the list</small></span></label>
+</div>
+<div class="guide-client-list" hidden>
+<div class="guide-client-tools"><span aria-live="polite"><bdi data-guide-count>0</bdi> <span>selected</span></span><button type="button" data-guide-all>Select all</button></div>
+@if (Model.Clients.Count > 6) { <input type="search" class="guide-client-search" data-guide-find placeholder="Search clients" aria-label="Search clients" autocomplete="off" /> }
+<div class="guide-client-rows">@foreach (var client in Model.Clients) { <label class="guide-client"><input type="checkbox" name="ClientIds" value="@client.Id" /><span class="guide-client-initial" aria-hidden="true">@(client.Name.Length > 0 ? client.Name[..1].ToUpperInvariant() : "?")</span><span class="guide-client-who" data-no-translate><strong>@client.Name</strong><small>@client.Email</small></span></label> }</div>
+</div>
+</fieldset>

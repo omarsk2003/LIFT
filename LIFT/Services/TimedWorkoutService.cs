@@ -61,7 +61,7 @@ public sealed class TimedWorkoutService(LiftDbContext db, IOllamaClient ai, IDat
             .ToDictionary(x => x.Id);
         var model = await db.AiModels.AsNoTracking()
             .Where(x => x.IsActive && x.Provider == "ollama" && (x.Purpose == "workout_plan" || x.Purpose == "chat"))
-            .OrderByDescending(x => x.Purpose == "chat").ThenBy(x => x.Id).FirstOrDefaultAsync(ct);
+            .OrderByDescending(x => x.Purpose == "workout_plan").ThenBy(x => x.Id).FirstOrDefaultAsync(ct);
         if (model is null) return null;
 
         var context = JsonSerializer.Serialize(new
@@ -110,7 +110,7 @@ public sealed class TimedWorkoutService(LiftDbContext db, IOllamaClient ai, IDat
                     },
                     required = new[] { "blocks" }
                 };
-                var response = await ai.ChatAsync(model.ModelKey, messages, format, 500, ct);
+                var response = await ai.ChatAsync(model.ModelKey, messages, format, 1200, ct);
                 var blocks = JsonSerializer.Deserialize<WorkoutReply>(response, Json)?.Blocks;
                 if (blocks is { Length: 0 }) return null;
                 var session = BuildSession(id, today, minutes, equipment, blocks);

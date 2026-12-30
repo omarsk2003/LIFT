@@ -1,12 +1,11 @@
 @model NutritionMessagesVm
-<div class="workspace-toolbar"><form asp-action="OpenAdminThread" method="post">@Html.AntiForgeryToken()<button type="submit" class="secondary-action">Message admin support</button></form></div>
 <div class="client-messenger">
  <aside class="messenger-sidebar" aria-label="Conversations">
   <div class="messenger-heading"><h2>Conversations</h2><span>@Model.Threads.Count</span></div>
   <nav class="messenger-list" aria-label="Message threads">
   @foreach (var thread in Model.Threads.OrderByDescending(x => x.LastMessageAt))
   {
-   <a class="messenger-thread @(Model.Selected?.Id == thread.Id ? "active" : "")" aria-current="@(Model.Selected?.Id == thread.Id ? "page" : null)" asp-action="Messages" asp-route-id="@thread.Id"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(thread.OtherName) ? "?" : thread.OtherName.Substring(0, 1)).ToUpperInvariant())</span><span><strong>@thread.OtherName</strong><small>@thread.Kind · @thread.Status</small></span>@if (thread.LastMessageAt is not null) { <time>@thread.LastMessageAt.Value.ToLocalTime().ToString("MMM d")</time> }@if (thread.UnreadCount > 0) { <span class="messenger-unread" aria-label="@thread.UnreadCount unread">@thread.UnreadCount</span> }</a>
+   <a class="messenger-thread @(Model.Selected?.Id == thread.Id ? "active" : "")" aria-current="@(Model.Selected?.Id == thread.Id ? "page" : null)" asp-action="Messages" asp-route-id="@thread.Id"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(thread.OtherName) ? "?" : thread.OtherName.Substring(0, 1)).ToUpperInvariant())</span><span><strong data-no-translate>@thread.OtherName</strong><small>@thread.Kind · @thread.Status</small></span>@if (thread.LastMessageAt is not null) { <time>@thread.LastMessageAt.Value.ToLocalTime().ToString("MMM d")</time> }@if (thread.UnreadCount > 0) { <span class="messenger-unread" aria-label="@thread.UnreadCount unread">@thread.UnreadCount</span> }</a>
   }
   @if (Model.Threads.Count == 0) { <p class="messenger-muted">No conversations yet. Open a client from My clients to start one.</p> }
   </nav>
@@ -14,7 +13,7 @@
  <section class="messenger-main" aria-label="Conversation">
  @if (Model.Selected is not null)
  {
-  <header class="messenger-contact"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(Model.Selected.OtherName) ? "?" : Model.Selected.OtherName.Substring(0, 1)).ToUpperInvariant())</span><div><h2>@Model.Selected.OtherName</h2><small>@Model.Selected.Kind · @Model.Selected.Status</small></div></header>
+  <header class="messenger-contact"><span class="messenger-avatar" aria-hidden="true">@((string.IsNullOrEmpty(Model.Selected.OtherName) ? "?" : Model.Selected.OtherName.Substring(0, 1)).ToUpperInvariant())</span><div><h2 data-no-translate>@Model.Selected.OtherName</h2><small>@Model.Selected.Kind · @Model.Selected.Status</small></div></header>
   <div class="messenger-messages" id="conversation-messages" role="log" aria-label="Messages">
   @if (Model.Messages.Count == 0) { <div class="messenger-empty"><h3>Start the conversation</h3><p>Send a message below to get in touch.</p></div> }
   @foreach (var message in Model.Messages)

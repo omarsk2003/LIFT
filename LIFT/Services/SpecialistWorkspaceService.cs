@@ -19,7 +19,8 @@ public abstract class SpecialistWorkspaceService(LiftDbContext db) : ISpecialist
         var count = await db.SpecialistAssignments.CountAsync(x => x.SpecialistId == id && x.Status == "active");
         return new NutritionistProfileVm { Name = user.FullName, Email = user.Email, Phone = user.Phone,
             Specialty = profile.Specialty, Bio = profile.Bio, ExperienceYears = profile.ExperienceYears,
-            Capacity = profile.Capacity, AcceptingNewClients = profile.AcceptingNewClients, ActiveClients = count };
+            Capacity = profile.Capacity, AcceptingNewClients = profile.AcceptingNewClients, ActiveClients = count,
+            PhotoUrl = user.PhotoUrl, HasPassword = !string.IsNullOrEmpty(user.PasswordHash) };
     }
 
     public async Task UpdateProfileAsync(Guid id, NutritionistProfileForm form)

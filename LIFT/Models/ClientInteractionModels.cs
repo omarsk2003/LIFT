@@ -3,7 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace LIFT.Models;
 
 public sealed record ClientThreadVm(Guid Id, string Kind, string OtherName, string Status,
-    DateTimeOffset? LastMessageAt);
+    DateTimeOffset? LastMessageAt, string? PhotoUrl = null);
 public sealed record ClientMessageVm(Guid Id, string SenderName, bool IsMine, string Body, DateTimeOffset SentAt);
 public sealed class ClientMessagesVm
 {
@@ -11,10 +11,12 @@ public sealed class ClientMessagesVm
     public ClientThreadVm? Selected { get; set; }
     public List<ClientMessageVm> Messages { get; set; } = [];
     public List<ClientAssignedSpecialistVm> Assigned { get; set; } = [];
+    /// <summary>Assigned specialists the client has no open conversation with yet.</summary>
+    public List<ClientAssignedSpecialistVm> NotStarted { get; set; } = [];
 }
 
 public sealed record ClientAssignedSpecialistVm(Guid AssignmentId, Guid SpecialistId,
-    string Name, string Role, string Specialty);
+    string Name, string Role, string Specialty, string? PhotoUrl);
 public sealed class ClientMessageForm
 {
     [Required] public Guid ConversationId { get; set; }
@@ -30,7 +32,7 @@ public sealed class ClientMeetingDecisionForm
 }
 
 public sealed record ClientAvailableSpecialistVm(Guid Id, string Name, string Role, string Specialty,
-    string? Bio, byte? ExperienceYears, int AvailableSlots);
+    string? Bio, byte? ExperienceYears, int AvailableSlots, string? PhotoUrl = null);
 public sealed record ClientPlanVm(int Id, string Code, string Name, decimal MonthlyPrice);
 public sealed class ClientSubscriptionVm
 {

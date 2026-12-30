@@ -1,0 +1,4 @@
+@model PlanVideo
+@if (Model?.YouTubeId is { } id) { <a class="plan-video-link" href="https://www.youtube.com/watch?v=@id" target="_blank" rel="noopener" data-plan-video="@id" data-plan-video-name="@Model.Name"><span aria-hidden="true">▶</span> <span>Watch</span></a> }
+else if (Model?.FileUrl is { } file) { <a class="plan-video-link" href="@file" target="_blank" data-plan-video-file="@file" data-plan-video-name="@Model.Name"><span aria-hidden="true">▶</span> <span>Watch</span></a> }
+else { <span class="plan-no-video">—</span> }

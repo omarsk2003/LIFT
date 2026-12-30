@@ -7,7 +7,7 @@ namespace LIFT.Services;
 public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger, IWebHostEnvironment environment) : IAdminService
 {
     public async Task<AdminDashboardVm> GetDashboardAsync(string? search, int specialistPage,
-        int clientPage, int subscriptionPage, CancellationToken ct)
+        int clientPage, int subscriptionPage, CancellationToken ct, string? status = null, string? role = null)
     {
         const int pageSize = 12;
         search = (search ?? "").Trim();
@@ -73,6 +73,8 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
             .ToListAsync(ct);
         var activeQuery = specialistsQuery.Where(x => x.user.Status == "active" || x.user.Status == "suspended" || x.user.Status == "blocked");
         if (search.Length > 0) activeQuery = activeQuery.Where(x => x.user.FullName.Contains(search) || x.user.Email.Contains(search));
+        if (!string.IsNullOrEmpty(status)) activeQuery = activeQuery.Where(x => x.user.Status == status);
+        if (!string.IsNullOrEmpty(role)) activeQuery = activeQuery.Where(x => x.user.Role == role);
         var specialistCount = await activeQuery.CountAsync(ct);
         var specialistPages = Math.Max(1, (specialistCount + pageSize - 1) / pageSize);
         specialistPage = Math.Min(specialistPage, specialistPages);
@@ -84,9 +86,15 @@ public sealed class AdminService(LiftDbContext db, ILogger<AdminService> logger,
                 x.user.Phone, x.profile.Bio, x.profile.ExperienceYears,
                 db.SpecialistAssignments.Count(a => a.SpecialistId == x.user.Id && a.Status == "active")))
             .ToListAsync(ct);
+        var shownIds = specialists.Concat(pending).Select(x => x.Id).ToArray();
+        var certificates = (await db.SpecialistCertificates.AsNoTracking().Where(x => shownIds.Contains(x.SpecialistId))
+            .OrderByDescending(x => x.UploadedAt).ToListAsync(ct)).ToLookup(x => x.SpecialistId, x => new AdminCertificateVm(x.Id, x.OriginalFileName, x.UploadedAt));
+        specialists = specialists.Select(x => x with { Certificates = certificates[x.Id].ToArray() }).ToList();
+        pending = pending.Select(x => x with { Certificates = certificates[x.Id].ToArray() }).ToList();
 
         var clientsQuery = db.Users.AsNoTracking().Where(user => user.Role == "client");
         if (search.Length > 0) clientsQuery = clientsQuery.Where(x => x.FullName.Contains(search) || x.Email.Contains(search));
+        if (!string.IsNullOrEmpty(status)) clientsQuery = clientsQuery.Where(x => x.Status == status);
         var clientCount = await clientsQuery.CountAsync(ct);
         var clientPages = Math.Max(1, (clientCount + pageSize - 1) / pageSize);
         clientPage = Math.Min(clientPage, clientPages);

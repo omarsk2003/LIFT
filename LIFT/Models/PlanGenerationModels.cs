@@ -10,6 +10,8 @@ public sealed class PlanGenerationInputs
     public string Period { get; set; } = "";
     public string RequestedDomain { get; set; } = "";
     public string Notes { get; set; } = "";
+    /// <summary>Language of the client's latest message; older snapshots leave it null and fall back to Notes.</summary>
+    public bool? Arabic { get; set; }
     public string? Sex { get; set; }
     public bool? AdultHealthy { get; set; }
     public decimal? Weight { get; set; }
